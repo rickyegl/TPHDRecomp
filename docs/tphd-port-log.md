@@ -144,3 +144,10 @@ Entries are only ever appended; earlier entries are never edited. Newest at the 
 - The black sharp-edged slab over Hyrule Field in the title demo (frame 900) remains: not RECTS.
 - Audio: WWHD_AUDIO_DUMP of 400 s is non-silent throughout (peaks 2-8k/32k in the title and opening).
 - New debug aid WWHD_MEM_FIND=TEXT@FRAME (hw_watch_win.cpp): guest addresses holding a string.
+- Movement: scripted left stick (WWHD_STICK) runs Link through Ordon Woods; the user also played with an Xbox
+  controller (movement fine). That controller's arrival had opened the overlay behind the earlier crash.
+- TP's start stage name: 1014A5E8 (game_id::kStartStageName). Found with WWHD_MEM_FIND in .bss (1012F600+),
+  two candidates told apart with WWHD_HW_WATCH and the game's own "stageName=%s" print (02AC270C passes
+  r30 + 0x52A0, r30 = 10145348). ss::stage_name() reads it; ss::in_gameplay() stays false for TP (its users
+  read WW save/player data). Save states are not ported: they run from the WW frame-interpolation hook and
+  restore through WW actor addresses.

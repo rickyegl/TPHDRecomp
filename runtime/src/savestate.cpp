@@ -372,8 +372,7 @@ std::string stage_name() {
         uint32_t a = (uint32_t)strtoul(e, nullptr, 16);
         return std::string((const char*)mem::ptr(a), strnlen((const char*)mem::ptr(a), 8));
     }
-    if (!game_id::kWwLayers) return "";  // TODO TPHD: TP's own start stage (kStageName is WW's)
-    const char* p = (const char*)mem::ptr(kStageName);
+    const char* p = (const char*)mem::ptr(game_id::kWwLayers ? kStageName : game_id::kStartStageName);
     size_t n = strnlen(p, 8);
     for (size_t i = 0; i < n; i++)
         if (p[i] < 0x20 || p[i] > 0x7E) return "";
@@ -1752,7 +1751,8 @@ void request_save(int slot, std::function<void(bool ok, const std::string& why)>
 
 void request_save(int slot) { request_save(slot, nullptr); }
 
-bool in_gameplay() { return quitprompt::gameplay_stage(stage_name()); }
+// (TP: never, for now: the layers that ask read WW's save and player data; a TP title screen is a stage too)
+bool in_gameplay() { return game_id::kWwLayers && quitprompt::gameplay_stage(stage_name()); }
 
 void request_load_portable_file(const std::string& path) { request_load_portable_file(path,{}); }
 

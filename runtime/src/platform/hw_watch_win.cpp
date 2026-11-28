@@ -88,27 +88,30 @@ void arm_thread(unsigned long tid) {
     if (g_host) arm(tid);
 }
 
-// WWHD_MEM_FIND=TEXT@FRAME[,TEXT@FRAME...]: at TV frame FRAME, logs every guest address (committed memory
-// from 0x10000000) holding the ASCII TEXT, up to 64 of them. Finds a game global holding a known string
+// WWHD_MEM_FIND=TEXT@FRAME[@START][,...]: at TV frame FRAME, logs every guest address (committed memory
+// from START, default 0x10000000) holding the ASCII TEXT, up to 64 of them. Finds a game global holding a known string
 // (a stage name) on a game whose symbols are unknown.
 void mem_find() {
     const char* e = getenv("WWHD_MEM_FIND");
     if (!e || !*e) return;
-    struct Find { std::string text; uint64_t frame; };
+    struct Find { std::string text; uint64_t frame; uint32_t start; };
     std::vector<Find> finds;
     for (std::string s = e; !s.empty();) {
         const size_t comma = s.find(',');
         std::string item = s.substr(0, comma);
         s = comma == std::string::npos ? "" : s.substr(comma + 1);
-        const size_t at = item.rfind('@');
+        const size_t at = item.find('@');
         if (at == std::string::npos || at == 0) continue;
-        finds.push_back({item.substr(0, at), strtoull(item.c_str() + at + 1, nullptr, 10)});
+        char* end = nullptr;
+        const uint64_t frame = strtoull(item.c_str() + at + 1, &end, 10);
+        const uint32_t start = end && *end == '@' ? (uint32_t)strtoul(end + 1, nullptr, 16) : 0x10000000u;
+        finds.push_back({item.substr(0, at), frame, start});
     }
     std::thread([finds] {
         for (const Find& f : finds) {
             while (render::frame_count() < f.frame) Sleep(20);
             int hits = 0;
-            const uintptr_t lo = (uintptr_t)mem::ptr(0x10000000), hi = (uintptr_t)mem::ptr(0) + 0x100000000ull;
+            const uintptr_t lo = (uintptr_t)mem::ptr(f.start), hi = (uintptr_t)mem::ptr(0) + 0x100000000ull;
             for (uintptr_t a = lo; a < hi && hits < 64;) {
                 MEMORY_BASIC_INFORMATION mi{};
                 if (!VirtualQuery((const void*)a, &mi, sizeof mi)) break;

@@ -49,17 +49,17 @@ int main(int argc, char **argv) {
 #ifdef _WIN32
   auto lib = LoadLibraryA(argv[1]);
   assert(lib);
-  auto init = (WWHDGuestInitV1)GetProcAddress(lib, WWHD_GUEST_INIT_SYMBOL);
+  auto init = (WWHDGuestInitV1)GetProcAddress(lib, TPHD_GUEST_INIT_SYMBOL);
 #else
   auto lib = dlopen(argv[1], RTLD_NOW);
   assert(lib);
-  auto init = (WWHDGuestInitV1)dlsym(lib, WWHD_GUEST_INIT_SYMBOL);
+  auto init = (WWHDGuestInitV1)dlsym(lib, TPHD_GUEST_INIT_SYMBOL);
 #endif
   assert(init);
   volatile int preempt[3] = {0};
   WWHDGuestHostV1 h = {};
   h.size = sizeof(h);
-  h.abi_version = WWHD_GUEST_ABI_VERSION;
+  h.abi_version = TPHD_GUEST_ABI_VERSION;
   h.core_preempt = preempt;
   h.dispatch = native_call;
   auto *m = init(&h);

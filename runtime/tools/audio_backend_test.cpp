@@ -9,7 +9,7 @@ static int capacity = 6, configured = 0;
 static bool reject_layout = false, reject_start = false, opened_stereo = false;
 static bool has_saved = true;
 static std::string saved = "surround", written;
-#if defined(__APPLE__) && !defined(WWHD_SDL_HOST)
+#if defined(__APPLE__) && !defined(TPHD_SDL_HOST)
 #include <AudioToolbox/AudioToolbox.h>
 #include <CoreAudio/CoreAudio.h>
 static AURenderCallbackStruct callback{};
@@ -130,17 +130,17 @@ int main(int argc, char **argv) {
     has_saved = mode != "default-stereo";
     const bool wants_surround = mode != "default-stereo" && mode != "override-stereo";
 #ifdef _WIN32
-    _putenv_s("WWHD_NO_AUDIO", "");
-    _putenv_s("WWHD_AUDIO_DUMP", "");
-    _putenv_s("WWHD_AUDIO_VOLUME", "1");
-    _putenv_s("WWHD_AUDIO_SPEAKERS", mode == "override-stereo" ? "stereo" : "");
+    _putenv_s("TPHD_NO_AUDIO", "");
+    _putenv_s("TPHD_AUDIO_DUMP", "");
+    _putenv_s("TPHD_AUDIO_VOLUME", "1");
+    _putenv_s("TPHD_AUDIO_SPEAKERS", mode == "override-stereo" ? "stereo" : "");
 #else
-    unsetenv("WWHD_NO_AUDIO");
-    unsetenv("WWHD_AUDIO_DUMP");
-    setenv("WWHD_AUDIO_VOLUME", "1", 1);
-    unsetenv("WWHD_AUDIO_SPEAKERS");
+    unsetenv("TPHD_NO_AUDIO");
+    unsetenv("TPHD_AUDIO_DUMP");
+    setenv("TPHD_AUDIO_VOLUME", "1", 1);
+    unsetenv("TPHD_AUDIO_SPEAKERS");
     if (mode == "override-stereo")
-        setenv("WWHD_AUDIO_SPEAKERS", "stereo", 1);
+        setenv("TPHD_AUDIO_SPEAKERS", "stereo", 1);
 #endif
     audio::init();
     int n = audio::channels();
@@ -156,7 +156,7 @@ int main(int argc, char **argv) {
         for (int ch = 0; ch < n; ++ch)
             samples[i * n + ch] = int16_t(1000 * (ch + 1));
     audio::push(samples, 144);
-#if defined(__APPLE__) && !defined(WWHD_SDL_HOST)
+#if defined(__APPLE__) && !defined(TPHD_SDL_HOST)
     int16_t out[144 * 6]{};
     AudioBufferList buffers{};
     buffers.mNumberBuffers = 1;

@@ -193,23 +193,23 @@ def main():
         phase = args.out / name
         phase.mkdir()
         shutil.copytree(args.save, phase / 'save')
-        env = {key: value for key, value in os.environ.items() if not key.startswith('WWHD_')}
-        env.update(WWHD_CODE_MODS=str(support), WWHD_NO_AUDIO='1', WWHD_NO_HOST_INPUT='1',
-                   WWHD_HIDDEN_WINDOWS='1', WWHD_UNCAPPED='1', WWHD_RENDERER_RUNTIME=args.renderer,
-                   WWHD_MOD_MANAGER_DIR=str(manager), WWHD_TEST_TRUST_NATIVE_MODS=ident,
-                   WWHD_GUEST_BUILD_CONFIG=str(build_config), WWHD_SETTINGS=str(args.out / 'settings.ini'),
-                   WWHD_DISPLAY_SETTINGS=str(args.out / 'display.plist'), WWHD_CONTROLS=str(args.out / 'controls.json'),
-                   WWHD_SHADER_CACHE=str(args.out / 'shaders.bin'), WWHD_VK_SHADER_CACHE=str(args.out / 'vkshaders'),
-                   WWHD_VK_PIPELINE_CACHE=str(args.out / 'vkpipelines.bin'), WWHD_STATE_DIR=str(phase / 'states'),
-                   WWHD_TEST_ORIGIN='2950', WWHD_TEST_END='10', WWHD_DUMP_FRAMES='3000,3002,3004',
-                   WWHD_DUMP_PRESENT='1', WWHD_SIM_SCREEN='1280x720',
-                   WWHD_PRESS=','.join('%d-%d:8000' % (frame, frame + 8) for frame in range(150, 2800, 30)),
-                   WWHD_INTERP='0',
+        env = {key: value for key, value in os.environ.items() if not key.startswith('TPHD_')}
+        env.update(TPHD_CODE_MODS=str(support), TPHD_NO_AUDIO='1', TPHD_NO_HOST_INPUT='1',
+                   TPHD_HIDDEN_WINDOWS='1', TPHD_UNCAPPED='1', TPHD_RENDERER_RUNTIME=args.renderer,
+                   TPHD_MOD_MANAGER_DIR=str(manager), TPHD_TEST_TRUST_NATIVE_MODS=ident,
+                   TPHD_GUEST_BUILD_CONFIG=str(build_config), TPHD_SETTINGS=str(args.out / 'settings.ini'),
+                   TPHD_DISPLAY_SETTINGS=str(args.out / 'display.plist'), TPHD_CONTROLS=str(args.out / 'controls.json'),
+                   TPHD_SHADER_CACHE=str(args.out / 'shaders.bin'), TPHD_VK_SHADER_CACHE=str(args.out / 'vkshaders'),
+                   TPHD_VK_PIPELINE_CACHE=str(args.out / 'vkpipelines.bin'), TPHD_STATE_DIR=str(phase / 'states'),
+                   TPHD_TEST_ORIGIN='2950', TPHD_TEST_END='10', TPHD_DUMP_FRAMES='3000,3002,3004',
+                   TPHD_DUMP_PRESENT='1', TPHD_SIM_SCREEN='1280x720',
+                   TPHD_PRESS=','.join('%d-%d:8000' % (frame, frame + 8) for frame in range(150, 2800, 30)),
+                   TPHD_INTERP='0',
                    XDG_CONFIG_HOME=str(args.out / 'config'))
         if args.mode == 'interp60':
-            env['WWHD_INTERP_AT_STEP'] = '2810'
+            env['TPHD_INTERP_AT_STEP'] = '2810'
         if overlay:
-            env['WWHD_TEST_OVERLAY'] = 'open:mods@700'
+            env['TPHD_TEST_OVERLAY'] = 'open:mods@700'
         env.update(extra or {})
         with (phase / 'runtime.log').open('w') as log:
             process = subprocess.Popen([str(binary), '--game', str(args.game.resolve()), '--save', str(phase / 'save')],
@@ -264,9 +264,9 @@ def main():
     # One run, as a player does it: the catalogue mod is switched on (the test aid accepts the review), it is
     # downloaded, its setup adds code-mod support (the game relaunches itself into the hook-enabled build),
     # resumes there, prepares, builds and switches the mod on; it is active from the next start.
-    setup = run('install-setup-enable', 0, {'WWHD_MOD_CATALOGUE': str(args.out / 'catalogue/index.json'),
-                'WWHD_TEST_CATALOGUE_INSTALL': ident, 'WWHD_TEST_MOD_SETUP': ident,
-                'WWHD_TEST_GAME_SOURCES': str(sources)},
+    setup = run('install-setup-enable', 0, {'TPHD_MOD_CATALOGUE': str(args.out / 'catalogue/index.json'),
+                'TPHD_TEST_CATALOGUE_INSTALL': ident, 'TPHD_TEST_MOD_SETUP': ident,
+                'TPHD_TEST_GAME_SOURCES': str(sources)},
                 done_marker='[setup run] enabled ' + ident, want_enabled=True)
     assert '[catalogue] refreshed ' in setup and '[catalogue] installed ' + ident in setup
     assert '[code mods] rebuild ready; restart required' in setup and 'Continuing setup of ' in setup
@@ -295,10 +295,10 @@ def main():
     active = run('active-after-restart', 1, overlay=False)
     assert phases['active-after-restart']['guest_loaded']
     assert ident + '.dylib' in active or ident + '.so' in active or ident + '.dll' in active
-    run('disable-until-restart', 1, {'WWHD_TEST_MOD_DISABLE': ident})
+    run('disable-until-restart', 1, {'TPHD_TEST_MOD_DISABLE': ident})
     assert not profile()['enabled'][ident]
     assert phases['disable-until-restart']['guest_loaded']
-    removed = run('disabled-remove-after-restart', 1, {'WWHD_TEST_MOD_REMOVE': ident})
+    removed = run('disabled-remove-after-restart', 1, {'TPHD_TEST_MOD_REMOVE': ident})
     assert not phases['disabled-remove-after-restart']['guest_loaded']
     assert '[mods] removed ' + ident in removed and not (manager / 'Mods' / ident).exists()
     result = {'installer_jobs': args.jobs, 'allow_concurrent_benchmark': args.allow_concurrent_benchmark, 'min_free_gib': args.min_free_gib, 'mod': ident, 'region': args.region, 'renderer': args.renderer, 'mode': args.mode, 'phases': phases,

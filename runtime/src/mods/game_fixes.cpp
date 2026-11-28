@@ -3,7 +3,7 @@
 // where it acts:
 //   issue #336  the map tab's chart grid takes the pause menu's focus after a scene change; the item menu then has
 //               no selection cursor (hud_gate.cpp: the grid's focus rule and the safety net that gives it back)
-// Start-up / test switch: WWHD_MOD_FIX_GAME_BUGS=0 (off) or 1 (on); it wins over the saved setting.
+// Start-up / test switch: TPHD_MOD_FIX_GAME_BUGS=0 (off) or 1 (on); it wins over the saved setting.
 #include "mods.h"
 #include "runtime.h"
 
@@ -13,7 +13,7 @@
 namespace mods {
 namespace {
 std::atomic<bool> g_fix{[] {
-    const char* e = getenv("WWHD_MOD_FIX_GAME_BUGS");
+    const char* e = getenv("TPHD_MOD_FIX_GAME_BUGS");
     return !e || atoi(e) != 0;
 }()};
 }  // namespace

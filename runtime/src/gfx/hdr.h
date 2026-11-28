@@ -7,7 +7,7 @@
 
 // Hosts with HDR output (Vulkan, SDL host): Windows and desktop Linux.
 #if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__))
-#define WWHD_HDR_OUTPUT 1
+#define TPHD_HDR_OUTPUT 1
 #endif
 
 // Explicit HDR output: scRGB FP16, or HDR10 PQ (BT.2020 + ST 2084).

@@ -1,11 +1,11 @@
 // Renderer selection and dispatch. One executable can contain both renderers (macOS default build:
-// WWHD_RENDERER=BOTH): Metal (gfx/metal_*.mm, namespace gfx) and Vulkan (gfx/vulkan/*, namespace
+// TPHD_RENDERER=BOTH): Metal (gfx/metal_*.mm, namespace gfx) and Vulkan (gfx/vulkan/*, namespace
 // gfxvk). Each fills a Backend table; the GX2 layer and the host (windows, menus, save states) call
 // the functions below, which forward to the renderer chosen once at start-up.
 //
 // Choice, highest priority first:
 //   --renderer=metal|vulkan (or --renderer metal|vulkan)   command line
-//   WWHD_RENDERER_RUNTIME=metal|vulkan                      environment (tests)
+//   TPHD_RENDERER_RUNTIME=metal|vulkan                      environment (tests)
 //   Graphics > Renderer                                     saved setting (display.plist, "renderer")
 //   Metal                                                   default
 // If Vulkan cannot start (no Vulkan loader / MoltenVK / suitable device), the game starts with Metal
@@ -101,10 +101,10 @@ enum Feature : int { kFeatureAO, kFeatureAOHires, kFeatureAniso, kFeatureFXAA, k
                      kFeatureShaderHeadStart };
 
 extern const Backend* g_backend;
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
 const Backend& metal_backend();   // gfx/metal_backend.mm
 #endif
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 const Backend& vulkan_backend();  // gfx/vulkan/backend_table.cpp
 #endif
 
@@ -164,7 +164,7 @@ inline void ss_reset() { g_backend->ss_reset(); }
 uint64_t frame_count();  // 0 before the renderer started
 inline void request_tv_dump(const std::string& path, int frames_ahead) { g_backend->request_tv_dump(path, frames_ahead); }
 inline void request_capture() { g_backend->request_capture(); }
-void shutdown();         // once, on the way out (Quit, window closed, WWHD_EXIT_AT_FRAME)
+void shutdown();         // once, on the way out (Quit, window closed, TPHD_EXIT_AT_FRAME)
 
 inline float res_scale() { return g_backend->res_scale(); }
 inline void set_res_scale(float f) { g_backend->set_res_scale(f); }
@@ -183,14 +183,14 @@ void set_grass_distance(int distance);
 // Horizon haze, the pale band low in the sky: 1 original, 0 removed (a deeper blue sky). Shared by both
 // renderers; below 1 the sky-cloud hook (cloud_proto.cpp) is active.
 float horizon_haze();
-// Cloud shadows on the sea, islands and characters (off: the original game). WWHD_CLOUD_SHADOWS=1.
+// Cloud shadows on the sea, islands and characters (off: the original game). TPHD_CLOUD_SHADOWS=1.
 bool cloud_shadows();
-// Cloud style: 0 Original (the game's own clouds), 1 Toon clouds (Lite), 2 Toon clouds (High). WWHD_CLOUD_STYLE.
+// Cloud style: 0 Original (the game's own clouds), 1 Toon clouds (Lite), 2 Toon clouds (High). TPHD_CLOUD_STYLE.
 int cloud_style();
 void set_cloud_style(int style);
 void set_cloud_shadows(bool on);
 // Full-size torchlight: the half-size point-light buffer at the screen's resolution, so lit objects get no
-// blocky, flickering outlines (on by default, off on Android; off: the original game). WWHD_FULL_LIGHT=0|1.
+// blocky, flickering outlines (on by default, off on Android; off: the original game). TPHD_FULL_LIGHT=0|1.
 // gfx/area_sample.h.
 bool full_light();
 void set_full_light(bool on);

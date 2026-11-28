@@ -7,7 +7,7 @@ Issue #330: switched from the GamePad to the Pro Controller in a menu (pause men
 game must keep hearing the player until its own controller mode has followed, then play with the Pro
 Controller. Each case boots a copy of SAVE (only user/cking.sav is copied) into WORK/<case>, starts
 on the GamePad (the title's automatic choice) or the Pro Controller, switches with
-WWHD_TEST_CONTROLLER at a scripted moment and presses buttons afterwards:
+TPHD_TEST_CONTROLLER at a scripted moment and presses buttons afterwards:
 
   pause             pause menu open, switch, B closes it, then Plus reaches the game (Pro Controller)
   pause-back        pause menu open, switch to the Pro Controller and straight back: B closes the menu
@@ -33,7 +33,7 @@ import subprocess
 import time
 
 BOOT = "1200-1208:8000,1260-1268:8000,1320-1328:8000,1380-1388:8000,1440-1448:8000"  # title -> play (TV frames)
-# the direct switch, or (WWHD_TEST_CONTROLLER_MENU=1) the pause menu's controller change
+# the direct switch, or (TPHD_TEST_CONTROLLER_MENU=1) the pause menu's controller change
 TO_PRO = ("it plays with the Pro Controller now (mode 0)", "the game plays with the Pro Controller (mode 0)")
 TO_GAMEPAD = ("it plays with the GamePad now (mode 1)", "the game plays with the GamePad (mode 1)")
 
@@ -79,24 +79,24 @@ def main():
     (run / "save" / "user").mkdir(parents=True)
     (user / "states").mkdir(parents=True)
     shutil.copy2(args.save / "user" / "cking.sav", run / "save" / "user" / "cking.sav")
-    env = dict(os.environ, WWHD_USER_DIR=str(user), WWHD_CONTROLS=str(user / "controls.json"),
-               WWHD_STATE_DIR=str(user / "states"), WWHD_DISPLAY_SETTINGS=str(user / "display.json"),
-               WWHD_HIDDEN_WINDOWS="1", WWHD_NO_AUDIO="1", WWHD_NO_HOST_INPUT="1", WWHD_NO_GAMEPAD="1",
-               WWHD_RENDERER_RUNTIME="metal", WWHD_INTERP="0", WWHD_LANGUAGE="1",
-               WWHD_SHADER_CACHE=str(args.work / "shader-cache.bin"),
-               WWHD_VK_SHADER_CACHE=str(args.work / "vk-cache.bin"),
-               WWHD_TEST_ORIGIN="1", WWHD_TEST_END=str(case["end"]), WWHD_TEST_CONTROLLER_TRACE="1",
-               WWHD_PRESS=case["boot"], WWHD_TEST_PRESS=case["press"], WWHD_TEST_CONTROLLER=case["switch"],
-               WWHD_TEST_STICK=case.get("stick", ""))
-    env.pop("WWHD_PRO_CONTROLLER", None)
+    env = dict(os.environ, TPHD_USER_DIR=str(user), TPHD_CONTROLS=str(user / "controls.json"),
+               TPHD_STATE_DIR=str(user / "states"), TPHD_DISPLAY_SETTINGS=str(user / "display.json"),
+               TPHD_HIDDEN_WINDOWS="1", TPHD_NO_AUDIO="1", TPHD_NO_HOST_INPUT="1", TPHD_NO_GAMEPAD="1",
+               TPHD_RENDERER_RUNTIME="metal", TPHD_INTERP="0", TPHD_LANGUAGE="1",
+               TPHD_SHADER_CACHE=str(args.work / "shader-cache.bin"),
+               TPHD_VK_SHADER_CACHE=str(args.work / "vk-cache.bin"),
+               TPHD_TEST_ORIGIN="1", TPHD_TEST_END=str(case["end"]), TPHD_TEST_CONTROLLER_TRACE="1",
+               TPHD_PRESS=case["boot"], TPHD_TEST_PRESS=case["press"], TPHD_TEST_CONTROLLER=case["switch"],
+               TPHD_TEST_STICK=case.get("stick", ""))
+    env.pop("TPHD_PRO_CONTROLLER", None)
     if case.get("pro"):
-        env["WWHD_PRO_CONTROLLER"] = "1"
+        env["TPHD_PRO_CONTROLLER"] = "1"
     if "state" in case:
         if not args.state:
             parser.error("the dialog case needs --state (a full save state in a dialog)")
         at, slot = case["state"].split(":")
         shutil.copy2(args.state, user / "states" / f"slot{slot}.bin")
-        env["WWHD_STATE_LOAD_AT"] = case["state"]
+        env["TPHD_STATE_LOAD_AT"] = case["state"]
     log_path = run / "log.txt"
     with log_path.open("w") as log:
         process = subprocess.Popen([str(args.binary), "--game", str(args.game), "--save", str(run / "save")],

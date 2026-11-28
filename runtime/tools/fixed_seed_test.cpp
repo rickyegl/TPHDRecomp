@@ -1,4 +1,4 @@
-// WWHD_TEST_FIXED_SEED (runtime/src/fixed_seed.h): the switch's parsing, what apply() writes (the
+// TPHD_TEST_FIXED_SEED (runtime/src/fixed_seed.h): the switch's parsing, what apply() writes (the
 // three cM_rnd seeds, the particle seed and g_Counter.mCounter0 = mTimer + offset, nothing else, wrapping like the
 // game's u32 counters), the boot gate (once, at the first gameplay frame, not after a load) and the
 // portable-load gate (loading frames begin, new stage's first frame, time-out) and the scripted-frame

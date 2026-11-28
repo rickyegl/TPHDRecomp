@@ -1,5 +1,5 @@
 // The DSP overload check guard (runtime/src/dsp_overload_guard.h): only the game's exact 1.1 is
-// replaced, by a ratio no sub-frame timing can fall below, and WWHD_DSP_KILL keeps the game's value.
+// replaced, by a ratio no sub-frame timing can fall below, and TPHD_DSP_KILL keeps the game's value.
 #include "dsp_overload_guard.h"
 
 #include <cassert>
@@ -20,7 +20,7 @@ int main() {
     uint32_t out = 123;
     assert(replacement(kKillRatioBits, false, out) && out == kNeverKillBits);
     out = 123;
-    assert(!replacement(kKillRatioBits, true, out) && out == 123);  // WWHD_DSP_KILL=1
+    assert(!replacement(kKillRatioBits, true, out) && out == 123);  // TPHD_DSP_KILL=1
     assert(!replacement(kNeverKillBits, false, out));                // already off
     assert(!replacement(0x3F800000, false, out));                    // another value: not ours to touch
     // a catch-up frame: the gap before the first sub-frame ~0.1 ms, a sub-frame 0.5 ms (OSGetTick

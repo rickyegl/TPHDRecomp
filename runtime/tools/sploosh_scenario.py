@@ -127,25 +127,25 @@ def main():
     presses, fires, end = plan(shots, a.reward_seconds)
     factor = 4 if a.mode == '120' else 2 if a.mode != '30' else 1
     captures = sorted({30 + s*factor + d for s in fires for d in range(-8, 17)})
-    env = dict(os.environ, WWHD_HIDDEN_WINDOWS='1', WWHD_NO_HOST_INPUT='1', WWHD_NO_GAMEPAD='1',
-               WWHD_NO_AUDIO='1', WWHD_RENDERER_RUNTIME=a.renderer, WWHD_DISPLAY_HZ='0',
-               WWHD_INTERP='0', WWHD_INTERP_FPS='120' if a.mode == '120' else '60',
-               WWHD_INTERP_PACED='0', WWHD_STATE_DIR='states', WWHD_SHADER_CACHE='../shaders.bin',
-               WWHD_VK_SHADER_CACHE='../vulkan-cache',
-               WWHD_PRESS=','.join(f'{f}-{f+8}:8000' for f in range(120, 721, 60)),
-               WWHD_STATE_LOAD_AT='1000:3', WWHD_TEST_ORIGIN_LOAD='30',
-               WWHD_TEST_MODE=('0' if a.mode == '30' else '1')+'@0',
-               WWHD_TEST_PRESS=presses, WWHD_TEST_END=str(end/30),
-               WWHD_DUMP_LOAD_FRAMES=','.join(map(str, captures)), WWHD_SAVEINFO_DUMP='saveinfo.bin',
-               WWHD_ACTOR_DUMP='board.bin:021C5634:6E8', WWHD_SE_TRACE='sounds.txt', WWHD_INTERP_MODEL_TRACE='1000000',
-               WWHD_INTERP_MODEL_TRACE_JOINTS='1', WWHD_INTERP_MODEL_TRACE_ALL='1',
-               WWHD_INTERP_MODEL_TRACE_SPLOOSH='1', WWHD_INTERP_MODEL_TRACE_FILE='markers.csv')
+    env = dict(os.environ, TPHD_HIDDEN_WINDOWS='1', TPHD_NO_HOST_INPUT='1', TPHD_NO_GAMEPAD='1',
+               TPHD_NO_AUDIO='1', TPHD_RENDERER_RUNTIME=a.renderer, TPHD_DISPLAY_HZ='0',
+               TPHD_INTERP='0', TPHD_INTERP_FPS='120' if a.mode == '120' else '60',
+               TPHD_INTERP_PACED='0', TPHD_STATE_DIR='states', TPHD_SHADER_CACHE='../shaders.bin',
+               TPHD_VK_SHADER_CACHE='../vulkan-cache',
+               TPHD_PRESS=','.join(f'{f}-{f+8}:8000' for f in range(120, 721, 60)),
+               TPHD_STATE_LOAD_AT='1000:3', TPHD_TEST_ORIGIN_LOAD='30',
+               TPHD_TEST_MODE=('0' if a.mode == '30' else '1')+'@0',
+               TPHD_TEST_PRESS=presses, TPHD_TEST_END=str(end/30),
+               TPHD_DUMP_LOAD_FRAMES=','.join(map(str, captures)), TPHD_SAVEINFO_DUMP='saveinfo.bin',
+               TPHD_ACTOR_DUMP='board.bin:021C5634:6E8', TPHD_SE_TRACE='sounds.txt', TPHD_INTERP_MODEL_TRACE='1000000',
+               TPHD_INTERP_MODEL_TRACE_JOINTS='1', TPHD_INTERP_MODEL_TRACE_ALL='1',
+               TPHD_INTERP_MODEL_TRACE_SPLOOSH='1', TPHD_INTERP_MODEL_TRACE_FILE='markers.csv')
     # Optional fixture metadata gives the existing read-only memory watch the
     # counter address in this state. Heap addresses are fixture-specific.
     metadata = a.state.with_suffix('.fixture.json')
     fixture = json.loads(metadata.read_text()) if metadata.exists() else {}
     if 'counter_address' in fixture:
-        env.update(WWHD_RNG_TRACE='rng.txt', WWHD_MEM_WATCH=f"{int(fixture['counter_address']):X}:8")
+        env.update(TPHD_RNG_TRACE='rng.txt', TPHD_MEM_WATCH=f"{int(fixture['counter_address']):X}:8")
     with (a.out/'log').open('w') as log:
         p = subprocess.Popen([str(a.binary), '--game', str(a.game), '--save', 'save'],
                              cwd=a.out, env=env, stdout=log, stderr=subprocess.STDOUT)

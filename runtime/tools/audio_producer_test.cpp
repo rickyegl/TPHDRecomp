@@ -37,10 +37,10 @@ int main(int argc, char **argv) {
     const bool tone = mode.find("tone") != std::string::npos;
     const bool zero = mode == "zero";
     mute = mode.find("mute") != std::string::npos;
-    env("WWHD_NO_AUDIO", "1");
-    env("WWHD_AUDIO_SPEAKERS", stereo ? "stereo" : "surround");
-    env("WWHD_AUDIO_VOLUME", zero ? "0" : "0.5");
-    env("WWHD_AUDIO_DUMP", argv[1]);
+    env("TPHD_NO_AUDIO", "1");
+    env("TPHD_AUDIO_SPEAKERS", stereo ? "stereo" : "surround");
+    env("TPHD_AUDIO_VOLUME", zero ? "0" : "0.5");
+    env("TPHD_AUDIO_DUMP", argv[1]);
     audio::init();
     const int channels = audio::channels();
     assert(channels == (stereo ? 2 : 6));

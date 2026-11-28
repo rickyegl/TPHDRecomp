@@ -18,7 +18,7 @@ import build_guest_mod as builder
 import guestmod
 from builds import by_name
 
-CLANG = os.environ.get('WWHD_PPC_CLANG') or shutil.which('clang')
+CLANG = os.environ.get('TPHD_PPC_CLANG') or shutil.which('clang')
 FLAGS = ['--target=powerpc-unknown-eabi', '-mcpu=750', '-O2', '-ffreestanding', '-fno-builtin',
          '-fno-jump-tables', '-ffunction-sections', '-fdata-sections', '-nostdlib',
          '-I', str(ROOT/'runtime/guest/include')]
@@ -34,10 +34,10 @@ def ppc_available():
 SOURCE = r'''
 #include "wwhd/save_flags.h"
 /* Synthetic hook targets, only called by this test's driver. */
-WWHD_REPLACE(0x02000020, s32, read_field, (u32 field)) { return wwhd_save_event_read(field); }
-WWHD_REPLACE(0x020000B4, s32, write_field, (u32 field, u32 bits)) { return wwhd_save_event_write(field,bits); }
-WWHD_REPLACE(0x02000108, s32, test_flag, (u32 field)) { return wwhd_save_event_test(field); }
-WWHD_REPLACE(0x02000110, s32, set_flag, (u32 field, s32 on)) { return wwhd_save_event_set(field,on); }
+TPHD_REPLACE(0x02000020, s32, read_field, (u32 field)) { return wwhd_save_event_read(field); }
+TPHD_REPLACE(0x020000B4, s32, write_field, (u32 field, u32 bits)) { return wwhd_save_event_write(field,bits); }
+TPHD_REPLACE(0x02000108, s32, test_flag, (u32 field)) { return wwhd_save_event_test(field); }
+TPHD_REPLACE(0x02000110, s32, set_flag, (u32 field, s32 on)) { return wwhd_save_event_set(field,on); }
 '''
 
 DRIVER = r'''
@@ -92,13 +92,13 @@ int main(int argc,char** argv) {
     for(unsigned i=0;i<5;i++) functions[i]=(uint32_t)strtoul(argv[7+i],0,16);
 #ifdef _WIN32
     HMODULE library=LoadLibraryA(argv[1]);assert(library);
-    WWHDGuestInitV1 init=(WWHDGuestInitV1)GetProcAddress(library,WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init=(WWHDGuestInitV1)GetProcAddress(library,TPHD_GUEST_INIT_SYMBOL);
 #else
     void* library=dlopen(argv[1],RTLD_NOW);assert(library);
-    WWHDGuestInitV1 init=(WWHDGuestInitV1)dlsym(library,WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init=(WWHDGuestInitV1)dlsym(library,TPHD_GUEST_INIT_SYMBOL);
 #endif
     volatile int preempt[3]={0};WWHDGuestHostV1 host={0};
-    host.size=sizeof(host);host.abi_version=WWHD_GUEST_ABI_VERSION;
+    host.size=sizeof(host);host.abi_version=TPHD_GUEST_ABI_VERSION;
     host.dispatch=dispatch;host.unimplemented=unimplemented;host.core_preempt=preempt;
     module=init(&host);assert(module&&module->hook_count==4);
     allocate(module->mem_base,module->mem_size);memcpy(ppc_ptr(module->mem_base),module->image,module->image_size);

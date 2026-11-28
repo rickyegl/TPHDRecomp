@@ -163,7 +163,7 @@ int main() {
         std::printf("grid tracking: uneven %d -> %d, rebased %llu -> %llu of 3000\n", u0, u1, (unsigned long long)r0, (unsigned long long)r1);
         assert(r1 <= 1 && u1 <= u0 && r0 > 10);
     }
-    {  // the Smooth frame pacing default (WWHD_VK_DISPLAY_PACING=11: bit 8 = GRID 1, CAP 4.2 ms, DECAY 300): a 40-minute
+    {  // the Smooth frame pacing default (TPHD_VK_DISPLAY_PACING=11: bit 8 = GRID 1, CAP 4.2 ms, DECAY 300): a 40-minute
        // session at 60 fps with a slow frame (ready 25 ms after its call) every ~500 frames stays within base + CAP,
        // ends back at the base and keeps its frames two refreshes apart; without bit 8 the target climbs to what the
        // slowest frames need and stays there

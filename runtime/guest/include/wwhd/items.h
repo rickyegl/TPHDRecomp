@@ -5,14 +5,14 @@
 #pragma once
 #include "../wwhd_guest.h"
 #include "vectors.h"
-#ifndef WWHD_SDK_ASSERT
+#ifndef TPHD_SDK_ASSERT
 #ifdef __cplusplus
-#define WWHD_SDK_ASSERT(x, message) static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) static_assert(x, message)
 #else
-#define WWHD_SDK_ASSERT(x, message) _Static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) _Static_assert(x, message)
 #endif
 #endif
-WWHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
+TPHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
 
 #include "ptmf.h"
 typedef union daItemBase_c {
@@ -30,16 +30,16 @@ typedef union daItemBase_c {
     struct __attribute__((packed)) { u8 _pad_m_itemNo[0x74E]; u8 m_itemNo; };
     struct __attribute__((packed)) { u8 _pad_mDrawFlags[0x74F]; u8 mDrawFlags; };
 } daItemBase_c;
-WWHD_SDK_ASSERT(sizeof(daItemBase_c) == 0x750, "daItemBase_c size");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpModel) == 0x3B4, "daItemBase_c.mpModel");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpModelArrow) == 0x3B8, "daItemBase_c.mpModelArrow");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBtkAnm1) == 0x3C0, "daItemBase_c.mpBtkAnm1");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBtkAnm2) == 0x3C4, "daItemBase_c.mpBtkAnm2");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBrkAnm1) == 0x3C8, "daItemBase_c.mpBrkAnm1");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBrkAnm2) == 0x3CC, "daItemBase_c.mpBrkAnm2");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBckAnm) == 0x3D0, "daItemBase_c.mpBckAnm");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mItemBitNo) == 0x744, "daItemBase_c.mItemBitNo");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, m_timer) == 0x748, "daItemBase_c.m_timer");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, m_get_timer) == 0x74C, "daItemBase_c.m_get_timer");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, m_itemNo) == 0x74E, "daItemBase_c.m_itemNo");
-WWHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mDrawFlags) == 0x74F, "daItemBase_c.mDrawFlags");
+TPHD_SDK_ASSERT(sizeof(daItemBase_c) == 0x750, "daItemBase_c size");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpModel) == 0x3B4, "daItemBase_c.mpModel");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpModelArrow) == 0x3B8, "daItemBase_c.mpModelArrow");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBtkAnm1) == 0x3C0, "daItemBase_c.mpBtkAnm1");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBtkAnm2) == 0x3C4, "daItemBase_c.mpBtkAnm2");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBrkAnm1) == 0x3C8, "daItemBase_c.mpBrkAnm1");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBrkAnm2) == 0x3CC, "daItemBase_c.mpBrkAnm2");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mpBckAnm) == 0x3D0, "daItemBase_c.mpBckAnm");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mItemBitNo) == 0x744, "daItemBase_c.mItemBitNo");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, m_timer) == 0x748, "daItemBase_c.m_timer");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, m_get_timer) == 0x74C, "daItemBase_c.m_get_timer");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, m_itemNo) == 0x74E, "daItemBase_c.m_itemNo");
+TPHD_SDK_ASSERT(__builtin_offsetof(daItemBase_c, mDrawFlags) == 0x74F, "daItemBase_c.mDrawFlags");

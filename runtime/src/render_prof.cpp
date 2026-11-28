@@ -34,13 +34,13 @@ std::atomic<bool> g_active{false};     // collecting (written by the render thre
 std::atomic<bool> g_requested{false};  // the setting
 }
 const char* env_override() {
-    static const char* const e = getenv("WWHD_PROFILE");
+    static const char* const e = getenv("TPHD_PROFILE");
     return e;
 }
 static bool env_on() { return env_override() && strcmp(env_override(), "0") != 0; }
 bool enabled() { return g_active.load(std::memory_order_relaxed); }
 bool requested() { return env_override() ? env_on() : g_requested.load(std::memory_order_relaxed); }
-static const char* source() { return env_override() ? (env_on() ? "WWHD_PROFILE=1" : "WWHD_PROFILE=0") : "setting"; }
+static const char* source() { return env_override() ? (env_on() ? "TPHD_PROFILE=1" : "TPHD_PROFILE=0") : "setting"; }
 void set_requested(bool on) {
     if (g_requested.exchange(on) == on) return;
     if (env_override()) LOG("[prof] detailed performance profiling setting %s; %s decides for this start", on ? "on" : "off", source());
@@ -52,9 +52,9 @@ void start(bool saved) {
 }
 static bool log_reports() {
     static const bool on = [] {
-        const char* p = getenv("WWHD_PROFILE");
-        const char* c = getenv("WWHD_VK_CPU_ONLY_STATS");
-        return (p && !strcmp(p, "1")) || getenv("WWHD_VK_STATS") || (c && !strcmp(c, "1"));
+        const char* p = getenv("TPHD_PROFILE");
+        const char* c = getenv("TPHD_VK_CPU_ONLY_STATS");
+        return (p && !strcmp(p, "1")) || getenv("TPHD_VK_STATS") || (c && !strcmp(c, "1"));
     }();
     return on;
 }
@@ -92,7 +92,7 @@ struct Window {
     uint64_t opCount[kOps]{}, opTimed[kOps]{}, opNs[kOps]{};
     uint64_t phaseNs[kDrawPhases]{};
     uint64_t subNs[kSubPhases]{}, subDraws = 0;
-    uint64_t classDraws[kDrawClasses]{}, classPhaseNs[kDrawClasses][kDrawPhases]{};  // WWHD_VK_PROF_SPLIT
+    uint64_t classDraws[kDrawClasses]{}, classPhaseNs[kDrawClasses][kDrawPhases]{};  // TPHD_VK_PROF_SPLIT
     uint64_t upload[kUploadKinds]{}, uploadHold[kUploadKinds]{};
     uint64_t uniqueFrames = 0, unique[kUploadKinds]{}, uniqueAll = 0, uniqueCopied[kUploadKinds]{};
     uint64_t waitNs[kWaits]{}, waitCount[kWaits]{};
@@ -269,7 +269,7 @@ std::string report_section() {
     if (enabled() || requested())
         return "Detailed profiling is on; its first report is ready a few seconds after it was turned on. Copy again then.\n";
     if (env_override())
-        return "Detailed sections (timings, uploads, draw classes) are off: WWHD_PROFILE=0 is set for this start.\n";
+        return "Detailed sections (timings, uploads, draw classes) are off: TPHD_PROFILE=0 is set for this start.\n";
     return "Detailed sections (timings, uploads, draw classes) are off. Turn on Settings > Graphics > "
            "Detailed performance profiling, play a few seconds, then copy again.\n";
 }
@@ -408,7 +408,7 @@ static std::string reg_name(uint32_t r) {
 
 void frame_end(bool hold) {
     perf::render_frame();
-    static const bool metricDebug = getenv("WWHD_PERF_METRICS_DEBUG") != nullptr;
+    static const bool metricDebug = getenv("TPHD_PERF_METRICS_DEBUG") != nullptr;
     static unsigned metricFrames = 0;
     if (metricDebug && ++metricFrames % 120 == 0) {
         auto c = perf::counters();
@@ -494,7 +494,7 @@ void frame_end(bool hold) {
                 W.subNs[kSubUniformSupportUpload] * subScale);
         }
         if (W.classDraws[kClassContinued] || W.classDraws[kClassFullRegisters]) {
-            // WWHD_VK_PROF_SPLIT: us per sampled draw of each class (marked phases only)
+            // TPHD_VK_PROF_SPLIT: us per sampled draw of each class (marked phases only)
             static const char* classNames[kDrawClasses] = {"", "continued", "full (registers)"};
             std::string cl;
             for (int c = kClassContinued; c < kDrawClasses; c++) {

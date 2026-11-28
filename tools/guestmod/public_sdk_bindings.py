@@ -27,8 +27,8 @@ def bindings(index):
              '#pragma once', '#include "functions.h"', '#include "../wwhd_guest.h"',
              '/* Explicit two-register results: high 32 bits are r3, low 32 bits are r4. */',
              'typedef unsigned long long wwhd_gpr_pair;',
-             '#define WWHD_RESULT_R3(value) ((u32)((wwhd_gpr_pair)(value) >> 32))',
-             '#define WWHD_RESULT_R4(value) ((u32)(value))', '']
+             '#define TPHD_RESULT_R3(value) ((u32)((wwhd_gpr_pair)(value) >> 32))',
+             '#define TPHD_RESULT_R4(value) ((u32)(value))', '']
     skipped = []
     used = set()
     names = {}
@@ -69,7 +69,7 @@ def bindings(index):
         used.add(name)
         if ret == "wwhd_gpr_pair":
             lines.append(f"/* Public {function['return']} ABI: explicit r3/r4 result, not a C struct return. */")
-        lines.append(f"WWHD_GAME_FUNC(0x{function['address']:08X}, {ret}, wwhd_{name}, ({', '.join(params) or 'void'}));")
+        lines.append(f"TPHD_GAME_FUNC(0x{function['address']:08X}, {ret}, wwhd_{name}, ({', '.join(params) or 'void'}));")
         if len(names[short_name]) == 1:
             lines.append(f'#define wwhd_{short_name} wwhd_{name}')
     return '\n'.join(lines) + '\n', skipped
@@ -95,14 +95,14 @@ def save_view(root, revision):
 #pragma once
 #include "../wwhd_guest.h"
 #include "data.h"
-#define WWHD_ADDR_save_info_pointer WWHD_ADDR_dComIfG_save_info_pointer
-#define WWHD_OFFSET_save_info {pointer[2]}
+#define TPHD_ADDR_save_info_pointer TPHD_ADDR_dComIfG_save_info_pointer
+#define TPHD_OFFSET_save_info {pointer[2]}
 /* dSv_event_c (the story event bytes), relative to the save info. */
-#define WWHD_OFFSET_save_event 0x{event:X}
+#define TPHD_OFFSET_save_event 0x{event:X}
 typedef struct dSv_player_status_a_view {{
     u16 max_life;
     u16 life;
     u16 rupees;
 }} dSv_player_status_a_view;
-#define dComIfGs_player_status_a (*(volatile dSv_player_status_a_view*)(WWHD_GAME_DATA(WWHD_ADDR_save_info_pointer, u32) + WWHD_OFFSET_save_info))
+#define dComIfGs_player_status_a (*(volatile dSv_player_status_a_view*)(TPHD_GAME_DATA(TPHD_ADDR_save_info_pointer, u32) + TPHD_OFFSET_save_info))
 '''

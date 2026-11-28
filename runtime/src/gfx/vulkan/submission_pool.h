@@ -3,8 +3,8 @@
 // the upload blocks of its submission; a slot is reused only after its fence has signalled, so the
 // render thread waits when it comes back round to a slot the GPU has not finished.
 //
-//   WWHD_VK_SUBMISSION_POOL=N      N slots at start, 4..16 (default 4)
-//   WWHD_VK_SUBMISSION_POOL8=1/0   the older name: 1 = 8 slots, 0 = 4; WWHD_VK_SUBMISSION_POOL wins
+//   TPHD_VK_SUBMISSION_POOL=N      N slots at start, 4..16 (default 4)
+//   TPHD_VK_SUBMISSION_POOL8=1/0   the older name: 1 = 8 slots, 0 = 4; TPHD_VK_SUBMISSION_POOL wins
 //
 // The ring grows past its start size (up to kMaxSlots in all) only while a captured, not yet
 // submitted command tail holds the next slot. Pure functions, tested by submission_pool_test.cpp.
@@ -28,7 +28,7 @@ struct Choice {
     bool adjusted = false;           // a value was out of range (clamped) or not a number (ignored)
 };
 
-// value: WWHD_VK_SUBMISSION_POOL, alias: WWHD_VK_SUBMISSION_POOL8 (either may be null)
+// value: TPHD_VK_SUBMISSION_POOL, alias: TPHD_VK_SUBMISSION_POOL8 (either may be null)
 inline Choice choose(const char* value, const char* alias) {
     Choice c;
     if (value && *value) {
@@ -37,7 +37,7 @@ inline Choice choose(const char* value, const char* alias) {
         if (end == value || *end) {
             c.adjusted = true;  // not a number: fall back to the alias or the default
         } else {
-            c.source = "WWHD_VK_SUBMISSION_POOL";
+            c.source = "TPHD_VK_SUBMISSION_POOL";
             c.adjusted = n < long(kMinSlots) || n > long(kMaxSlots);
             c.slots = unsigned(n < long(kMinSlots) ? long(kMinSlots) : n > long(kMaxSlots) ? long(kMaxSlots) : n);
             return c;
@@ -45,7 +45,7 @@ inline Choice choose(const char* value, const char* alias) {
     }
     if (alias && *alias) {
         if (!std::strcmp(alias, "1") || !std::strcmp(alias, "0")) {
-            c.source = "WWHD_VK_SUBMISSION_POOL8";
+            c.source = "TPHD_VK_SUBMISSION_POOL8";
             c.slots = *alias == '1' ? 8 : 4;
         } else {
             c.adjusted = true;

@@ -5,14 +5,14 @@
 #pragma once
 #include "../wwhd_guest.h"
 #include "vectors.h"
-#ifndef WWHD_SDK_ASSERT
+#ifndef TPHD_SDK_ASSERT
 #ifdef __cplusplus
-#define WWHD_SDK_ASSERT(x, message) static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) static_assert(x, message)
 #else
-#define WWHD_SDK_ASSERT(x, message) _Static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) _Static_assert(x, message)
 #endif
 #endif
-WWHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
+TPHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
 
 #include "ptmf.h"
 typedef union J3DFrameCtrl {
@@ -25,20 +25,20 @@ typedef union J3DFrameCtrl {
     struct __attribute__((packed)) { u8 _pad_mAttribute[0xE]; u8 mAttribute; };
     struct __attribute__((packed)) { u8 _pad_mState[0xF]; u8 mState; };
 } J3DFrameCtrl;
-WWHD_SDK_ASSERT(sizeof(J3DFrameCtrl) == 0x10, "J3DFrameCtrl size");
-WWHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mRate) == 0x0, "J3DFrameCtrl.mRate");
-WWHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mFrame) == 0x4, "J3DFrameCtrl.mFrame");
-WWHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mStart) == 0x8, "J3DFrameCtrl.mStart");
-WWHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mEnd) == 0xA, "J3DFrameCtrl.mEnd");
-WWHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mLoop) == 0xC, "J3DFrameCtrl.mLoop");
-WWHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mAttribute) == 0xE, "J3DFrameCtrl.mAttribute");
-WWHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mState) == 0xF, "J3DFrameCtrl.mState");
+TPHD_SDK_ASSERT(sizeof(J3DFrameCtrl) == 0x10, "J3DFrameCtrl size");
+TPHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mRate) == 0x0, "J3DFrameCtrl.mRate");
+TPHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mFrame) == 0x4, "J3DFrameCtrl.mFrame");
+TPHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mStart) == 0x8, "J3DFrameCtrl.mStart");
+TPHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mEnd) == 0xA, "J3DFrameCtrl.mEnd");
+TPHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mLoop) == 0xC, "J3DFrameCtrl.mLoop");
+TPHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mAttribute) == 0xE, "J3DFrameCtrl.mAttribute");
+TPHD_SDK_ASSERT(__builtin_offsetof(J3DFrameCtrl, mState) == 0xF, "J3DFrameCtrl.mState");
 
 typedef union mDoExt_McaMorf {
     u8 bytes[0xC8];
     struct __attribute__((packed)) { u8 _pad_mpModel[0x90]; u32 mpModel; };
     struct __attribute__((packed)) { u8 _pad_mFrameCtrl[0x98]; J3DFrameCtrl mFrameCtrl; };
 } mDoExt_McaMorf;
-WWHD_SDK_ASSERT(sizeof(mDoExt_McaMorf) == 0xC8, "mDoExt_McaMorf size");
-WWHD_SDK_ASSERT(__builtin_offsetof(mDoExt_McaMorf, mpModel) == 0x90, "mDoExt_McaMorf.mpModel");
-WWHD_SDK_ASSERT(__builtin_offsetof(mDoExt_McaMorf, mFrameCtrl) == 0x98, "mDoExt_McaMorf.mFrameCtrl");
+TPHD_SDK_ASSERT(sizeof(mDoExt_McaMorf) == 0xC8, "mDoExt_McaMorf size");
+TPHD_SDK_ASSERT(__builtin_offsetof(mDoExt_McaMorf, mpModel) == 0x90, "mDoExt_McaMorf.mpModel");
+TPHD_SDK_ASSERT(__builtin_offsetof(mDoExt_McaMorf, mFrameCtrl) == 0x98, "mDoExt_McaMorf.mFrameCtrl");

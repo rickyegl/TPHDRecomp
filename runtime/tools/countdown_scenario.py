@@ -8,7 +8,7 @@ STATE_DIR must contain a full checkpoint in the running letter-sorting game, wit
 at least 15 seconds remaining. Create it locally; never commit/share it. SAVE is
 the matching Quest Log folder. Boot inputs leave file selection before loading,
 so the checkpoint's completed network thread can be restored. Boot is uncapped;
-WWHD_COUNTDOWN_REALTIME restores normal pacing as soon as the timer is present.
+TPHD_COUNTDOWN_REALTIME restores normal pacing as soon as the timer is present.
 No saves/states/assets are included. WORK must be a fresh directory. Captures,
 isolated caches/settings and copied saves stay there; only scalar results may
 be used in reports. --check-trace FILE checks an existing trace without a game.
@@ -69,17 +69,17 @@ def run_case(args, renderer, mode, paced):
     resource_gate(args.work)
     directory = Path(scenario.prepare(str(args.work), tag, str(args.save)))
     env = {
-        "WWHD_RENDERER_RUNTIME": renderer, "WWHD_STATE_DIR": str(args.state_dir),
-        "WWHD_STATE_LOAD_AT": f"1800:{args.slot}",
-        "WWHD_PRESS": ",".join(f"{f}-{f + 4}:8000" for f in range(600, 1500, 50)),
-        "WWHD_INTERP": "0", "WWHD_INTERP_FPS": str(max(60, fps)),
-        "WWHD_INTERP_PACED": str(paced), "WWHD_DISPLAY_HZ": "0", "WWHD_UNCAPPED": "1",
-        "WWHD_TEST_ORIGIN": "1", "WWHD_TEST_ORIGIN_LOAD": "0", "WWHD_TEST_END": "10",
-        "WWHD_TEST_MODE": f"{int(fps != 30)}@0",
-        "WWHD_COUNTDOWN_TRACE": str(directory / "countdown.txt"), "WWHD_COUNTDOWN_REALTIME": "1",
-        "WWHD_COUNTDOWN_DISPLAY_TRACE": str(directory / "display.txt"),
-        "WWHD_DISPLAY_SETTINGS": str(directory / "display.plist"),
-        "WWHD_SETTINGS": str(directory / "settings.ini"), "WWHD_NO_CONTROLLERS": "1",
+        "TPHD_RENDERER_RUNTIME": renderer, "TPHD_STATE_DIR": str(args.state_dir),
+        "TPHD_STATE_LOAD_AT": f"1800:{args.slot}",
+        "TPHD_PRESS": ",".join(f"{f}-{f + 4}:8000" for f in range(600, 1500, 50)),
+        "TPHD_INTERP": "0", "TPHD_INTERP_FPS": str(max(60, fps)),
+        "TPHD_INTERP_PACED": str(paced), "TPHD_DISPLAY_HZ": "0", "TPHD_UNCAPPED": "1",
+        "TPHD_TEST_ORIGIN": "1", "TPHD_TEST_ORIGIN_LOAD": "0", "TPHD_TEST_END": "10",
+        "TPHD_TEST_MODE": f"{int(fps != 30)}@0",
+        "TPHD_COUNTDOWN_TRACE": str(directory / "countdown.txt"), "TPHD_COUNTDOWN_REALTIME": "1",
+        "TPHD_COUNTDOWN_DISPLAY_TRACE": str(directory / "display.txt"),
+        "TPHD_DISPLAY_SETTINGS": str(directory / "display.plist"),
+        "TPHD_SETTINGS": str(directory / "settings.ini"), "TPHD_NO_CONTROLLERS": "1",
     }
     log = scenario.run_game(str(args.binary), str(args.game), str(directory), env,
                             lambda _: (directory / "test_done").exists(), 120)

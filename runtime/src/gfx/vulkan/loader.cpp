@@ -18,12 +18,12 @@ namespace gfxvk {
 PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = nullptr;
 PFN_vkEnumerateInstanceVersion vkEnumerateInstanceVersion = nullptr;
 PFN_vkEnumerateInstanceLayerProperties vkEnumerateInstanceLayerProperties = nullptr;
-#define WWHD_VK_DEFINE(name) PFN_##name name = nullptr;
-WWHD_VK_GLOBAL_FUNCTIONS(WWHD_VK_DEFINE)
-WWHD_VK_INSTANCE_FUNCTIONS(WWHD_VK_DEFINE)
-WWHD_VK_DEVICE_FUNCTIONS(WWHD_VK_DEFINE)
-WWHD_VK_RENDERING_FUNCTIONS(WWHD_VK_DEFINE)
-#undef WWHD_VK_DEFINE
+#define TPHD_VK_DEFINE(name) PFN_##name name = nullptr;
+TPHD_VK_GLOBAL_FUNCTIONS(TPHD_VK_DEFINE)
+TPHD_VK_INSTANCE_FUNCTIONS(TPHD_VK_DEFINE)
+TPHD_VK_DEVICE_FUNCTIONS(TPHD_VK_DEFINE)
+TPHD_VK_RENDERING_FUNCTIONS(TPHD_VK_DEFINE)
+#undef TPHD_VK_DEFINE
 
 namespace {
 // Old Qualcomm proprietary drivers can hang when different renderer threads
@@ -144,10 +144,10 @@ void load_global_functions(PFN_vkGetInstanceProcAddr gipa) {
   if (!gipa)
     exception_report::raise("the Vulkan loader has no vkGetInstanceProcAddr");
   vkGetInstanceProcAddr = gipa;
-#define WWHD_VK_LOAD(name) \
+#define TPHD_VK_LOAD(name) \
   if (!(name = observe<&name>(reinterpret_cast<PFN_##name>(gipa(nullptr, #name))))) missing(#name);
-  WWHD_VK_GLOBAL_FUNCTIONS(WWHD_VK_LOAD)
-#undef WWHD_VK_LOAD
+  TPHD_VK_GLOBAL_FUNCTIONS(TPHD_VK_LOAD)
+#undef TPHD_VK_LOAD
   // Vulkan 1.1 loaders and newer; a 1.0 loader has none (the caller reports it)
   vkEnumerateInstanceVersion =
       observe<&vkEnumerateInstanceVersion>(reinterpret_cast<PFN_vkEnumerateInstanceVersion>(gipa(nullptr, "vkEnumerateInstanceVersion")));
@@ -157,10 +157,10 @@ void load_global_functions(PFN_vkGetInstanceProcAddr gipa) {
 }
 
 void load_instance_functions(VkInstance instance) {
-#define WWHD_VK_LOAD(name) \
+#define TPHD_VK_LOAD(name) \
   if (!(name = observe<&name>(reinterpret_cast<PFN_##name>(vkGetInstanceProcAddr(instance, #name))))) missing(#name);
-  WWHD_VK_INSTANCE_FUNCTIONS(WWHD_VK_LOAD)
-#undef WWHD_VK_LOAD
+  TPHD_VK_INSTANCE_FUNCTIONS(TPHD_VK_LOAD)
+#undef TPHD_VK_LOAD
 }
 
 void serialize_pipeline_creation(bool enabled) {
@@ -176,10 +176,10 @@ std::unique_lock<std::recursive_mutex> pipeline_serial_lock() {
 }
 
 void load_device_functions(VkDevice device, bool khrDynamicRendering, bool renderPasses) {
-#define WWHD_VK_LOAD(name) \
+#define TPHD_VK_LOAD(name) \
   if (!(name = observe<&name>(reinterpret_cast<PFN_##name>(vkGetDeviceProcAddr(device, #name))))) missing(#name);
-  WWHD_VK_DEVICE_FUNCTIONS(WWHD_VK_LOAD)
-#undef WWHD_VK_LOAD
+  TPHD_VK_DEVICE_FUNCTIONS(TPHD_VK_LOAD)
+#undef TPHD_VK_LOAD
   if (compile_journal::active()) {  // (opened by the backend before the device; tests leave it closed)
     rawGraphicsPipelines = vkCreateGraphicsPipelines;
     rawCreateShaderModule = vkCreateShaderModule;
@@ -196,12 +196,12 @@ void load_device_functions(VkDevice device, bool khrDynamicRendering, bool rende
   serialEnabled = false; // a new device starts unwrapped until serialize_pipeline_creation
   if (renderPasses) { vkCmdBeginRendering=nullptr; vkCmdEndRendering=nullptr; return; }
   // the core 1.3 function or the extension's: same parameters (VkRenderingInfoKHR = VkRenderingInfo)
-#define WWHD_VK_LOAD(name)                                                                          \
+#define TPHD_VK_LOAD(name)                                                                          \
   {                                                                                                 \
     const char *n = khrDynamicRendering ? #name "KHR" : #name;                                     \
     if (!(name = reinterpret_cast<PFN_##name>(vkGetDeviceProcAddr(device, n)))) missing(n);        \
   }
-  WWHD_VK_RENDERING_FUNCTIONS(WWHD_VK_LOAD)
-#undef WWHD_VK_LOAD
+  TPHD_VK_RENDERING_FUNCTIONS(TPHD_VK_LOAD)
+#undef TPHD_VK_LOAD
 }
 }  // namespace gfxvk

@@ -13,7 +13,7 @@ import subprocess
 PUBLIC_URL = 'https://github.com/ZeldaWWHDDecomp/wwhd'
 VERIFY = re.compile(r'\bVERIFY\(\s*(0x[0-9A-Fa-f]+)\s*,\s*(&?[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)\s*\)')
 DECL = re.compile(r'(?:^|[\n;}])\s*(?:(?:static|inline|extern)\s+)*([\w:<>,*& \t\n]+?[ \t\n*&])([A-Za-z_]\w*(?:::[~A-Za-z_]\w*)*)\s*\(([^;{}]*)\)\s*(?:const\s*)?\{')
-LAYOUT = re.compile(r'\bWWHD_(SIZE|OFFSET)\(\s*([^;\n]+?)\s*\)\s*;')
+LAYOUT = re.compile(r'\bTPHD_(SIZE|OFFSET)\(\s*([^;\n]+?)\s*\)\s*;')
 
 
 def git(root, *args):
@@ -92,10 +92,10 @@ def symbols_header(index):
              ' * USA version 0 addresses. Contains declarations only. */', '#pragma once', '']
     for name, addresses in sorted(names.items()):
         for address in sorted(addresses):
-            lines.append(f'#define WWHD_ADDR_{name}_{address:08X} 0x{address:08X}')
+            lines.append(f'#define TPHD_ADDR_{name}_{address:08X} 0x{address:08X}')
         if len(addresses) == 1:
             address = next(iter(addresses))
-            lines.append(f'#define WWHD_ADDR_{name} WWHD_ADDR_{name}_{address:08X}')
+            lines.append(f'#define TPHD_ADDR_{name} TPHD_ADDR_{name}_{address:08X}')
     return '\n'.join(lines) + '\n'
 
 

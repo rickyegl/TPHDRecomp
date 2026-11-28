@@ -10,7 +10,7 @@
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
 #include "Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompiler.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.h"
-#ifdef WWHD_TEST_MSL
+#ifdef TPHD_TEST_MSL
 #include "Cafe/HW/Latte/Renderer/Metal/MetalRenderer.h"
 #endif
 #include "gfx/vulkan/shader_compiler.h"
@@ -89,7 +89,7 @@ int main() {
     assert(cube.find(",cubeMapArrayIndex0)", set) != std::string::npos);
     compiles(cube, "cube map");
 
-#ifdef WWHD_TEST_MSL
+#ifdef TPHD_TEST_MSL
     // the Metal translation declares it the same way
     g_renderer = std::make_unique<MetalRenderer>();
     const std::string msl = translate(Latte::E_DIM::DIM_2D);

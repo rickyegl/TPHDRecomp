@@ -3,7 +3,7 @@
 // a ticket, game partition with a raw (CBC) cluster and a hashed (H0) cluster, as .wud and .wux.
 // Checks extraction results byte for byte and the error codes for wrong/malformed keys and damage.
 //
-// usage: extract_test WWHD_EXTRACT_EXE WORKDIR      (run by ctest as "extract_synthetic")
+// usage: extract_test TPHD_EXTRACT_EXE WORKDIR      (run by ctest as "extract_synthetic")
 #include "crypto.h"
 
 #include <cstdio>
@@ -235,7 +235,7 @@ static int run(const std::string& cmd) {
 
 int main(int argc, char** argv) {
     if (argc != 3) {
-        fprintf(stderr, "usage: extract_test WWHD_EXTRACT_EXE WORKDIR\n");
+        fprintf(stderr, "usage: extract_test TPHD_EXTRACT_EXE WORKDIR\n");
         return 2;
     }
     fs::path exe = fs::absolute(argv[1]), work = fs::absolute(argv[2]);
@@ -435,6 +435,6 @@ int main(int argc, char** argv) {
                "damaged hashed block -> exit 8");
     }
     printf(failures ? "%d FAILED\n" : "all passed\n", failures);
-    if (!failures && !getenv("WWHD_KEEP_TEST")) fs::remove_all(work);
+    if (!failures && !getenv("TPHD_KEEP_TEST")) fs::remove_all(work);
     return failures ? 1 : 0;
 }

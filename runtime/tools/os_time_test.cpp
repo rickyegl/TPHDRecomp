@@ -89,7 +89,7 @@ int main() {
     // host_now is a real date (after 2020)
     assert(to_calendar(host_now()).year >= 2020);
 
-    // the bias: WWHD_OS_TIME, the fixed-seed default, the host clock
+    // the bias: TPHD_OS_TIME, the fixed-seed default, the host clock
     check_calendar(kFixedOSTime, 2026, 0, 1, 12, 0, 0, 4, 0);  // Thursday
     const int64_t host = at(2026, 10, 28, 20, 0, 0);
     const uint64_t guest = 5 * uint64_t(kTicksPerSec);

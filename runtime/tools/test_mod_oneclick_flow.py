@@ -85,7 +85,7 @@ p.add_argument('--data-dir');p.add_argument('--rebuild-code-mods',action='store_
 p.add_argument('--code-mods-status');p.add_argument('--code-mods-cancel');p.add_argument('--jobs')
 a=p.parse_args();assert a.jobs=='4' and a.code_mods=='1';time.sleep(.05)
 # cancel-rebuild: the rebuild lasts until the player's Cancel arrives (no race with a slow test machine)
-if os.environ.get('WWHD_TEST_SLOW_REBUILD'):
+if os.environ.get('TPHD_TEST_SLOW_REBUILD'):
     deadline=time.time()+20
     while not pathlib.Path(a.code_mods_cancel).exists() and time.time()<deadline:time.sleep(.01)
     raise SystemExit(1)
@@ -96,12 +96,12 @@ path=pathlib.Path(a.code_mods_status);temporary=path.with_suffix('.tmp');tempora
     config = dict(format_version=2, python=[sys.executable], compiler=['unused'], builder='unused', include='unused',
                   setup=str(setup), data_dir=str(root))
     (root / 'guest-sdk.json').write_text(json.dumps(config))
-    environment = {**os.environ, 'WWHD_NO_AUDIO': '1', 'WWHD_NO_HOST_INPUT': '1', 'WWHD_MOD_MANAGER_DIR': str(root / 'manager'),
-                   'WWHD_TEST_CATALOGUE_INSTALL': ident, 'WWHD_TEST_MOD_SETUP': ident, 'WWHD_TEST_GAME_SOURCES': str(root / 'sources.json'),
-                   'WWHD_GUEST_BUILD_CONFIG': str(root / 'guest-sdk.json'), 'WWHD_INSTALL_DIR': str(root)}
+    environment = {**os.environ, 'TPHD_NO_AUDIO': '1', 'TPHD_NO_HOST_INPUT': '1', 'TPHD_MOD_MANAGER_DIR': str(root / 'manager'),
+                   'TPHD_TEST_CATALOGUE_INSTALL': ident, 'TPHD_TEST_MOD_SETUP': ident, 'TPHD_TEST_GAME_SOURCES': str(root / 'sources.json'),
+                   'TPHD_GUEST_BUILD_CONFIG': str(root / 'guest-sdk.json'), 'TPHD_INSTALL_DIR': str(root)}
     if mode == 'cancel-rebuild':
-        environment['WWHD_TEST_SLOW_REBUILD'] = '1'
-    for key in ('WWHD_CODE_MODS', 'WWHD_TEST_TRUST_NATIVE_MODS'):
+        environment['TPHD_TEST_SLOW_REBUILD'] = '1'
+    for key in ('TPHD_CODE_MODS', 'TPHD_TEST_TRUST_NATIVE_MODS'):
         environment.pop(key, None)
     result = subprocess.run([str(binary), str(root), mode], env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
     print(result.stdout, end='')

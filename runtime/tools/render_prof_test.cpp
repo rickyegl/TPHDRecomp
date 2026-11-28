@@ -1,5 +1,5 @@
 // Settings > Graphics > Detailed performance profiling (render_prof.h): off by default, switched at a
-// swap without a restart, WWHD_PROFILE wins over the setting, and the performance report's line.
+// swap without a restart, TPHD_PROFILE wins over the setting, and the performance report's line.
 // Run as: render_prof_test (setting), render_prof_test env-on, render_prof_test env-off.
 #include "render_prof.h"
 #include <algorithm>
@@ -49,7 +49,7 @@ static void frame() {
 }
 
 static void setting() {
-    set_env("WWHD_PROFILE", nullptr);
+    set_env("TPHD_PROFILE", nullptr);
     // default: off (no saved value)
     rprof::start(false);
     assert(!rprof::enabled() && !rprof::requested() && !rprof::env_override());
@@ -87,15 +87,15 @@ static void setting() {
 }
 
 static void env(bool on) {
-    set_env("WWHD_PROFILE", on ? "1" : "0");
-    rprof::start(!on);  // the saved setting says the opposite: WWHD_PROFILE wins
+    set_env("TPHD_PROFILE", on ? "1" : "0");
+    rprof::start(!on);  // the saved setting says the opposite: TPHD_PROFILE wins
     assert(rprof::env_override() && rprof::enabled() == on && rprof::requested() == on);
-    assert(logged(on ? "profiling on (WWHD_PROFILE=1)" : "profiling off (WWHD_PROFILE=0)"));
+    assert(logged(on ? "profiling on (TPHD_PROFILE=1)" : "profiling off (TPHD_PROFILE=0)"));
     rprof::set_requested(on ? false : true);
     for (int i = 0; i < 130; i++) frame();
     assert(rprof::enabled() == on);
     if (on) assert(has(rprof::report_section(), "[prof] frame"));
-    else assert(has(rprof::report_section(), "WWHD_PROFILE=0"));
+    else assert(has(rprof::report_section(), "TPHD_PROFILE=0"));
 }
 
 int main(int argc, char** argv) {

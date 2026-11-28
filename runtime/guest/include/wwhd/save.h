@@ -3,13 +3,13 @@
 #pragma once
 #include "../wwhd_guest.h"
 #include "data.h"
-#define WWHD_ADDR_save_info_pointer WWHD_ADDR_dComIfG_save_info_pointer
-#define WWHD_OFFSET_save_info 0x20
+#define TPHD_ADDR_save_info_pointer TPHD_ADDR_dComIfG_save_info_pointer
+#define TPHD_OFFSET_save_info 0x20
 /* dSv_event_c (the story event bytes), relative to the save info. */
-#define WWHD_OFFSET_save_event 0x624
+#define TPHD_OFFSET_save_event 0x624
 typedef struct dSv_player_status_a_view {
     u16 max_life;
     u16 life;
     u16 rupees;
 } dSv_player_status_a_view;
-#define dComIfGs_player_status_a (*(volatile dSv_player_status_a_view*)(WWHD_GAME_DATA(WWHD_ADDR_save_info_pointer, u32) + WWHD_OFFSET_save_info))
+#define dComIfGs_player_status_a (*(volatile dSv_player_status_a_view*)(TPHD_GAME_DATA(TPHD_ADDR_save_info_pointer, u32) + TPHD_OFFSET_save_info))

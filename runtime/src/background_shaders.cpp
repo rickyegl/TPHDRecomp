@@ -24,11 +24,11 @@ const char* level_name(Level l) { return l == kLevelFast ? "fast" : "off"; }
 const char* level_value(Level l) { return l == kLevelFast ? "fast" : "0"; }
 Level parse_level(const char* v) { return v && !strcmp(v, "fast") ? kLevelFast : kLevelOff; }
 const char* env_override() {
-    static const char* const e = getenv("WWHD_BG_SHADERS");
+    static const char* const e = getenv("TPHD_BG_SHADERS");
     return e && *e ? e : nullptr;
 }
 static std::string source() {
-    return env_override() ? std::string("WWHD_BG_SHADERS=") + env_override() : std::string("setting");
+    return env_override() ? std::string("TPHD_BG_SHADERS=") + env_override() : std::string("setting");
 }
 Level requested() { return Level(g_requested.load(std::memory_order_relaxed)); }
 Level level() { return env_override() ? parse_level(env_override()) : requested(); }
@@ -43,13 +43,13 @@ void set_level(Level l) {
 void start(Level saved) {
     g_requested = saved < kLevels ? saved : kLevelOff;
     if (env_override() && !strcmp(env_override(), "safe"))
-        LOG("[shaders] WWHD_BG_SHADERS=safe: the Safe level was removed; using 0 (Off)");
+        LOG("[shaders] TPHD_BG_SHADERS=safe: the Safe level was removed; using 0 (Off)");
     LOG("[shaders] shader compile %s (%s); wait budget %.1f ms per frame", level_name(level()), source().c_str(),
         wait_budget_ms());
 }
 double wait_budget_ms() {
     static const double ms = [] {
-        const char* e = getenv("WWHD_BG_SHADER_WAIT_MS");
+        const char* e = getenv("TPHD_BG_SHADER_WAIT_MS");
         const double v = e && *e ? atof(e) : kDefaultWaitMs;
         return v < 0 ? 0.0 : v > 1000 ? 1000.0 : v;
     }();

@@ -631,7 +631,7 @@ Poll poll(Cpu* c) {
     }
     // suspended at a message point: the next message in frame order
     const uint32_t control = ld32(kDemoControl), index = ld32(g_arena + MessageIndex);
-    if (ticks % 30 == 0 && std::getenv("WWHD_DEMO_TRACE"))
+    if (ticks % 30 == 0 && std::getenv("TPHD_DEMO_TRACE"))
         LOG("[demo] trace tick %u mode %u frame %u ours %d state %u control %08X +38 %08X +50 %08X msgstatus %u msgctl %08X", ticks, mode, ld32(GD(0x101D6008)), int(ours), state, control,
             control ? ld32(control + 0x38) : 0, control ? ld32(control + 0x50) : 0, call(c, GC(0x025F795C), {ld32(GD(0x101F4B5C))}), ld32(GD(0x104756C8)));
     // Message points: only messages suspend the demo, so a suspension is the next message's point.
@@ -722,7 +722,7 @@ void apply_characters(Cpu* c) {
             call(c, kResidentPlayTex, {actor}); call(c, kResidentPlayAnm, {actor});
             call(c, kResidentMtx, {actor});  // daNpcPeople_c::setMtx
         }
-        if (std::getenv("WWHD_DEMO_TRACE") && ld32(kDemoFrame) % 30 == 0)
+        if (std::getenv("TPHD_DEMO_TRACE") && ld32(kDemoFrame) % 30 == 0)
             LOG("[demo] character %u profile %04X at %.0f,%.0f,%.0f angle %d (frame %u)", i, ld16(actor + 8), u32_as_f32(ld32(actor + 0x314)), u32_as_f32(ld32(actor + 0x318)),
                 u32_as_f32(ld32(actor + 0x31C)), int(int16_t(ld16(actor + 0x32A))), ld32(kDemoFrame));
     }
@@ -829,7 +829,7 @@ void apply_spawned(Cpu* c) {
         if (flags & 2) for (uint32_t off : {0x314u, 0x300u}) for (unsigned k = 0; k < 12; k += 4) st32(actor + off + k, ld32(demo + 8 + k));
         if (flags & 8) for (uint32_t off : {0x320u, 0x328u}) for (unsigned k = 0; k < 6; k += 2) st16(actor + off + k, ld16(demo + 0x20 + k));
         if (flags & 4) for (unsigned k = 0; k < 12; k += 4) st32(actor + 0x330 + k, ld32(demo + 0x14 + k));
-        if (std::getenv("WWHD_DEMO_TRACE") && ld32(kDemoFrame) % 30 == 0)
+        if (std::getenv("TPHD_DEMO_TRACE") && ld32(kDemoFrame) % 30 == 0)
             LOG("[demo] %s (created for the demo) at %.0f,%.0f,%.0f (frame %u)", cstr(g_arena + Spawned + i * 16 + 4, 12).c_str(), u32_as_f32(ld32(actor + 0x314)),
                 u32_as_f32(ld32(actor + 0x318)), u32_as_f32(ld32(actor + 0x31C)), ld32(kDemoFrame));
     }

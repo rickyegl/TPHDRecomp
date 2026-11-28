@@ -38,9 +38,9 @@ std::atomic<bool> g_hints{false};
 std::atomic<uint64_t> g_hint_calls{0}, g_hint_bytes{0};
 // the two counters above only once a report has asked for them (take_hint_stats): two atomic adds less per hint
 // (DCFlushRange and friends, about a thousand a frame) when no report reads them.
-// WWHD_WWATCH_HINT_STATS=1: count from the start, as before.
+// TPHD_WWATCH_HINT_STATS=1: count from the start, as before.
 std::atomic<bool> g_hint_stats{[] {
-    const char* e = std::getenv("WWHD_WWATCH_HINT_STATS");
+    const char* e = std::getenv("TPHD_WWATCH_HINT_STATS");
     return e && *e == '1';
 }()};
 std::atomic<uint64_t> g_protect_failures{0};  // pages arm() could not protect

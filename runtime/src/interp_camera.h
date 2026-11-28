@@ -22,7 +22,7 @@
 // sets mEventFlags 0x80 / 0x80000, cleared by Run just before it), and to event and demo cameras,
 // where it is part of what catches cutscene cuts (a cut to a closer shot along the same line of
 // sight while the camera was already moving).
-// debug: WWHD_INTERP_CAM_DIST_RULE=0 turns the rule off, =2 applies it to every step (the old rule).
+// debug: TPHD_INTERP_CAM_DIST_RULE=0 turns the rule off, =2 applies it to every step (the old rule).
 #pragma once
 #include <algorithm>
 #include <cmath>

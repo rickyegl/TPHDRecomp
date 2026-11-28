@@ -115,7 +115,7 @@ int main() {
         assert(before.pip_on == after.pip_on && before.drc_only == after.drc_only && before.drc_window == after.drc_window);
     }
     // Optional pause view preserves the saved view and respects a manual choice.
-    if (getenv("WWHD_DRC_PAUSE")) {
+    if (getenv("TPHD_DRC_PAUSE")) {
         display_set_mode(kDrcOff);
         display_plus_pressed();
         assert(display_gamepad_state_needed());

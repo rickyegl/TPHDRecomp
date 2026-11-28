@@ -63,15 +63,15 @@ def run(args, renderer):
     directory = scenario.prepare(args.work, f"cloth-{renderer}-60", args.save)
     Path(directory, "states/slot1.bin").symlink_to(Path(args.state).resolve())
     env = {
-        "WWHD_RENDERER_RUNTIME": renderer, "WWHD_INTERP": "0", "WWHD_INTERP_FPS": "60",
-        "WWHD_DISPLAY_HZ": "0", "WWHD_INTERP_PACED": "0",
-        "WWHD_CONTROLS": directory + "/controls.json", "WWHD_DUMP_PRESENT": "1",
-        "WWHD_UNCAPPED": "0", "WWHD_VK_UNCAPPED": "0",
-        "WWHD_PRESS": ",".join(f"{f}-{f+8}:8000" for f in range(120, 400, 60)),
-        "WWHD_STATE_LOAD_AT": "450:1", "WWHD_TEST_ORIGIN_LOAD": "60",
-        "WWHD_TEST_MODE": "1@4", "WWHD_TEST_PRESS": "0.5-0.7:8000",
-        "WWHD_TEST_STICK": "1-25:0:1", "WWHD_TEST_DEBUG": "1",
-        "WWHD_DUMP_FRAMES": ",".join(str(f) for f in range(900, 924)),
+        "TPHD_RENDERER_RUNTIME": renderer, "TPHD_INTERP": "0", "TPHD_INTERP_FPS": "60",
+        "TPHD_DISPLAY_HZ": "0", "TPHD_INTERP_PACED": "0",
+        "TPHD_CONTROLS": directory + "/controls.json", "TPHD_DUMP_PRESENT": "1",
+        "TPHD_UNCAPPED": "0", "TPHD_VK_UNCAPPED": "0",
+        "TPHD_PRESS": ",".join(f"{f}-{f+8}:8000" for f in range(120, 400, 60)),
+        "TPHD_STATE_LOAD_AT": "450:1", "TPHD_TEST_ORIGIN_LOAD": "60",
+        "TPHD_TEST_MODE": "1@4", "TPHD_TEST_PRESS": "0.5-0.7:8000",
+        "TPHD_TEST_STICK": "1-25:0:1", "TPHD_TEST_DEBUG": "1",
+        "TPHD_DUMP_FRAMES": ",".join(str(f) for f in range(900, 924)),
     }
     scenario.run_game(args.binary, args.game, directory, env,
                       lambda _: Path(directory, "frame_923.png").exists(), 180)

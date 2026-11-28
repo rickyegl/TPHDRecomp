@@ -102,17 +102,17 @@ int main(int argc, char **argv) {
 #ifdef _WIN32
   auto library = LoadLibraryA(argv[1]);
   assert(library);
-  auto init = (WWHDGuestInitV1)GetProcAddress(library, WWHD_GUEST_INIT_SYMBOL);
+  auto init = (WWHDGuestInitV1)GetProcAddress(library, TPHD_GUEST_INIT_SYMBOL);
 #else
   auto library = dlopen(argv[1], RTLD_NOW);
   assert(library);
-  auto init = (WWHDGuestInitV1)dlsym(library, WWHD_GUEST_INIT_SYMBOL);
+  auto init = (WWHDGuestInitV1)dlsym(library, TPHD_GUEST_INIT_SYMBOL);
 #endif
   assert(init);
   volatile int preempt[3] = {};
   WWHDGuestHostV1 host = {};
   host.size = sizeof(host);
-  host.abi_version = WWHD_GUEST_ABI_VERSION;
+  host.abi_version = TPHD_GUEST_ABI_VERSION;
   host.core_preempt = preempt;
   host.dispatch = native_call;
   auto *module = init(&host);
@@ -125,12 +125,12 @@ int main(int argc, char **argv) {
   uint32_t replacement_address = 0;
   for (unsigned i = 0; i < module->hook_count; i++) {
     const auto &hook = module->hooks[i];
-    if (hook.kind == WWHD_GUEST_REPLACE) {
+    if (hook.kind == TPHD_GUEST_REPLACE) {
       replacement = hook.fn;
       replacement_address = hook.func;
-    } else if (hook.kind == WWHD_GUEST_HOOK_ENTRY)
+    } else if (hook.kind == TPHD_GUEST_HOOK_ENTRY)
       entry_hook = hook.fn;
-    else if (hook.kind == WWHD_GUEST_HOOK_RETURN)
+    else if (hook.kind == TPHD_GUEST_HOOK_RETURN)
       return_hook = hook.fn;
   }
   for (unsigned i = 0; i < module->func_count; i++)

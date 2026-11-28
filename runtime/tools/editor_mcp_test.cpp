@@ -629,8 +629,8 @@ void kept_token_and_session() {
     CHECK(server.get("command").string() == "npx");
     std::string args;
     for (const auto& x : server.get("args").array) args += x.string() + "|";
-    CHECK(args == "-y|mcp-remote|http://127.0.0.1:47616/mcp|--transport|http-only|--header|Authorization:${WWHD_EDITOR_AUTH}|");
-    CHECK(server.get("env").get("WWHD_EDITOR_AUTH").string() == "Bearer " + token);
+    CHECK(args == "-y|mcp-remote|http://127.0.0.1:47616/mcp|--transport|http-only|--header|Authorization:${TPHD_EDITOR_AUTH}|");
+    CHECK(server.get("env").get("TPHD_EDITOR_AUTH").string() == "Bearer " + token);
 }
 
 // ---------------------------------------------------------------- the listener (real sockets)

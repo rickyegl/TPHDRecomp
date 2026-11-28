@@ -10,7 +10,7 @@
 #include <android/native_window.h>
 #include <android/api-level.h>
 #include <vulkan/vulkan_android.h>
-#if WWHD_ADRENOTOOLS
+#if TPHD_ADRENOTOOLS
 #include <adrenotools/driver.h>
 #endif
 #include <dlfcn.h>
@@ -41,9 +41,9 @@ std::string hook_directory() {
     auto field=env->GetFieldID(ic,"nativeLibraryDir","Ljava/lang/String;");auto value=static_cast<jstring>(env->GetObjectField(info,field));
     auto result=jstring_text(env,value);env->DeleteLocalRef(value);env->DeleteLocalRef(ic);env->DeleteLocalRef(info);env->DeleteLocalRef(cls);env->DeleteLocalRef(activity);return result;
 }
-// the kernel's name of the GPU ("Adreno650v2"), "" if unreadable; WWHD_TEST_GPU_MODEL stands for it (tests)
+// the kernel's name of the GPU ("Adreno650v2"), "" if unreadable; TPHD_TEST_GPU_MODEL stands for it (tests)
 std::string gpu_model() {
-    if(const char* test=getenv("WWHD_TEST_GPU_MODEL"))return test;
+    if(const char* test=getenv("TPHD_TEST_GPU_MODEL"))return test;
     std::ifstream in("/sys/class/kgsl/kgsl-3d0/gpu_model");std::string model;std::getline(in,model);
     while(!model.empty()&&std::isspace((unsigned char)model.back()))model.pop_back();
     return model;
@@ -76,7 +76,7 @@ void note_device_lost() noexcept {
     }catch(...){LOG("[vulkan driver] could not persist device-loss recovery note");}
 }
 void offer_after_device_loss() {
-    const char* hidden=getenv("WWHD_HIDDEN_WINDOWS");
+    const char* hidden=getenv("TPHD_HIDDEN_WINDOWS");
     if(hidden&&*hidden&&strcmp(hidden,"0"))return;
     std::optional<DeviceLoss> loss;
     std::vector<Driver> choices;
@@ -116,7 +116,7 @@ PFN_vkGetInstanceProcAddr open_custom() {
         if(item==list.end()||item->min_api>android_get_device_api_level())exception_report::raise("Selected driver is unavailable or requires a newer Android version");
         auto hooks=hook_directory();auto dir=item->directory.string()+"/";
         turnip_settings(*item);
-#if WWHD_ADRENOTOOLS
+#if TPHD_ADRENOTOOLS
         driver_handle=adrenotools_open_libvulkan(RTLD_NOW|RTLD_LOCAL,ADRENOTOOLS_DRIVER_CUSTOM,nullptr,hooks.c_str(),dir.c_str(),item->library.c_str(),nullptr,nullptr);
 #else
         (void)hooks;(void)dir;

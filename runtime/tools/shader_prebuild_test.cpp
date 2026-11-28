@@ -44,11 +44,11 @@ int main(int argc, char** argv) {
     temporary /= R"(a\tmp\retry\vulkan\failed\100%shader)";
 #endif
 #ifdef _WIN32
-    _putenv_s("WWHD_USER_DIR", temporary.string().c_str());
-    _putenv_s("WWHD_HEADSTART", "");
+    _putenv_s("TPHD_USER_DIR", temporary.string().c_str());
+    _putenv_s("TPHD_HEADSTART", "");
 #else
-    setenv("WWHD_USER_DIR", temporary.string().c_str(), 1);
-    unsetenv("WWHD_HEADSTART");
+    setenv("TPHD_USER_DIR", temporary.string().c_str(), 1);
+    unsetenv("TPHD_HEADSTART");
 #endif
     const auto package = temporary / "package", game = temporary / "game";
     auto env = [](const char* name, const char* value = nullptr) {
@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
 #endif
     };
     auto clear_live = [&] {
-        for(auto name : {"WWHD_SHADER_CACHE","WWHD_VK_SHADER_CACHE","WWHD_VK_PIPELINE_CACHE","WWHD_VK_PIPELINE_CACHE_DIR"}) env(name);
+        for(auto name : {"TPHD_SHADER_CACHE","TPHD_VK_SHADER_CACHE","TPHD_VK_PIPELINE_CACHE","TPHD_VK_PIPELINE_CACHE_DIR"}) env(name);
     };
     auto assert_path_env = [](const char* name, const fs::path& expected) {
         const auto value = gfxvk::path_environment_utf8(name);
@@ -71,11 +71,11 @@ int main(int argc, char** argv) {
         assert(value && actual == normalized);
     };
     auto assert_live = [&] {
-        assert_path_env("WWHD_SHADER_CACHE", shaderprebuild::root()/"live/shaders.bin");
-        assert_path_env("WWHD_VK_SHADER_CACHE", shaderprebuild::root()/"live/vulkan-shaders");
-        assert_path_env("WWHD_VK_PIPELINE_CACHE_DIR", shaderprebuild::root()/"live");
-        assert(!getenv("WWHD_VK_PIPELINE_CACHE"));
-        assert(!getenv("WWHD_HEADSTART"));
+        assert_path_env("TPHD_SHADER_CACHE", shaderprebuild::root()/"live/shaders.bin");
+        assert_path_env("TPHD_VK_SHADER_CACHE", shaderprebuild::root()/"live/vulkan-shaders");
+        assert_path_env("TPHD_VK_PIPELINE_CACHE_DIR", shaderprebuild::root()/"live");
+        assert(!getenv("TPHD_VK_PIPELINE_CACHE"));
+        assert(!getenv("TPHD_HEADSTART"));
     };
     // Isolate the Metal default before any activation can inspect HOME.
     const auto home = temporary / "synthetic-home";
@@ -103,11 +103,11 @@ int main(int argc, char** argv) {
     write(metal,"legacy Metal bytes");
     clear_live();
     // A custom setup/test cache directory must not import normal user caches.
-    env("WWHD_VK_PIPELINE_CACHE_DIR", (temporary/"custom-warm").string().c_str());
+    env("TPHD_VK_PIPELINE_CACHE_DIR", (temporary/"custom-warm").string().c_str());
     shaderprebuild::bind_setup_live_caches();
     assert(!fs::exists(shaderprebuild::root()/"live"/pipeline));
     // Standard setup warming imports before its renderer creates live files.
-    env("WWHD_VK_PIPELINE_CACHE_DIR", (shaderprebuild::root()/"live").string().c_str());
+    env("TPHD_VK_PIPELINE_CACHE_DIR", (shaderprebuild::root()/"live").string().c_str());
     shaderprebuild::bind_setup_live_caches();
     assert(bytes(shaderprebuild::root()/"live"/pipeline)=="legacy pipeline bytes");
     assert(bytes(shaderprebuild::root()/"live/vulkan-shaders/spirv.bin")=="legacy SPIR-V bytes");
@@ -115,9 +115,9 @@ int main(int argc, char** argv) {
     // No manifest/generation must still reuse the stable live caches.
     assert(!shaderprebuild::activate(game,"vulkan")); assert_live();
     const auto live=shaderprebuild::root()/"live";
-    assert(bytes(fs::u8path(getenv("WWHD_VK_PIPELINE_CACHE_DIR"))/pipeline)=="legacy pipeline bytes");
+    assert(bytes(fs::u8path(getenv("TPHD_VK_PIPELINE_CACHE_DIR"))/pipeline)=="legacy pipeline bytes");
     assert(bytes(live/(pipeline+".recipes"))=="legacy recipe bytes");
-    assert(bytes(fs::u8path(getenv("WWHD_VK_SHADER_CACHE"))/"spirv.bin")=="legacy SPIR-V bytes");
+    assert(bytes(fs::u8path(getenv("TPHD_VK_SHADER_CACHE"))/"spirv.bin")=="legacy SPIR-V bytes");
     assert(bytes(live/preserved)=="existing live bytes");
     assert(bytes(legacy/preserved)=="older source bytes");
     assert(bytes(legacy/pipeline)=="legacy pipeline bytes");
@@ -125,7 +125,7 @@ int main(int argc, char** argv) {
     assert(bytes(legacy/"vulkan-shaders/spirv.bin")=="legacy SPIR-V bytes");
     assert(bytes(metal)=="legacy Metal bytes");
 #ifdef __APPLE__
-    assert(bytes(fs::u8path(getenv("WWHD_SHADER_CACHE")))=="legacy Metal bytes");
+    assert(bytes(fs::u8path(getenv("TPHD_SHADER_CACHE")))=="legacy Metal bytes");
 #endif
     assert(!fs::exists(live/"vulkan-invalid.bin"));
     // device caches under the current short name (issue #144) are recognised too
@@ -142,16 +142,16 @@ int main(int argc, char** argv) {
     assert(!fs::exists(live/later)); // The one-time marker prevents re-import.
     assert(bytes(legacy/later)=="new legacy cache after migration");
     // Explicit cache and headstart overrides remain authoritative.
-    env("WWHD_SHADER_CACHE","explicit-shaders");
-    env("WWHD_VK_SHADER_CACHE","explicit-spirv");
-    env("WWHD_VK_PIPELINE_CACHE","0");
-    env("WWHD_HEADSTART","explicit-headstart");
+    env("TPHD_SHADER_CACHE","explicit-shaders");
+    env("TPHD_VK_SHADER_CACHE","explicit-spirv");
+    env("TPHD_VK_PIPELINE_CACHE","0");
+    env("TPHD_HEADSTART","explicit-headstart");
     assert(!shaderprebuild::activate(game,"vulkan"));
-    assert(std::string(getenv("WWHD_SHADER_CACHE"))=="explicit-shaders");
-    assert(std::string(getenv("WWHD_VK_SHADER_CACHE"))=="explicit-spirv");
-    assert(std::string(getenv("WWHD_VK_PIPELINE_CACHE"))=="0");
-    assert(std::string(getenv("WWHD_HEADSTART"))=="explicit-headstart");
-    env("WWHD_HEADSTART"); clear_live();
+    assert(std::string(getenv("TPHD_SHADER_CACHE"))=="explicit-shaders");
+    assert(std::string(getenv("TPHD_VK_SHADER_CACHE"))=="explicit-spirv");
+    assert(std::string(getenv("TPHD_VK_PIPELINE_CACHE"))=="0");
+    assert(std::string(getenv("TPHD_HEADSTART"))=="explicit-headstart");
+    env("TPHD_HEADSTART"); clear_live();
     auto json = [&](const fs::path& path, const Value& v) { write(path, mods::json::dump(v)); };
     write(package / "tools/shadercache/template.bin", "synthetic state fixture");
     write(package / "tools/shaderprep.py", "synthetic translator fixture");
@@ -182,7 +182,7 @@ int main(int argc, char** argv) {
     assert(shaderprebuild::identity_matches(active, game, "vulkan"));
     assert(!shaderprebuild::identity_matches(active, game, "metal"));
     assert(shaderprebuild::activate(game, "vulkan"));
-    assert_path_env("WWHD_HEADSTART", shaderprebuild::root() / "generation-test/headstart.bin");
+    assert_path_env("TPHD_HEADSTART", shaderprebuild::root() / "generation-test/headstart.bin");
     {
         // macOS: one generation warmed per renderer; each start uses it only if its renderer is ready
         auto both = active;
@@ -194,10 +194,10 @@ int main(int argc, char** argv) {
         assert(shaderprebuild::identity_matches(both, game, "metal"));
         assert(!shaderprebuild::identity_matches(both, game, "vulkan"));
         json(shaderprebuild::root() / "active.json", both);
-        env("WWHD_HEADSTART");
+        env("TPHD_HEADSTART");
         assert(!shaderprebuild::activate(game, "vulkan"));
         assert(shaderprebuild::activate(game, "metal"));
-        assert_path_env("WWHD_HEADSTART", shaderprebuild::root() / "generation-test/headstart.bin");
+        assert_path_env("TPHD_HEADSTART", shaderprebuild::root() / "generation-test/headstart.bin");
         both["renderers"]["metal"] = "failed"; both["renderers"]["vulkan"] = "ready";
         assert(!shaderprebuild::identity_matches(both, game, "metal"));
         assert(shaderprebuild::identity_matches(both, game, "vulkan"));
@@ -230,9 +230,9 @@ int main(int argc, char** argv) {
     write(package / "tools/installer/shader_prebuild.py", "synthetic helper fixture");
     fs::remove(externalTemplate);
 #ifdef _WIN32
-    _putenv_s("WWHD_HEADSTART", "");
+    _putenv_s("TPHD_HEADSTART", "");
 #else
-    unsetenv("WWHD_HEADSTART");
+    unsetenv("TPHD_HEADSTART");
 #endif
     clear_live();
     assert(!shaderprebuild::activate(game, "vulkan")); assert_live();
@@ -260,9 +260,9 @@ int main(int argc, char** argv) {
     active["generation"] = "generation-test"; active["status"] = "warm_pending";
     json(shaderprebuild::root() / "active.json", active);
 #ifdef _WIN32
-    _putenv_s("WWHD_HEADSTART", "");
+    _putenv_s("TPHD_HEADSTART", "");
 #else
-    unsetenv("WWHD_HEADSTART");
+    unsetenv("TPHD_HEADSTART");
 #endif
     shaderprebuild::resultPath = (temporary / "job/result.json").string();
     // Deliberate cancellation survives a pending generation, but rebuild wins.
@@ -298,14 +298,14 @@ int main(int argc, char** argv) {
     assert(!shaderprebuild::requested());
     // Exercise the explicit Metal source on every host, not only macOS.
     const auto isolated = temporary/"explicit-migration";
-    env("WWHD_USER_DIR",isolated.string().c_str());
+    env("TPHD_USER_DIR",isolated.string().c_str());
     shaderprebuild::migrate_default_caches(isolated,metal);
     assert(bytes(shaderprebuild::root()/"live/shaders.bin")=="legacy Metal bytes");
     assert(bytes(metal)=="legacy Metal bytes");
     // The historical portable layout used a prefixed pipeline filename and
     // config/shaders.bin. Its local Metal cache takes precedence over HOME.
     const auto portable = temporary/"portable-migration";
-    env("WWHD_USER_DIR",portable.string().c_str());
+    env("TPHD_USER_DIR",portable.string().c_str());
     write(portable/"shaders.bin","portable Metal bytes");
     write(portable/("shaders.bin."+pipeline),"portable pipeline bytes");
     write(portable/("shaders.bin."+pipeline+".recipes"),"portable recipe bytes");
@@ -323,7 +323,7 @@ int main(int argc, char** argv) {
     assert(bytes(metal)=="legacy Metal bytes");
     // Existing live entries win over both historical portable and HOME sources.
     const auto alreadyLive=temporary/"portable-existing-live";
-    env("WWHD_USER_DIR",alreadyLive.string().c_str());
+    env("TPHD_USER_DIR",alreadyLive.string().c_str());
     write(alreadyLive/"shaders.bin","older portable bytes");
     write(alreadyLive/("shaders.bin."+pipeline),"older portable pipeline bytes");
     write(shaderprebuild::root()/"live/shaders.bin","current live Metal bytes");
@@ -333,7 +333,7 @@ int main(int argc, char** argv) {
     assert(bytes(shaderprebuild::root()/"live"/pipeline)=="current live pipeline bytes");
     // Deterministically exercise the hard-link/no-replace-rename fallback.
     const auto fallback=temporary/"fallback-migration";
-    env("WWHD_USER_DIR",fallback.string().c_str());
+    env("TPHD_USER_DIR",fallback.string().c_str());
     write(fallback/"shadercache"/pipeline,"fallback pipeline bytes");
     shaderprebuild::migrate_default_caches(fallback,metal,shaderprebuild::LegacyPublishMode::ExclusiveCopy);
     assert(bytes(shaderprebuild::root()/"live"/pipeline)=="fallback pipeline bytes");
@@ -357,7 +357,7 @@ int main(int argc, char** argv) {
     assert(bytes(replacedTarget)=="concurrent renderer cache");
     // Publication failure must leave migration retryable, not marked complete.
     const auto retry=temporary/"retry-migration";
-    env("WWHD_USER_DIR",retry.string().c_str());
+    env("TPHD_USER_DIR",retry.string().c_str());
     write(retry/"shadercache"/pipeline,"retry pipeline bytes");
     shaderprebuild::migrate_default_caches(retry,fs::path{},shaderprebuild::LegacyPublishMode::Fail);
     assert(!fs::exists(shaderprebuild::root()/"live/.legacy-defaults-v1"));
@@ -368,7 +368,7 @@ int main(int argc, char** argv) {
     // A regular file blocking the destination directory makes copying fail
     // deterministically even when tests run with elevated permissions.
     const auto failure = temporary/"failed-migration";
-    env("WWHD_USER_DIR",failure.string().c_str());
+    env("TPHD_USER_DIR",failure.string().c_str());
     write(failure/"shadercache"/pipeline,"source must survive copy failure");
     write(shaderprebuild::root()/"live","existing destination must survive");
     shaderprebuild::migrate_default_caches(failure,fs::path{});

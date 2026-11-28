@@ -139,7 +139,7 @@ static int shortcut_ui_test() {
  using namespace input_map;
  using namespace overlay;
  const auto file = std::filesystem::temp_directory_path() / ("wwhd-shortcut-ui-" + std::to_string(getpid()) + ".json");
- setenv("WWHD_CONTROLS", file.c_str(), 1);
+ setenv("TPHD_CONTROLS", file.c_str(), 1);
  set_current(Mapping::defaults(), false);
  SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy"); assert(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS));
  auto* window=SDL_CreateWindow("Shortcuts",1280,720,SDL_WINDOW_HIDDEN); assert(window); input::set_prompt_window(window);
@@ -285,7 +285,7 @@ static int bindings_for_test() {
  using namespace input_map;
  using namespace overlay;
  const auto file = std::filesystem::temp_directory_path() / ("wwhd-bindings-for-" + std::to_string(getpid()) + ".json");
- setenv("WWHD_CONTROLS", file.c_str(), 1);
+ setenv("TPHD_CONTROLS", file.c_str(), 1);
  const std::string og = "odin-guid", on = "Odin Controller";
  Mapping withOdin = Mapping::defaults();
  ensure_profile(withOdin, og, on);
@@ -464,7 +464,7 @@ static int window_target_test() {
  overlay::set_open(true);assert(!overlay::is_open());
  float pad[input_map::kPadCount]={};pad[input_map::kPadHome]=1;overlay::poll_controller_shortcuts(pad);assert(!overlay::is_open());
  // PIP/one-window policy and normal desktops retain the TV destination.
- setenv("WWHD_DRC_MODE","pip",1);gfx::display_env_overrides();
+ setenv("TPHD_DRC_MODE","pip",1);gfx::display_env_overrides();
  assert(!gfx::drc_window_wanted());
  const auto pip=gfx::display_plan(true,1280,720,true,854,480,1280,720,42);
  assert(pip.pip_on&&!pip.drc_window);
@@ -472,7 +472,7 @@ static int window_target_test() {
  overlay::set_open(true);assert(overlay::is_open());overlay::set_open(false);
  assert(choose(false,true,Window::GamePad,true,true)==Window::TV);
  assert(choose(true,false,Window::GamePad,true,false)==Window::TV);
- SDL_ShowWindow(tv);setenv("WWHD_DRC_MODE","window",1);gfx::display_env_overrides();
+ SDL_ShowWindow(tv);setenv("TPHD_DRC_MODE","window",1);gfx::display_env_overrides();
  focus(tv);assert(selected.load()==Window::TV);
  prompt=true;event_key(tv,SDL_SCANCODE_F1,false);SDL_Delay(160);event_key(tv,SDL_SCANCODE_F1,true);
  assert(overlay::is_open());prompt=false;overlay::set_open(false);
@@ -488,7 +488,7 @@ int main(int argc,char** argv){
  if(argc>1&&std::string(argv[1])=="--window-target")return window_target_test();
  if(argc>1&&std::string(argv[1])=="--bindings-for")return bindings_for_test();
  const auto controlsFile=std::filesystem::temp_directory_path()/("wwhd-overlay-mouse-165-"+std::to_string(getpid())+".json");
- setenv("WWHD_CONTROLS",controlsFile.c_str(),1);
+ setenv("TPHD_CONTROLS",controlsFile.c_str(),1);
  SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");assert(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS));
  auto* tv=SDL_CreateWindow("TV",32,32,SDL_WINDOW_HIDDEN);
  auto* drc=SDL_CreateWindow("GamePad",32,32,SDL_WINDOW_HIDDEN);

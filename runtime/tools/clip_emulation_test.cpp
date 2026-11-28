@@ -111,7 +111,7 @@ int main() {
         assert(!vs->clipVarying && !ps->clipVarying && !has_clip(vs->glsl) && vs->glsl == kDecompiledVs);
         assert(!clip_emulation::pair_clips(vs, ps));
     }
-    // Neither stage can take it, or the draw doesn't want it (WWHD_VK_CLIP_EMULATION=0, depth writes):
+    // Neither stage can take it, or the draw doesn't want it (TPHD_VK_CLIP_EMULATION=0, depth writes):
     // the normal pair at once, no second translation.
     for (bool wanted : {true, false}) {
         FakeDraw draw{wanted ? kPackVs : kDecompiledVs, wanted ? "#version 450\r\nvoid other() {}\r\n" : kDecompiledPs};

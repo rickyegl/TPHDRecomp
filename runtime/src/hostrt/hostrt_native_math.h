@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Decomp build, fast mode (cmake WWHD_DECOMP_FAST_NATIVE_MATH): native C++ versions of the game's hot GHS libm
+// Decomp build, fast mode (cmake TPHD_DECOMP_FAST_NATIVE_MATH): native C++ versions of the game's hot GHS libm
 // functions, computing exactly what their recompiled originals return (hostrt_native_math.cpp).
 //
 // Each function takes the argument register(s) as the guest call passes them (f1, f2: doubles, a float argument as
@@ -19,7 +19,7 @@ double sin_n(double x);                            // 028F43F8 sin (single preci
 double cos_n(double x);                            // 028F4BE0 cos (single precision arithmetic)
 double fmod_n(double x, double y, uint32_t& err);  // 028F4034 fmod (single precision arithmetic)
 
-#ifdef WWHD_NATIVE_MATH_TEST
+#ifdef TPHD_NATIVE_MATH_TEST
 // proof tool only (tools/host_runtime/difftest/nativemath.cpp): fmod_n gives up after this many rounds of its loop
 // and sets the flag (the original never returns for such arguments)
 extern thread_local uint32_t g_fmod_round_cap;

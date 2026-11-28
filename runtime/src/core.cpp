@@ -42,7 +42,7 @@ static std::mutex g_log_mutex;
 static constexpr int kLogRing = 200, kLogLine = 240;
 static char g_log_ring[kLogRing][kLogLine];
 static std::atomic<uint32_t> g_log_next{0};
-// the log file (main.cpp, captures/wwhd.log): every line in full, under the log lock
+// the log file (main.cpp, captures/tphd.log): every line in full, under the log lock
 static void (*g_log_sink)(const char*, size_t) = nullptr;
 void log_set_sink(void (*sink)(const char*, size_t)) {
     std::lock_guard<std::mutex> lk(g_log_mutex);
@@ -68,7 +68,7 @@ void log_msg(const char* fmt, ...) {
         if (n > 0) g_log_sink(full, std::min((size_t)n, sizeof full - 1));
     }
 #ifdef __ANDROID__
-    __android_log_vprint(ANDROID_LOG_INFO, "wwhd", fmt, ap);  // adb logcat -s wwhd
+    __android_log_vprint(ANDROID_LOG_INFO, "tphd", fmt, ap);  // adb logcat -s tphd
     va_end(ap);
 #else
     vfprintf(stderr, fmt, ap);
@@ -352,7 +352,7 @@ extern "C" void ppc_dispatch(Cpu* c) {
     MUSTTAIL return f(c);
 }
 
-// checking builds of the recompiler (tools/recomp/recomp.py): WWHD_RECOMP_CR_CHECK=1 poisons the CR
+// checking builds of the recompiler (tools/recomp/recomp.py): TPHD_RECOMP_CR_CHECK=1 poisons the CR
 // bits the liveness pass drops, and reading one stops here
 extern "C" void ppc_cr_poisoned(Cpu* c, int bit, uint32_t addr) {
     fatal("CR liveness: bit %d read at %08X without a live store (lr=%08X)", bit, addr, c->lr);

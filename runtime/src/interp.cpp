@@ -63,14 +63,14 @@ namespace interp {class NativeResumeBoundaryIssuer {public:static void after_ser
 #include "game_hooks.h"
 #include "gx2/gx2.h"
 #include "gfx/renderer.h"
-#ifdef WWHD_DECOMP_FAST
-#include "cheapib/cheapib.h"  // cheap in-between frames (decomp build, fast mode; WWHD_CHEAPIB)
+#ifdef TPHD_DECOMP_FAST
+#include "cheapib/cheapib.h"  // cheap in-between frames (decomp build, fast mode; TPHD_CHEAPIB)
 #define CHEAPIB(x) cheapib::x
 #define CHEAPIB_MODELS(x) interp::cheapib_models::x  // (stage 1's model patch: cheapib/cheapib_models.h)
-#include "drawoff/drawoff.h"  // the DrawDone wait off the critical path (decomp build, fast mode; WWHD_DRAWOFF)
+#include "drawoff/drawoff.h"  // the DrawDone wait off the critical path (decomp build, fast mode; TPHD_DRAWOFF)
 #define DRAWOFF(x) drawoff::x
 #define DRAWOFF_LEAD(tick) ((tick) * (1 + drawoff::frames_in_flight()))  // (paced_pass_start)
-#include "drawoff/gpu_cap.h"  // the plan counts the GPU's time per frame (WWHD_DRAWOFF_GPU_CAP)
+#include "drawoff/gpu_cap.h"  // the plan counts the GPU's time per frame (TPHD_DRAWOFF_GPU_CAP)
 #define DRAWOFF_GPU_CAP(n, step) drawoff::gpu_cap::cap(n, step)
 #else
 #define CHEAPIB(x) ((void)0)
@@ -81,7 +81,7 @@ namespace interp {class NativeResumeBoundaryIssuer {public:static void after_ser
 #endif
 #include "mods/link_appearance.h"
 #include "mods/link_masks.h"
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
 #include "gfx/vulkan/frame_breakdown.h"
 #include "gfx/vulkan/smooth_defaults.h"
 #endif
@@ -137,25 +137,25 @@ namespace interp {
 // Keep periodic diagnostic I/O off the game thread unless requested. Model
 // cleanup and the pacing counters still run regardless of whether logs are on.
 static bool performance_reports() {
-    static const bool on = getenv("WWHD_INTERP_PASS_STATS") || getenv("WWHD_LOG_FLIP_PACING") || getenv("WWHD_VK_STATS");
+    static const bool on = getenv("TPHD_INTERP_PASS_STATS") || getenv("TPHD_LOG_FLIP_PACING") || getenv("TPHD_VK_STATS");
     return on;
 }
 
 // Output frame rate with interpolation: 40, 60, 120 or 240 (in-between frames per step: fps/30 - 1;
-// at 40 fps one per three steps, pacing::is_fps40). WWHD_INTERP_FPS=40|60|120|240 sets it at start (and switches interpolation on); it wins over the
+// at 40 fps one per three steps, pacing::is_fps40). TPHD_INTERP_FPS=40|60|120|240 sets it at start (and switches interpolation on); it wins over the
 // saved choice and is not saved.
 using pacing::valid_fps;
-static const int g_env_fps = [] { const char* e = getenv("WWHD_INTERP_FPS"); return e ? valid_fps(atoi(e)) : 0; }();
+static const int g_env_fps = [] { const char* e = getenv("TPHD_INTERP_FPS"); return e ? valid_fps(atoi(e)) : 0; }();
 static std::atomic<int> g_fps{g_env_fps ? g_env_fps : 60};
-// WWHD_TRUE60=1 (True 60 was retired): starts 60 fps frame interpolation like WWHD_INTERP=1
+// TPHD_TRUE60=1 (True 60 was retired): starts 60 fps frame interpolation like TPHD_INTERP=1
 static bool env_true60() {
-    const char* e = getenv("WWHD_TRUE60");
+    const char* e = getenv("TPHD_TRUE60");
     return e && atoi(e) != 0;
 }
 static std::atomic<bool> g_on{[] {
-    const char* e = getenv("WWHD_INTERP");
+    const char* e = getenv("TPHD_INTERP");
     if (!e && env_true60()) {
-        LOG("[interp] WWHD_TRUE60 is no longer supported (True 60 was retired): 60 fps frame interpolation instead");
+        LOG("[interp] TPHD_TRUE60 is no longer supported (True 60 was retired): 60 fps frame interpolation instead");
         return true;
     }
     return e ? atoi(e) != 0 : g_env_fps != 0;
@@ -169,9 +169,9 @@ int fps() { return g_fps.load(std::memory_order_relaxed); }  // the chosen rate
 // 0 = unknown) and whether presenting waits for its vsync (Metal; Vulkan FIFO). Frames beyond the
 // refresh rate never reach the screen with vsync and would only slow the game down (or, paced, be
 // dropped unevenly), so the drawn rate is capped to what the display shows (pacing::cap_fps: 240 fps
-// on a 120 Hz display draws 120, on a 60 Hz display 60). WWHD_DISPLAY_HZ=n overrides the detected
+// on a 120 Hz display draws 120, on a 60 Hz display 60). TPHD_DISPLAY_HZ=n overrides the detected
 // rate (0: no cap; tests and benchmarks with hidden windows).
-static const int g_env_hz = getenv("WWHD_DISPLAY_HZ") ? atoi(getenv("WWHD_DISPLAY_HZ")) : -1;
+static const int g_env_hz = getenv("TPHD_DISPLAY_HZ") ? atoi(getenv("TPHD_DISPLAY_HZ")) : -1;
 static std::atomic<int> g_display_hz{0};
 static std::atomic<bool> g_present_vsync{true};
 int display_hz() { return g_env_hz >= 0 ? g_env_hz : g_display_hz.load(std::memory_order_relaxed); }
@@ -203,7 +203,7 @@ void set_display_hz(int hz) {
     note_display_hz_seen(hz);
     const int old = g_display_hz.exchange(hz);
     if (old == hz) return;
-    if (g_env_hz >= 0) LOG("[interp] display refresh rate %d Hz (WWHD_DISPLAY_HZ=%d is used)", hz, g_env_hz);
+    if (g_env_hz >= 0) LOG("[interp] display refresh rate %d Hz (TPHD_DISPLAY_HZ=%d is used)", hz, g_env_hz);
     else LOG("[interp] display refresh rate %d Hz: frame interpolation draws up to %d fps", hz, pacing::cap_fps(240, hz, present_vsync()));
     note_display_40();
 }
@@ -334,12 +334,12 @@ using pacing::lerp_s16;
 // - Orbits around the look-at point blend the eye's direction and distance separately, so the
 //   blended eye stays on the arc instead of cutting the corner towards the target.
 bool step_is_cut(const CamState& a, const CamState& b, float& last_step) {
-    static const float kCut = getenv("WWHD_INTERP_CUT") ? (float)atof(getenv("WWHD_INTERP_CUT")) : 800.0f;
+    static const float kCut = getenv("TPHD_INTERP_CUT") ? (float)atof(getenv("TPHD_INTERP_CUT")) : 800.0f;
     return camera::cam_snap(a, b, last_step, kCut);
 }
-// the 10 % distance rule (interp_camera.h): debug WWHD_INTERP_CAM_DIST_RULE=0 off, 2 on every step
+// the 10 % distance rule (interp_camera.h): debug TPHD_INTERP_CAM_DIST_RULE=0 off, 2 on every step
 int dist_rule_mode() {
-    static const int m = getenv("WWHD_INTERP_CAM_DIST_RULE") ? atoi(getenv("WWHD_INTERP_CAM_DIST_RULE")) : camera::kDistCollision;
+    static const int m = getenv("TPHD_INTERP_CAM_DIST_RULE") ? atoi(getenv("TPHD_INTERP_CAM_DIST_RULE")) : camera::kDistCollision;
     return m;
 }
 // what the camera's logic did this step (bumpCheck hook), per camera process
@@ -405,9 +405,9 @@ uint64_t g_prev_clock = 0;
 // dCamera_c (camera +0x248) mCenter +0x10, mEye +0x1C, mCenterShake +0x56C, mEyeShake +0x578,
 // mFovYShake +0x584, mBankShake +0x588. The store adds it unless a demo camera or event flag 1 draws
 // the camera: it was added when the drawn eye and centre are the body's plus the offset.
-// debug: WWHD_INTERP_CAM_SHAKE=0 blends the shaken cameras as before
+// debug: TPHD_INTERP_CAM_SHAKE=0 blends the shaken cameras as before
 camera::Shake read_shake(uint32_t cam) {
-    static const bool off = getenv("WWHD_INTERP_CAM_SHAKE") && !atoi(getenv("WWHD_INTERP_CAM_SHAKE"));
+    static const bool off = getenv("TPHD_INTERP_CAM_SHAKE") && !atoi(getenv("TPHD_INTERP_CAM_SHAKE"));
     camera::Shake k;
     if (off) return k;
     const uint32_t body = cam + kCamBody;
@@ -429,9 +429,9 @@ camera::Shake read_shake(uint32_t cam) {
     return k;
 }
 
-// debug: WWHD_INTERP_CAM_SLOT_TRACE=n logs n cameras taking a history slot (and the camera that had it)
+// debug: TPHD_INTERP_CAM_SLOT_TRACE=n logs n cameras taking a history slot (and the camera that had it)
 Prev* prev_for(uint32_t cam) {
-    static int trace = getenv("WWHD_INTERP_CAM_SLOT_TRACE") ? atoi(getenv("WWHD_INTERP_CAM_SLOT_TRACE")) : 0;
+    static int trace = getenv("TPHD_INTERP_CAM_SLOT_TRACE") ? atoi(getenv("TPHD_INTERP_CAM_SLOT_TRACE")) : 0;
     bool known = trace <= 0;
     uint32_t had = 0;
     if (!known) {
@@ -517,9 +517,9 @@ float reticle_t() {
 
 }  // namespace interp
 
-// debug: WWHD_INTERP_CAM_TRACE=n logs n camera draws: logic step, pass fraction, eye and center as drawn
+// debug: TPHD_INTERP_CAM_TRACE=n logs n camera draws: logic step, pass fraction, eye and center as drawn
 static void cam_trace(uint32_t cam, const char* what) {
-    static int left = getenv("WWHD_INTERP_CAM_TRACE") ? atoi(getenv("WWHD_INTERP_CAM_TRACE")) : 0;
+    static int left = getenv("TPHD_INTERP_CAM_TRACE") ? atoi(getenv("TPHD_INTERP_CAM_TRACE")) : 0;
     if (left <= 0 || !interp::enabled()) return;
     left--;
     interp::CamState s = interp::read_cam(cam);
@@ -549,7 +549,7 @@ extern "C" void hook_024FFC40(Cpu* c) {
     g_last_camera.store(cam, std::memory_order_relaxed);
     camera_draw(c);
     editor::camera_drawn(cam);
-    // 60 fps (generated, framegen.h; only while WWHD_FRAMEGEN=1): the camera this frame's scene is drawn
+    // 60 fps (generated, framegen.h; only while TPHD_FRAMEGEN=1): the camera this frame's scene is drawn
     // with; the renderer makes no in-between frame while another mode already does
     if (framegen::requested())
         framegen::camera_drawn(cam, (interp::interp_on() ? framegen::kInterp : 0u) |
@@ -571,7 +571,7 @@ static void camera_draw_body(Cpu* c);
 // pass its pre-run's. (Their second test, the shadow cascades: shadow_cascades_launch.) Passes without
 // logic cull with the camera they draw with; what their draws decide does not reach the game's logic
 // (fopAc_Draw keeps actor_condition).
-// debug: WWHD_INTERP_EXACT_CULL=0 culls with the blended camera as before
+// debug: TPHD_INTERP_EXACT_CULL=0 culls with the blended camera as before
 std::vector<uint8_t> g_exact_cam_img, g_cam_blended_img;
 // j3dSys words camera_draw writes (view matrix +0x38..+0x67, projection words +0x14C +0x160 +0x174 +0x178)
 constexpr uint32_t kJ3dCamWords[] = {0x38, 0x3C, 0x40, 0x44, 0x48, 0x4C, 0x50, 0x54, 0x58, 0x5C, 0x60, 0x64, 0x14C, 0x160, 0x174, 0x178};
@@ -586,28 +586,28 @@ uint32_t g_exact_cam_addr = 0;
 // the scissor (the lock-on camera's sight angle, 40 fps Z-target) and the process kept the blended
 // matrices (the camera's process hash at the scene change, 60 fps). The words a blended draw changed
 // go back to the exact pre-run's before the next step's logic, unless a later pass of the step drew
-// the camera exactly. debug: WWHD_INTERP_CAM_EXACT_BACK=0 does it only after a 40 fps blended record
+// the camera exactly. debug: TPHD_INTERP_CAM_EXACT_BACK=0 does it only after a 40 fps blended record
 // pass (as before)
 bool g_cam_exact_pending = false;  // the camera's last draw was blended: exact again before the next logic
 uint64_t g_exact_img_step = ~0ull;  // the logic step whose pre-run g_exact_cam_img holds
 static bool cam_exact_back_on() {
-    static const bool off = getenv("WWHD_INTERP_CAM_EXACT_BACK") && !atoi(getenv("WWHD_INTERP_CAM_EXACT_BACK"));
+    static const bool off = getenv("TPHD_INTERP_CAM_EXACT_BACK") && !atoi(getenv("TPHD_INTERP_CAM_EXACT_BACK"));
     return !off;
 }
 // The play window (dComIfGp's dDlst_window_c 10474B7C, 0x2C bytes: view port, scissor +0x18..+0x27,
 // camera id): camera_draw sets its scissor from the letterbox height (dCamera_c mTrimHeight), and the
 // camera's next execute reads it; it goes back with the camera (above).
-// debug: WWHD_INTERP_WINDOW_EXACT=0 leaves the blended scissor in place
+// debug: TPHD_INTERP_WINDOW_EXACT=0 leaves the blended scissor in place
 static uint32_t window_ea() { return GD(0x10474B7C); }
 constexpr int kWindowWords = 0x2C / 4;
 uint32_t g_exact_window[kWindowWords], g_blended_window[kWindowWords];
 static bool window_exact_on() {
-    static const bool off = getenv("WWHD_INTERP_WINDOW_EXACT") && !atoi(getenv("WWHD_INTERP_WINDOW_EXACT"));
+    static const bool off = getenv("TPHD_INTERP_WINDOW_EXACT") && !atoi(getenv("TPHD_INTERP_WINDOW_EXACT"));
     return !off;
 }
 namespace interp {
 bool exact_cull_on() {
-    static const bool off = getenv("WWHD_INTERP_EXACT_CULL") && !atoi(getenv("WWHD_INTERP_EXACT_CULL"));
+    static const bool off = getenv("TPHD_INTERP_EXACT_CULL") && !atoi(getenv("TPHD_INTERP_EXACT_CULL"));
     return !off;
 }
 // More than one camera process drawn on a pass (the sea: two, 47C6CE10 then 47C6C2D8 on the ocean route): at 30 fps
@@ -616,10 +616,10 @@ bool exact_cull_on() {
 // camera saw the first camera's exact view (M0-RT-09: a barrel culled differently at N 2, its execute_sub in one run
 // only; the first camera moving, the second still). Each further camera of the pass gets a pre-run of its own for
 // the culling view (and its zoom ease, which advances on the pre-run); the rest of the pre-run's state (the camera
-// image put back, the shadow cascades' camera) stays the first camera's. debug: WWHD_INTERP_CULL_ALL_CAMS=0 keeps
+// image put back, the shadow cascades' camera) stays the first camera's. debug: TPHD_INTERP_CULL_ALL_CAMS=0 keeps
 // the first camera's view for the whole pass (as before)
 static bool cull_all_cams_on() {
-    static const bool off = getenv("WWHD_INTERP_CULL_ALL_CAMS") && !atoi(getenv("WWHD_INTERP_CULL_ALL_CAMS"));
+    static const bool off = getenv("TPHD_INTERP_CULL_ALL_CAMS") && !atoi(getenv("TPHD_INTERP_CULL_ALL_CAMS"));
     return !off;
 }
 prerun_cams::Cams g_prerun_cams;
@@ -645,7 +645,7 @@ void exact_prerun(Cpu* c) {
     memcpy(g_exact_view, ppc_ptr(GD(0x104B45F8)), sizeof g_exact_view);
     {   // (the exact camera's process for the shadow cascades of a 40 fps blended record pass)
         g_exact_cam_addr = saved.r[3];
-        // (the process's size from its profile, +0x10 -> +0x10, as WWHD_PROC_DIGEST takes it)
+        // (the process's size from its profile, +0x10 -> +0x10, as TPHD_PROC_DIGEST takes it)
         const uint32_t prof = ld32(g_exact_cam_addr + 0x10);
         uint32_t size = prof >= 0x10000000 && prof < 0x50000000 ? ld32(prof + 0x10) : 0;
         if (size < 0x100 || size > 0x8000) size = 0;
@@ -664,8 +664,8 @@ struct ExactCullView {
     uint32_t saved[12];
     bool on = false;
     ExactCullView() {
-        // debug: WWHD_INTERP_CULL_TRACE=n logs the first n culling checks of logic passes
-        static int trace = getenv("WWHD_INTERP_CULL_TRACE") ? atoi(getenv("WWHD_INTERP_CULL_TRACE")) : 0;
+        // debug: TPHD_INTERP_CULL_TRACE=n logs the first n culling checks of logic passes
+        static int trace = getenv("TPHD_INTERP_CULL_TRACE") ? atoi(getenv("TPHD_INTERP_CULL_TRACE")) : 0;
         if (trace > 0 && !g_hold && enabled()) {
             trace--;
             LOG("[interp] cull step %llu pass %llu: logic pass %d, exact view %s", (unsigned long long)g_logic_steps, (unsigned long long)g_passes,
@@ -686,13 +686,13 @@ struct ExactCullView {
 // edge of the screen popped in and out. Passes without logic cull with a frustum set up from the fovy
 // they draw with (mDoLib_clipper::setup 025F11AC), the exact one is back at the start of the next pass;
 // the logic pass keeps the exact frustum for its culling (the 30 fps game's) and its edge draws
-// (edge_draw) test with the blended one. debug: WWHD_INTERP_CLIPPER=0 keeps the exact frustum
+// (edge_draw) test with the blended one. debug: TPHD_INTERP_CLIPPER=0 keeps the exact frustum
 constexpr uint32_t kClipperBytes = 0x64;
 uint8_t g_clipper_exact[kClipperBytes], g_clipper_blended[kClipperBytes];
 uint64_t g_clipper_pass = ~0ull;  // the pass that has a blended frustum
 bool g_clipper_in_memory = false; // the blended frustum is in guest memory (a pass without logic)
 bool clipper_on() {
-    static const bool off = getenv("WWHD_INTERP_CLIPPER") && !atoi(getenv("WWHD_INTERP_CLIPPER"));
+    static const bool off = getenv("TPHD_INTERP_CLIPPER") && !atoi(getenv("TPHD_INTERP_CLIPPER"));
     return !off;
 }
 void clipper_put_back() {
@@ -729,7 +729,7 @@ void clipper_blend(Cpu* c, uint32_t cam, float fovy, float exact) {
     g_clipper_pass = g_passes;
     g_clipper_in_memory = g_hold;
     if (!g_hold) memcpy(ppc_ptr(a), g_clipper_exact, kClipperBytes);
-    static int trace = getenv("WWHD_INTERP_CAM_TRACE") ? atoi(getenv("WWHD_INTERP_CAM_TRACE")) : 0;
+    static int trace = getenv("TPHD_INTERP_CAM_TRACE") ? atoi(getenv("TPHD_INTERP_CAM_TRACE")) : 0;
     if (trace > 0) {
         trace--;
         LOG("[interp] culling frustum step %llu t %.3f: fovy %.3f (exact %.3f), %s", (unsigned long long)g_logic_steps, pass_t(), fovy, exact,
@@ -744,7 +744,7 @@ void clipper_blend(Cpu* c, uint32_t cam, float fovy, float exact) {
 // random numbers, which are game logic (the sea route: from step 309). On passes without logic each
 // tevstr is saved before its first settingTevStruct of the pass and put back at the start of the next
 // pass (after it has been painted), so it advances once per step, on the logic pass, as at 30 fps.
-// debug: WWHD_INTERP_TEV_KEEP=0 lets the draws of passes without logic keep it
+// debug: TPHD_INTERP_TEV_KEEP=0 lets the draws of passes without logic keep it
 namespace interp {
 struct TevKeep { uint32_t addr; uint8_t bytes[0x1C8]; };
 std::vector<TevKeep> g_tev_kept;
@@ -755,7 +755,7 @@ void tevstr_put_back() {
 }  // namespace interp
 void interp_tevstr_keep(uint32_t tevstr) {
     using namespace interp;
-    static const bool off = getenv("WWHD_INTERP_TEV_KEEP") && !atoi(getenv("WWHD_INTERP_TEV_KEEP"));
+    static const bool off = getenv("TPHD_INTERP_TEV_KEEP") && !atoi(getenv("TPHD_INTERP_TEV_KEEP"));
     if (off || !g_hold || !enabled() || tevstr < 0x10000000 || tevstr >= 0x50000000) return;
     for (const auto& k : g_tev_kept)
         if (k.addr == tevstr) return;
@@ -765,9 +765,9 @@ void interp_tevstr_keep(uint32_t tevstr) {
     memcpy(g_tev_kept.back().bytes, ppc_ptr(tevstr), sizeof g_tev_kept.back().bytes);
 }
 void interp_exact_cull(Cpu* c, void (*orig)(Cpu*)) {
-    // debug: WWHD_INTERP_CULL_ACTOR=hex logs that actor's culling checks on logic passes with hashes of the
+    // debug: TPHD_INTERP_CULL_ACTOR=hex logs that actor's culling checks on logic passes with hashes of the
     // view matrix, the clipper (f_op_actor_mng) and the shadow cascades
-    static const uint32_t who = getenv("WWHD_INTERP_CULL_ACTOR") ? (uint32_t)strtoul(getenv("WWHD_INTERP_CULL_ACTOR"), nullptr, 16) : 0;
+    static const uint32_t who = getenv("TPHD_INTERP_CULL_ACTOR") ? (uint32_t)strtoul(getenv("TPHD_INTERP_CULL_ACTOR"), nullptr, 16) : 0;
     const uint32_t actor = c->r[3];
     interp::ExactCullView v;
     if (who && actor == who && !interp::g_hold) {
@@ -835,7 +835,7 @@ extern "C" void hook_027C93A8(Cpu* c) {
 extern "C" void f_024FFC18_orig(Cpu* c);
 extern "C" void hook_024FFC18(Cpu* c) {
     if (interp::g_cam_prerun) { c->r[3] = 1; return; }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (cheapib::replaying()) { c->r[3] = 1; return; }  // (cheapib's camera patch on a replayed pass: no 2D lists recorded)
 #endif
     f_024FFC18_orig(c);
@@ -855,11 +855,11 @@ extern "C" void f_025D4654(Cpu* c);
 // execute (kari_1) saw no grass and stopped cutting; the cut sound, its particle and the random
 // numbers after it went missing at 60 fps, and every random number after that differed. Every actor
 // a pass without logic draws is therefore kept and put back, so the next logic step sees what the
-// 30 fps game's single draw left. debug: WWHD_INTERP_KEEP_DRAWN=0 keeps only
+// 30 fps game's single draw left. debug: TPHD_INTERP_KEEP_DRAWN=0 keeps only
 // the actors the logic pass did not draw (as before)
 namespace interp {
 bool keep_drawn_on() {
-    static const bool off = getenv("WWHD_INTERP_KEEP_DRAWN") && !atoi(getenv("WWHD_INTERP_KEEP_DRAWN"));
+    static const bool off = getenv("TPHD_INTERP_KEEP_DRAWN") && !atoi(getenv("TPHD_INTERP_KEEP_DRAWN"));
     return !off;
 }
 struct ActorKeep { uint32_t actor; std::vector<uint32_t> words; };
@@ -873,12 +873,12 @@ std::vector<ActorKeep> g_actor_kept;
 // harbour boat (ikada) places its crane rope from joint 1's matrix (setRopePos). A boat the step's
 // logic pass culled but the 120 fps record pass drew had its matrices calced a step early and its
 // rope moved off the 30 fps one. Their matrices are saved before the calc and put back with the
-// actor. debug: WWHD_INTERP_KEEP_MODELS=0 leaves them calced
+// actor. debug: TPHD_INTERP_KEEP_MODELS=0 leaves them calced
 uint32_t g_keep_drawing = 0;  // the kept actor whose draw is running
 struct ModelKeep { uint32_t mtx; std::vector<uint32_t> words; };
 std::vector<ModelKeep> g_model_kept;
 void model_calc_before(uint32_t model) {
-    static const bool off = getenv("WWHD_INTERP_KEEP_MODELS") && !atoi(getenv("WWHD_INTERP_KEEP_MODELS"));
+    static const bool off = getenv("TPHD_INTERP_KEEP_MODELS") && !atoi(getenv("TPHD_INTERP_KEEP_MODELS"));
     if (!g_keep_drawing || off) return;
     const uint32_t jnt = ld32(model + 0x2C), mtx = jnt ? ld32(jnt + 0x10) : 0, n = jnt ? ld16(jnt + 0x2C) : 0;
     if (mtx < 0x10000000 || mtx >= 0x50000000 || n == 0 || n > 1024 || g_model_kept.size() >= 512) return;
@@ -925,9 +925,9 @@ void actors_put_back() {
         // layer, line, delete, priority and draw tags). Put back, the actor left the delete queue's view
         // of it (delete tag cleared, still linked in the queue) and the next pass's deletion crashed on
         // a null layer (fpcLy_DeletedMesg, 40/120 fps, a scene change at sea); its draw tag went back
-        // into use. No draw writes them: left alone. debug: WWHD_INTERP_KEEP_PROCESS_TAGS=0 puts them
+        // into use. No draw writes them: left alone. debug: TPHD_INTERP_KEEP_PROCESS_TAGS=0 puts them
         // back too, as before)
-        static const bool tags_too = getenv("WWHD_INTERP_KEEP_PROCESS_TAGS") && !atoi(getenv("WWHD_INTERP_KEEP_PROCESS_TAGS"));
+        static const bool tags_too = getenv("TPHD_INTERP_KEEP_PROCESS_TAGS") && !atoi(getenv("TPHD_INTERP_KEEP_PROCESS_TAGS"));
         g_draw_side.indices_in(actor, n, keep);  // (the draws' GPU buffer selectors: as the last draw left them)
         put_back_words(cur, it->words.data(), n, tags_too ? 0 : kProcessTags / 4, keep);
     }
@@ -941,10 +941,10 @@ void actors_put_back() {
 // not draw it) but the blended camera of the frame shows would be missing from that one frame while
 // the camera turns. It is drawn a second time with the pass's own camera, as on a pass without logic
 // (g_hold for the call: its random numbers, light state, animations, per-draw state and culling
-// result do not reach the game's logic; see the hold-pass hooks). debug: WWHD_INTERP_EDGE_DRAW=0
+// result do not reach the game's logic; see the hold-pass hooks). debug: TPHD_INTERP_EDGE_DRAW=0
 namespace interp {
 void edge_draw(const Cpu& call, Cpu* c, uint32_t actor) {
-    static const bool off = getenv("WWHD_INTERP_EDGE_DRAW") && !atoi(getenv("WWHD_INTERP_EDGE_DRAW"));
+    static const bool off = getenv("TPHD_INTERP_EDGE_DRAW") && !atoi(getenv("TPHD_INTERP_EDGE_DRAW"));
     if (off || g_hold || !g_logic_pass || !exact_cull_on() || (g_prerun_pass != g_passes && g_prerun_pass + 1 != g_passes)) return;
     if (!(ld32(actor + 0x2E4) & 0x04) || !(ld32(actor + 0x2E0) & 0x100)) return;  // drawn, or not by culling
     const Cpu result = *c;
@@ -956,7 +956,7 @@ void edge_draw(const Cpu& call, Cpu* c, uint32_t actor) {
         culled = c->r[3] != 0;
     }
     if (!culled) {
-        static int trace = getenv("WWHD_INTERP_CULL_TRACE") ? atoi(getenv("WWHD_INTERP_CULL_TRACE")) : 0;
+        static int trace = getenv("TPHD_INTERP_CULL_TRACE") ? atoi(getenv("TPHD_INTERP_CULL_TRACE")) : 0;
         if (trace > 0) {
             trace--;
             LOG("[interp] step %llu: actor %08X culled by the exact camera, drawn with the pass's", (unsigned long long)g_logic_steps, actor);
@@ -1006,7 +1006,7 @@ static void camera_draw_body(Cpu* c) {
                 p->snap = step_is_cut(p->s, cur, p->last_step);
                 p->snap_step = g_logic_steps;
                 p->dist_rule = camera::distance_rule_applies(step_info(cam, g_logic_steps), dist_rule_mode());
-                static int dist_trace = getenv("WWHD_INTERP_CAM_DIST_TRACE") ? atoi(getenv("WWHD_INTERP_CAM_DIST_TRACE")) : 0;
+                static int dist_trace = getenv("TPHD_INTERP_CAM_DIST_TRACE") ? atoi(getenv("TPHD_INTERP_CAM_DIST_TRACE")) : 0;
                 if (dist_trace > 0 && !p->snap) {
                     const float la = camera::dist(p->s.eye, p->s.center), lb = camera::dist(cur.eye, cur.center);
                     if (camera::distance_jump(la, lb)) {
@@ -1020,7 +1020,7 @@ static void camera_draw_body(Cpu* c) {
                 // (a shaking camera: the base camera blended, the new step's shake on top)
                 const camera::Shake shake = read_shake(cam);
                 write_cam(cam, camera::blend_shaken(p->s, p->shake, cur, shake, pass_t(), p->dist_rule));
-                static int shake_trace = getenv("WWHD_INTERP_CAM_TRACE") ? atoi(getenv("WWHD_INTERP_CAM_TRACE")) : 0;
+                static int shake_trace = getenv("TPHD_INTERP_CAM_TRACE") ? atoi(getenv("TPHD_INTERP_CAM_TRACE")) : 0;
                 if (shake_trace > 0 && (shake.on || p->shake.on)) {
                     shake_trace--;
                     LOG("[interp] camera shake step %llu t %.3f: eye offset y %.2f -> %.2f, drawn eye y %.2f (exact %.2f)",
@@ -1036,7 +1036,7 @@ static void camera_draw_body(Cpu* c) {
             {
                 trim_drawn = trim;
                 stf32(body + kTrimHeight, lerp_f(p->trim, trim, pass_t()));
-                static int trim_trace = getenv("WWHD_INTERP_CAM_TRACE") ? atoi(getenv("WWHD_INTERP_CAM_TRACE")) : 0;
+                static int trim_trace = getenv("TPHD_INTERP_CAM_TRACE") ? atoi(getenv("TPHD_INTERP_CAM_TRACE")) : 0;
                 if (trim_trace > 0) {
                     trim_trace--;
                     LOG("[interp] letterbox step %llu t %.3f: %.2f -> %.2f, drawn %.2f", (unsigned long long)g_logic_steps, pass_t(), p->trim, trim,
@@ -1081,7 +1081,7 @@ static void camera_draw_body(Cpu* c) {
     p->drawn_pass = g_passes;
     publish_drawn_eye(p->drawn);
     cam_trace(cam, "exact");
-    static const bool dbg = getenv("WWHD_T60_CAMDRAWLOG") != nullptr;  // debug: statics camera_draw writes
+    static const bool dbg = getenv("TPHD_T60_CAMDRAWLOG") != nullptr;  // debug: statics camera_draw writes
     if (dbg && g_hold) {
         static std::vector<uint32_t> before;
         static std::unordered_map<uint32_t, int> cnt;
@@ -1116,10 +1116,10 @@ static void camera_draw_body(Cpu* c) {
 // the cinema-scope display mode (trim sizes 2/3 set 4:3, 1.333) ends, so the ease ran 2x/4x/8x per
 // logic step. The call (returning to 0250018C) is gated (interp_fade.h floats_call): the zoom eases
 // once per logic step and every pass shows it at its fraction. game_hooks.cpp hook_0200ECD4 hands the
-// call here. debug: WWHD_INTERP_ZOOM_EASE=0 turns the gate off
+// call here. debug: TPHD_INTERP_ZOOM_EASE=0 turns the gate off
 namespace interp {
 bool zoom_ease(Cpu* c, void (*orig)(Cpu*)) {
-    static const bool off = getenv("WWHD_INTERP_ZOOM_EASE") && !atoi(getenv("WWHD_INTERP_ZOOM_EASE"));
+    static const bool off = getenv("TPHD_INTERP_ZOOM_EASE") && !atoi(getenv("TPHD_INTERP_ZOOM_EASE"));
     if (!interp_on() || off || !g_drawing_cam) return false;
     Prev* p = prev_for(g_drawing_cam);
     const uint32_t v = c->r[3];
@@ -1139,7 +1139,7 @@ bool zoom_ease(Cpu* c, void (*orig)(Cpu*)) {
     // the next step's logic after a 40 fps blended record pass)
     if (x != p->zoom.after[0])
         for (uint32_t o : {0x730u, 0x734u}) exact_after_pass(g_drawing_cam + kCamBody + o, f32_as_u32(p->zoom.after[0]), 4);
-    static int trace = getenv("WWHD_INTERP_CAM_TRACE") ? atoi(getenv("WWHD_INTERP_CAM_TRACE")) : 0;
+    static int trace = getenv("TPHD_INTERP_CAM_TRACE") ? atoi(getenv("TPHD_INTERP_CAM_TRACE")) : 0;
     if (trace > 0 && (before != 1.0f || x != 1.0f)) {
         trace--;
         LOG("[interp] zoom ease step %llu t %.3f: %.4f -> %.4f, drawn %.4f", (unsigned long long)g_logic_steps, pass_t(), p->zoom.before[0],
@@ -1180,7 +1180,7 @@ extern "C" void hook_024FD11C(Cpu* c) {
     slot->cam = cam;
     slot->step = g_logic_steps;
     slot->info = info;
-    static int trace = getenv("WWHD_INTERP_CAM_TRACE") ? atoi(getenv("WWHD_INTERP_CAM_TRACE")) : 0;
+    static int trace = getenv("TPHD_INTERP_CAM_TRACE") ? atoi(getenv("TPHD_INTERP_CAM_TRACE")) : 0;
     if (trace > 0 && (info.pulled || info.event)) {
         trace--;
         LOG("[interp] camera %08X step %llu: %s%s", cam, (unsigned long long)g_logic_steps, info.pulled ? "collision pull-in " : "",
@@ -1246,17 +1246,17 @@ std::unordered_map<uint32_t, uint32_t> g_ubo_done;
 float wf(uint32_t w) { return u32_as_f32(__builtin_bswap32(w)); }
 uint32_t fw(float f) { return __builtin_bswap32(f32_as_u32(f)); }
 
-// debug: WWHD_INTERP_MODEL_TRACE=n logs n draws of one model (the first with at least
-// WWHD_INTERP_MODEL_TRACE_JOINTS joints, default 40): root joint translation as drawn
+// debug: TPHD_INTERP_MODEL_TRACE=n logs n draws of one model (the first with at least
+// TPHD_INTERP_MODEL_TRACE_JOINTS joints, default 40): root joint translation as drawn
 // _ALL=1 follows every eligible model; _START=n starts at logic step n. _FILE=path
 // also writes CSV: step,t,decision,joint-block,joint-count,joint-index,12 matrix floats.
 // _SPLOOSH=1 restricts it to the board markers (use _JOINTS=1).
 void trace_model(const char* what, uint32_t jnt, uint32_t n, const uint32_t* w) {
-    static int left = getenv("WWHD_INTERP_MODEL_TRACE") ? atoi(getenv("WWHD_INTERP_MODEL_TRACE")) : 0;
-    static const uint32_t min_joints = getenv("WWHD_INTERP_MODEL_TRACE_JOINTS") ? atoi(getenv("WWHD_INTERP_MODEL_TRACE_JOINTS")) : 40;
-    static const bool all = getenv("WWHD_INTERP_MODEL_TRACE_ALL") != nullptr;
-    static const uint64_t start = getenv("WWHD_INTERP_MODEL_TRACE_START") ? strtoull(getenv("WWHD_INTERP_MODEL_TRACE_START"), nullptr, 10) : 0;
-    static const bool sploosh = getenv("WWHD_INTERP_MODEL_TRACE_SPLOOSH") != nullptr;
+    static int left = getenv("TPHD_INTERP_MODEL_TRACE") ? atoi(getenv("TPHD_INTERP_MODEL_TRACE")) : 0;
+    static const uint32_t min_joints = getenv("TPHD_INTERP_MODEL_TRACE_JOINTS") ? atoi(getenv("TPHD_INTERP_MODEL_TRACE_JOINTS")) : 40;
+    static const bool all = getenv("TPHD_INTERP_MODEL_TRACE_ALL") != nullptr;
+    static const uint64_t start = getenv("TPHD_INTERP_MODEL_TRACE_START") ? strtoull(getenv("TPHD_INTERP_MODEL_TRACE_START"), nullptr, 10) : 0;
+    static const bool sploosh = getenv("TPHD_INTERP_MODEL_TRACE_SPLOOSH") != nullptr;
     if (sploosh) {
         bool marker = false;
         if (g_sploosh_markers) for (const auto& m : *g_sploosh_markers)
@@ -1268,7 +1268,7 @@ void trace_model(const char* what, uint32_t jnt, uint32_t n, const uint32_t* w) 
     which = jnt;
     left--;
     static FILE* matrices = [] {
-        const char* path = getenv("WWHD_INTERP_MODEL_TRACE_FILE");
+        const char* path = getenv("TPHD_INTERP_MODEL_TRACE_FILE");
         return path ? fopen(path, "w") : nullptr;
     }();
     if (matrices) {
@@ -1370,24 +1370,24 @@ extern "C" void hook_021C4BB4(Cpu* c) {
 // a pool for each particle on every draw and place it from the particle, which is already drawn
 // blended (interp_fx.cpp). Blending those models again would mix two particles' matrices (the pool
 // hands its models out in particle order, which changes as particles are born and die) and blend a
-// blended value a second time: they are drawn as placed. debug: WWHD_INTERP_PTCL_MODELS=1 blends them
+// blended value a second time: they are drawn as placed. debug: TPHD_INTERP_PTCL_MODELS=1 blends them
 namespace interp { bool g_ptcl_model_draw = false; }
 extern "C" void f_025A4204_orig(Cpu* c);
 extern "C" void hook_025A4204(Cpu* c) {
-    static const bool blend = getenv("WWHD_INTERP_PTCL_MODELS") && atoi(getenv("WWHD_INTERP_PTCL_MODELS"));
+    static const bool blend = getenv("TPHD_INTERP_PTCL_MODELS") && atoi(getenv("TPHD_INTERP_PTCL_MODELS"));
     if (blend) { f_025A4204_orig(c); return; }
     const bool saved = interp::g_ptcl_model_draw;
     interp::g_ptcl_model_draw = true;
     f_025A4204_orig(c);
     interp::g_ptcl_model_draw = saved;
 }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 #include "cheapib/cheapib_models.h"  // cheapib stage 1: replayed passes re-run the logic pass's viewCalcs
 #endif
 // J3DModel::viewCalc(J3DModel*)
 extern "C" void hook_027F55FC(Cpu* c) {
     using namespace interp;
-    static const bool off = getenv("WWHD_INTERP_MODELS") && !atoi(getenv("WWHD_INTERP_MODELS"));  // debug
+    static const bool off = getenv("TPHD_INTERP_MODELS") && !atoi(getenv("TPHD_INTERP_MODELS"));  // debug
     if (!enabled() || off || g_ptcl_model_draw || (!g_hold && !g_record_logic && g_exact_step)) {
         f_027F55FC_orig(c);
         return;
@@ -1425,10 +1425,10 @@ extern "C" void hook_027F55FC(Cpu* c) {
             for (uint32_t j = 0; layout && j < n; j++)
                 p.stale[j] = joints::stale(joint_hidden(data, j), cur + 12 * j, before ? p.w.data() + 12 * j : nullptr);
         }
-        // debug: WWHD_INTERP_MULTIDRAW=n logs n models whose joint block is drawn again on the same
+        // debug: TPHD_INTERP_MULTIDRAW=n logs n models whose joint block is drawn again on the same
         // record pass with other matrices (one model placed several times per pass: only the last
         // placement is recorded, so the next step's first placement would blend from another one)
-        static int multidraw = getenv("WWHD_INTERP_MULTIDRAW") ? atoi(getenv("WWHD_INTERP_MULTIDRAW")) : 0;
+        static int multidraw = getenv("TPHD_INTERP_MULTIDRAW") ? atoi(getenv("TPHD_INTERP_MULTIDRAW")) : 0;
         if (multidraw > 0 && p.pass == stamp && p.w.size() == words && memcmp(p.w.data(), cur, 4 * words) != 0) {
             multidraw--;
             const float dx = wf(p.w[3]) - wf(cur[3]), dy = wf(p.w[7]) - wf(cur[7]), dz = wf(p.w[11]) - wf(cur[11]);
@@ -1467,15 +1467,15 @@ extern "C" void hook_027F55FC(Cpu* c) {
         f_027F55FC_orig(c);
         return;
     }
-    static const float kCut = getenv("WWHD_INTERP_MODEL_CUT") ? (float)atof(getenv("WWHD_INTERP_MODEL_CUT")) : 400.0f;
+    static const float kCut = getenv("TPHD_INTERP_MODEL_CUT") ? (float)atof(getenv("TPHD_INTERP_MODEL_CUT")) : 400.0f;
     const float t = pass_t();
     std::vector<uint32_t> saved(cur, cur + words);
     std::vector<uint32_t> mid(words);
     const auto r = joints::blend(prev.data(), saved.data(), it->second.stale.size() == n ? it->second.stale.data() : nullptr, n,
                                  kCut, t, mid.data(), blend_mtx);
-    // debug: WWHD_INTERP_JOINT_TRACE=1 logs (on the logic pass) the hidden joints drawn at the current
+    // debug: TPHD_INTERP_JOINT_TRACE=1 logs (on the logic pass) the hidden joints drawn at the current
     // step and the joint that made a model's cut
-    static const bool joint_trace = getenv("WWHD_INTERP_JOINT_TRACE") != nullptr;
+    static const bool joint_trace = getenv("TPHD_INTERP_JOINT_TRACE") != nullptr;
     if (r.cut) {  // teleport (or NaN): show the new step
         if (joint_trace && !g_hold) {
             const uint32_t* a = prev.data() + 12 * r.cut_joint;
@@ -1490,7 +1490,7 @@ extern "C" void hook_027F55FC(Cpu* c) {
     }
     g_mstats.blended++;
     g_mstats.shown += r.shown;
-    // (WWHD_INTERP_JOINT_TRACE: how far the blend from their stale matrix would have moved them)
+    // (TPHD_INTERP_JOINT_TRACE: how far the blend from their stale matrix would have moved them)
     if (joint_trace && r.shown && !g_hold)
         for (uint32_t j = 0; j < n; j++) {
             const uint32_t* a = prev.data() + 12 * j;
@@ -1509,7 +1509,7 @@ extern "C" void hook_027F55FC(Cpu* c) {
     f_027F55FC_orig(c);
     const uint32_t r3 = c->r[3];
     c->r[3] = model;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     interp::cheapib_models::ubo_update(c);  // (cheapib's patch: the matrices only, cheapib_models.h)
 #else
     f_027F5018_orig(c);  // the model's UBO update, here and now on the blended matrices
@@ -1567,7 +1567,7 @@ void ss_reset() {
     reticle_reset();
     game_hooks::ss_reset();
 }
-// Paced interpolation (WWHD_INTERP_PACED=1, the default on Android, Windows on ARM64 and at 120/240
+// Paced interpolation (TPHD_INTERP_PACED=1, the default on Android, Windows on ARM64 and at 120/240
 // fps): an in-between pass is drawn only when it fits before the next logic step is due (33.3 ms
 // after the last one, measured with the passes' recent durations); otherwise the rest of the step's
 // in-between passes are dropped and the next step waits for its time. The game then always advances
@@ -1583,7 +1583,7 @@ void ss_reset() {
 // The settings overlay switches it ("Keep game speed", saved with the graphics options, one value
 // for 60 fps and one for 120/240 fps); the variable sets both at start and wins over the saved
 // values.
-static const char* const g_env_paced = getenv("WWHD_INTERP_PACED");
+static const char* const g_env_paced = getenv("TPHD_INTERP_PACED");
 // Windows on ARM64 (Snapdragon X) draws 60 fps only where the Adreno driver's per-draw CPU cost
 // allows: unpaced, the Outset save-state benchmark ran 16 logic steps a second (half speed, and the
 // audio, which follows the game's speed, crackled)
@@ -1603,13 +1603,13 @@ bool paced_interpolation() { return paced(); }  // at the current frame rate
 bool paced_step_schedule() { return paced() && interp_on(); }
 bool paced_interpolation_at(int f) { return paced_flag(f).load(std::memory_order_relaxed); }
 // Where each value came from, for the log (players' logs show which one they play with): the
-// platform's default, WWHD_INTERP_PACED, the saved setting or a change in the settings overlay.
+// platform's default, TPHD_INTERP_PACED, the saved setting or a change in the settings overlay.
 enum PacedSource : int { kPacedDefault, kPacedEnv, kPacedSaved, kPacedChanged };
 static std::atomic<int> g_paced_src{g_env_paced ? kPacedEnv : kPacedDefault}, g_paced_hi_src{g_env_paced ? kPacedEnv : kPacedDefault};
 static std::atomic<int>& paced_src(int f) { return f > 60 ? g_paced_hi_src : g_paced_src; }
 static const char* paced_src_name(int src) {
     switch (src) {
-    case kPacedEnv: return "WWHD_INTERP_PACED";
+    case kPacedEnv: return "TPHD_INTERP_PACED";
     case kPacedSaved: return "saved setting";
     case kPacedChanged: return "changed in the settings";
     default: return "default on this platform";
@@ -1667,7 +1667,7 @@ constexpr auto kPacedBudget = std::chrono::nanoseconds(kPacedStep + std::chrono:
 // early until one frame interval after the previous one. On by default on Android (phones whose
 // game thread is the bottleneck: logic and in-between passes of different lengths showed a third of
 // the 60 fps frames for 1 or 3 refreshes of a 120 Hz screen); off elsewhere until measured there.
-// WWHD_INTERP_EVEN_PACING=0/1 wins. The interval of the frame being swapped: the step's length over
+// TPHD_INTERP_EVEN_PACING=0/1 wins. The interval of the frame being swapped: the step's length over
 // its planned frames (60 fps: 16.68 ms; paced 120/240 fps: over the frames this step
 // plans); 0 (frames go out as they come) at 30 fps.
 #ifdef __ANDROID__
@@ -1675,8 +1675,8 @@ constexpr bool kEvenPacingDefault = true;
 #else
 constexpr bool kEvenPacingDefault = false;
 #endif
-static const char* const g_env_even = getenv("WWHD_INTERP_EVEN_PACING");
-#ifdef WWHD_VK_SMOOTH
+static const char* const g_env_even = getenv("TPHD_INTERP_EVEN_PACING");
+#ifdef TPHD_VK_SMOOTH
 static const bool g_even_pacing = g_env_even ? atoi(g_env_even) != 0 : kEvenPacingDefault || gfxvk::smooth_defaults::even_pacing();  // (gfx/vulkan/smooth_defaults.h)
 #else
 static const bool g_even_pacing = g_env_even ? atoi(g_env_even) != 0 : kEvenPacingDefault;
@@ -1687,7 +1687,7 @@ int64_t frame_interval_ns() {
     if (!logged) {
         logged = true;
         LOG("[interp] even frame pacing %s (%s): %s", g_even_pacing ? "on" : "off",
-            g_env_even ? "WWHD_INTERP_EVEN_PACING" : "default on this platform",
+            g_env_even ? "TPHD_INTERP_EVEN_PACING" : "default on this platform",
             g_even_pacing ? "a frame ready early waits for its slot before it is presented" : "frames are presented when ready");
     }
     if (!g_even_pacing) return 0;
@@ -1695,12 +1695,12 @@ int64_t frame_interval_ns() {
     if (fps40()) return frame_ns();  // every frame 1.5 vsyncs apart, whatever the step's frames
     return int64_t(kPacedStep.count()) / (std::max(1, g_step_n) + 1);
 }
-// debug: WWHD_TRACE_STEPS=file writes a line per paced logic pass at 120/240 fps: its start (steady
+// debug: TPHD_TRACE_STEPS=file writes a line per paced logic pass at 120/240 fps: its start (steady
 // clock, ms), the step start before and after it (W waited for it, K kept the schedule, N started a
 // new one), and the recent logic and hold pass durations; and a line per skip to the record pass
-// (the phase it followed) and per dropped rest of a step (D). With WWHD_TRACE_FLIPS (gx2_core.cpp).
+// (the phase it followed) and per dropped rest of a step (D). With TPHD_TRACE_FLIPS (gx2_core.cpp).
 static void trace_step(pace_clock::time_point now, pace_clock::time_point before, char how) {
-    static FILE* out = getenv("WWHD_TRACE_STEPS") ? fopen(getenv("WWHD_TRACE_STEPS"), "w") : nullptr;
+    static FILE* out = getenv("TPHD_TRACE_STEPS") ? fopen(getenv("TPHD_TRACE_STEPS"), "w") : nullptr;
     if (!out) return;
     const auto ms = [](pace_clock::time_point t) { return std::chrono::duration<double, std::milli>(t.time_since_epoch()).count(); };
     fprintf(out, "%.3f %.3f %.3f %c %.3f %.3f\n", ms(now), ms(before), ms(g_last_logic), how, std::chrono::duration<double, std::milli>(g_logic_avg).count(),
@@ -1732,7 +1732,7 @@ static void paced_pass_start() {
     previousRecord = g_hold_next && g_phase + 1 >= g_step_n;  // this pass is the step's record pass
     const auto now = pace_clock::now();
     if (g_last_entry != pace_clock::time_point{}) {
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         // drawoff c2 (drawoff/drawoff.h): the pass's waits for flips (sead's waitForSwap with two swaps in flight) are
         // the display's backpressure, not the pass's cost: counted, an in-between probe that waited for a 30 fps
         // flip rhythm measured 33 ms and kept every in-between frame out
@@ -1773,7 +1773,7 @@ static void paced_pass_start() {
     pace_clock::time_point slot;
     if (gx2::next_step_time(slot)) {
         using ns = std::chrono::nanoseconds;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         // drawoff c2: the slot the last logic pass used, while its frame has not flipped yet (drawoff::step_slot)
         if (g_last_logic != pace_clock::time_point{})
             slot = pace_clock::time_point(std::chrono::duration_cast<pace_clock::duration>(ns(drawoff::step_slot(
@@ -1853,7 +1853,7 @@ static int plan_step() {
     g_step_capacity = std::max(1, in_between());
     int n = std::max(1, in_between());
     if (n > 1 && paced() && interp_on()) {
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         if (!cheapib::plan_all())  // (test-only ceilings: replayed in-betweens cost next to nothing; plan them all)
 #endif
         n = pacing::plan_in_between(n, kPacedBudget.count(), std::chrono::duration_cast<std::chrono::nanoseconds>(g_logic_avg).count(),
@@ -1909,11 +1909,11 @@ static void after_pass(int phase) {
         }
         return;
     }
-    // test aid: WWHD_TEST_DROP_STEPS=n drops the in-between passes (the record pass included) of every n-th logic step
+    // test aid: TPHD_TEST_DROP_STEPS=n drops the in-between passes (the record pass included) of every n-th logic step
     // after its logic pass, as pacing does when a step runs late, but at fixed steps (tests of what the next step's
     // logic finds after a blended pass): counted from the scenario origin once there is one (the same steps of the
     // scenario in every run, wherever a state load lands), before it from step 0
-    static const uint64_t drop_every = getenv("WWHD_TEST_DROP_STEPS") ? strtoull(getenv("WWHD_TEST_DROP_STEPS"), nullptr, 10) : 0;
+    static const uint64_t drop_every = getenv("TPHD_TEST_DROP_STEPS") ? strtoull(getenv("TPHD_TEST_DROP_STEPS"), nullptr, 10) : 0;
     if (drop_every && phase == 0 && (g_logic_steps - test_aids::origin_step()) % drop_every == 0) {
         g_hold_next = false;
         g_wait_step = g_drop_lead = false;
@@ -1938,7 +1938,7 @@ static void after_pass(int phase) {
         budget = fps40() ? pacing::one_frame_budget_40(ns(vsync_tick()).count(), std::chrono::duration_cast<ns>(g_logic_avg).count(), ns(kPacedStep).count())
                          : pacing::one_frame_budget(ns(kPacedStep).count(), ns(vsync_tick()).count());
     }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     // drawoff c2: the decision comes before the pass's own draw, swap and wait for the render thread (a pass's list
     // runs a pass later, its cost shows as waits after this point): this pass counts at least its recent duration
     // (pacing::logic_pass_elapsed), else the step planned passes the render thread could not draw in it
@@ -1966,7 +1966,7 @@ static void after_pass(int phase) {
         break;
     default:  // the rest of the step's in-between passes (and its record pass) are dropped
         trace_step(now, g_last_logic, 'D');
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
         gfxvk::frame_breakdown::game_drop(elapsed, pass, budget);  // (gfx/vulkan/frame_breakdown.h)
 #endif
         g_hold_next = false;
@@ -1982,7 +1982,7 @@ static void after_pass(int phase) {
 namespace mods { void cheats_service(); }  // mods/cheats.cpp
 namespace mods { void play_context_step(); }  // mods/play_context.cpp
 
-// debug: WWHD_INTERP_PASS_STATS=1 adds to the 300-step log the main thread's CPU time per pass
+// debug: TPHD_INTERP_PASS_STATS=1 adds to the 300-step log the main thread's CPU time per pass
 // (thread CPU time, so waits for the vsync and the GPU are left out): logic passes, blended hold
 // passes and record passes - the cost of each in-between frame at 120/240 fps
 namespace interp {
@@ -1993,7 +1993,7 @@ struct PassCpu {
 };
 PassCpu g_pass_cpu;
 bool pass_stats() {
-    static const bool on = getenv("WWHD_INTERP_PASS_STATS") != nullptr;
+    static const bool on = getenv("TPHD_INTERP_PASS_STATS") != nullptr;
     return on;
 }
 double thread_cpu_ms() { return rprof::thread_cpu_ns() / 1e6; }
@@ -2020,7 +2020,7 @@ std::string pass_cpu_report() {
 }  // namespace
 }  // namespace interp
 
-static void fader_between_passes();  // debug (WWHD_INTERP_FADER_TRACE), below
+static void fader_between_passes();  // debug (TPHD_INTERP_FADER_TRACE), below
 namespace interp {
 // The game's other sead tasks (ResLoadTask: archive and stage loads) calc in the same frame as the
 // per-frame function, before it: this frame is a hold pass (frame interpolation)
@@ -2034,12 +2034,12 @@ extern "C" void hook_0203593C(Cpu* c) {
     struct CountdownTrace {
         bool hold;
         ~CountdownTrace() {
-            static FILE* out = getenv("WWHD_COUNTDOWN_TRACE") ? fopen(getenv("WWHD_COUNTDOWN_TRACE"), "w") : nullptr;
+            static FILE* out = getenv("TPHD_COUNTDOWN_TRACE") ? fopen(getenv("TPHD_COUNTDOWN_TRACE"), "w") : nullptr;
             if (!out) return;
             const uint32_t timer = ld32(GD(0x1046F0B0) + GI(0x5CF0));
             if (timer < mem::kMem2Start || timer >= mem::kMem2End - 0x136) return;
             static bool paced = false;
-            if (!paced && getenv("WWHD_COUNTDOWN_REALTIME")) {
+            if (!paced && getenv("TPHD_COUNTDOWN_REALTIME")) {
                 gx2::set_uncapped(false);
                 paced = true;
             }
@@ -2050,12 +2050,12 @@ extern "C" void hook_0203593C(Cpu* c) {
             fflush(out);
             static bool captured = false;
             if (!captured && !g_hold_next) {
-                const char* capture = getenv("WWHD_COUNTDOWN_CAPTURE");
+                const char* capture = getenv("TPHD_COUNTDOWN_CAPTURE");
                 unsigned frames = 0; int n = 0;
                 if (capture && sscanf(capture, "%u:%n", &frames, &n) == 1 && n && capture[n] &&
                     ld32(timer + 0x10C) == frames) {
                     // Tests can align the capture with the painter's delayed draw lists.
-                    const char* ahead = getenv("WWHD_COUNTDOWN_CAPTURE_AHEAD");
+                    const char* ahead = getenv("TPHD_COUNTDOWN_CAPTURE_AHEAD");
                     render::request_tv_dump(capture + n, ahead ? std::clamp(atoi(ahead), 1, 16) : 1);
                     captured = true;
                 }
@@ -2105,20 +2105,20 @@ extern "C" void hook_0203593C(Cpu* c) {
     link_appearance::service();  // Link's colours for the save file played, nothing when none are chosen (mods/link_appearance.h)
     // the item ring: its equip, the game's pace while open (full logic passes), the ring drawn
     mods::item_ring_service(c, !enabled() || !g_hold_next);
-    mods::context_touch_service();  // tests: the context buttons' assets export (WWHD_CONTEXT_ASSETS)
+    mods::context_touch_service();  // tests: the context buttons' assets export (TPHD_CONTEXT_ASSETS)
     mods::hud_service(c);  // the boost bar and climb wheel fade out over the game's menus, events, messages; the
                            // item menu's focus watch and #336 stop-gap (hud_gate.cpp)
     const bool was_fast_forward = mods::fast_forward_active();
     mods::fast_forward_service();
     const bool ff_transition = was_fast_forward != mods::fast_forward_active();
     g_passes++;
-    // test aid: WWHD_INTERP_AT_STEP=n switches interpolation on after n frames
+    // test aid: TPHD_INTERP_AT_STEP=n switches interpolation on after n frames
     static uint64_t passes = 0;
-    static const uint64_t at = getenv("WWHD_INTERP_AT_STEP") ? strtoull(getenv("WWHD_INTERP_AT_STEP"), nullptr, 10) : 0;
+    static const uint64_t at = getenv("TPHD_INTERP_AT_STEP") ? strtoull(getenv("TPHD_INTERP_AT_STEP"), nullptr, 10) : 0;
     if (at && ++passes == at) set_enabled(true);
     if (ff_transition) restart_fast_forward_pacing(mods::fast_forward_active());
     log_paced_start();
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     gfxvk::frame_breakdown::game_pass(g_hold_next, g_phase);  // (gfx/vulkan/frame_breakdown.h)
 #endif
     paced_pass_start();
@@ -2284,7 +2284,7 @@ extern "C" void hook_025F172C(Cpu* c) {
 }
 
 // children of the per-frame function on hold passes: run (bit set) or skip.
-// debug: WWHD_HOLD_RUN=mask overrides the default
+// debug: TPHD_HOLD_RUN=mask overrides the default
 // Only calls made directly by the per-frame function (return address inside 0203593C..02035A78) are
 // held back; the same functions are also called from elsewhere (e.g. 025EE048 as a getter inside
 // drawing code), and those calls must always run.
@@ -2311,14 +2311,14 @@ static bool hold_skip_child(int i) {
     // light counts of the HD light manager at *101F8A20 (+0x10..+0x1C), which dKy_setLight (child 8)
     // fills via 0273862C and child 9 hands to the renderer; held, every point light was added a
     // second time on hold passes: candle light twice as bright on every other frame at 60 fps).
-    static const uint32_t run = getenv("WWHD_HOLD_RUN") ? (uint32_t)strtoul(getenv("WWHD_HOLD_RUN"), nullptr, 0) : interp::hold::kDefaultRunMask;
+    static const uint32_t run = getenv("TPHD_HOLD_RUN") ? (uint32_t)strtoul(getenv("TPHD_HOLD_RUN"), nullptr, 0) : interp::hold::kDefaultRunMask;
     return interp::g_hold_frame && !interp::hold::runs_on_hold(run, i) && called_from_frame_function();
 }
-// debug: WWHD_INTERP_FADER_TRACE=n logs n changes of the HD display's fader object (*101F86B4 +0x440,
+// debug: TPHD_INTERP_FADER_TRACE=n logs n changes of the HD display's fader object (*101F86B4 +0x440,
 // the stage fade dOvlpFd_startFadeInHD starts): which per-frame child, or the time between passes
 // (painter), changed which words
 namespace {
-int g_fader_trace = getenv("WWHD_INTERP_FADER_TRACE") ? atoi(getenv("WWHD_INTERP_FADER_TRACE")) : 0;
+int g_fader_trace = getenv("TPHD_INTERP_FADER_TRACE") ? atoi(getenv("TPHD_INTERP_FADER_TRACE")) : 0;
 uint32_t g_fader_words[64];
 uint32_t fader_object() {
     const uint32_t d = ld32(GD(0x101F86B4));
@@ -2423,19 +2423,19 @@ extern "C" void hook_02618940(Cpu* c) { FaderWatch fw("child 12"); g_hold_child_
 // they ran 2x/4x/8x too fast with frame interpolation (a 26-frame stage fade-in: 0.22 s at 120 fps
 // instead of 0.87 s). Gated (interp_fade.h fader_call): advanced once per logic step, shown at the
 // pass's fraction. Fader object: *101F86B4 (the display) +0x440.
-// debug: WWHD_INTERP_FADER=0 turns the gate off
+// debug: TPHD_INTERP_FADER=0 turns the gate off
 extern "C" void hook_02728A74(Cpu* c) {
     FaderWatch fw("child 13");
     g_hold_child_cpu = c;
     if (hold_skip_child(13)) return;
-    static const bool off = getenv("WWHD_INTERP_FADER") && !atoi(getenv("WWHD_INTERP_FADER"));
+    static const bool off = getenv("TPHD_INTERP_FADER") && !atoi(getenv("TPHD_INTERP_FADER"));
     const uint32_t f = fader_object();
     if (!interp::enabled() || off || !called_from_frame_function() || f < 0x10000000 || f >= 0x50000000) {
         f_02728A74_orig(c);
         return;
     }
     // (the start delay, +0x448 of the fader manager, counts down once per logic step too)
-    static const bool wipe_off = getenv("WWHD_INTERP_WIPE_FADE") && !atoi(getenv("WWHD_INTERP_WIPE_FADE"));
+    static const bool wipe_off = getenv("TPHD_INTERP_WIPE_FADE") && !atoi(getenv("TPHD_INTERP_WIPE_FADE"));
     const uint32_t mgr = ld32(GD(0x101F86B4));
     const uint32_t delay = ld32(mgr + 0x448);
     static interp::fade::FaderGate gate;
@@ -2451,9 +2451,9 @@ extern "C" void hook_02728A74(Cpu* c) {
     for (int i = 0; i < 3; i++)
         if (v.w[i] != gate.after.w[i]) interp::exact_after_pass(f + 4 * i, gate.after.w[i], 4);
     if (interp::g_hold_frame && !wipe_off) st32(mgr + 0x448, delay);
-    // debug: WWHD_INTERP_FADE_PASSES=n logs n passes' shown fades (the task fader's words, the colour
+    // debug: TPHD_INTERP_FADE_PASSES=n logs n passes' shown fades (the task fader's words, the colour
     // fade of l_graphics) while a fade is on screen
-    static int passes = getenv("WWHD_INTERP_FADE_PASSES") ? atoi(getenv("WWHD_INTERP_FADE_PASSES")) : 0;
+    static int passes = getenv("TPHD_INTERP_FADE_PASSES") ? atoi(getenv("TPHD_INTERP_FADE_PASSES")) : 0;
     if (passes > 0) {
         const uint32_t g = GD(0x101F4808);
         const uint32_t col = ld32(g + 0x14);
@@ -2471,10 +2471,10 @@ extern "C" void hook_02039834(Cpu* c) { FaderWatch fw("child 14"); g_hold_child_
 
 
 // logic parts of fpcM_Management / fapGm_Execute, skipped on hold passes
-// debug: WWHD_INTERP_RUN=mask runs selected parts on hold passes too
+// debug: TPHD_INTERP_RUN=mask runs selected parts on hold passes too
 // (1 execute, 2 delete, 4 priority, 8 create, 16 fapGm_After, 32 counter, 64 HD UI screens)
 static bool skip(int bit) {
-    static const int run = getenv("WWHD_INTERP_RUN") ? atoi(getenv("WWHD_INTERP_RUN")) : 0;
+    static const int run = getenv("TPHD_INTERP_RUN") ? atoi(getenv("TPHD_INTERP_RUN")) : 0;
     return interp::g_hold && !(run & bit);
 }
 static bool g_in_execute = false;  // inside fpcEx_Handler (actor Execute): logic, not drawing
@@ -2487,13 +2487,13 @@ extern "C" void hook_025DE788(Cpu* c) {
     uint32_t execute_fn = c->r[3];
     if(!interp::g_hold_frame)guestmods::maphud::begin_logic(c,1.0/30.0);  // one 30 Hz logic step
     if (!interp::g_hold_frame) mods::instant_text_step();  // instant text (mods/instant_text.cpp)
-    dsweep::before_execute(c);  // the setup's actor sweep (WWHD_DSWEEP): its actors do not run their logic
+    dsweep::before_execute(c);  // the setup's actor sweep (TPHD_DSWEEP): its actors do not run their logic
     f_025DE788_orig(c);
     dsweep::after_execute(c);
     if (!interp::g_hold_frame) mods::instant_text_step();
     mods::after_execute(c, execute_fn);  // quick doors / fast scene changes: extra steps (full passes only)
     if (!interp::g_hold_frame) {guestmods::frame(interp::g_logic_steps);guestmods::logic_service(c);editor::logic_service(c);mods::packages::frame(interp::g_logic_steps);}
-    if (!interp::g_hold_frame) link_masks::frame();  // the WWHD_LINK_COLOURS test aid (mods/link_masks.h)
+    if (!interp::g_hold_frame) link_masks::frame();  // the TPHD_LINK_COLOURS test aid (mods/link_masks.h)
     editor::camera_service(c, !interp::g_hold_frame);  // the fly camera: every logic pass
     link_appearance::logic_service(c, !interp::g_hold_frame);  // the colour page's close camera (mods/link_appearance.h)
     if(!interp::g_hold_frame)guestmods::maphud::finish_logic();
@@ -2541,7 +2541,7 @@ namespace interp { bool exact_cull_on(); bool keep_drawn_on(); void edge_draw(co
 // fopAc_Draw(fopAc_ac_c*): one-shot "not drawn this frame" requests (fopAcStts_NODRAW_e) made by
 // the step's logic hold for all passes of the step (interp_nodraw.h; issue #126: in conversations
 // the talk camera hides Link on logic frames only, so he flickered at 60/120/240 fps).
-// debug: WWHD_INTERP_NODRAW=0 turns this off; WWHD_INTERP_NODRAW_TRACE=n logs n kept requests
+// debug: TPHD_INTERP_NODRAW=0 turns this off; TPHD_INTERP_NODRAW_TRACE=n logs n kept requests
 extern "C" void f_025D4654_orig(Cpu* c);
 static interp::OneShotNoDraw g_nodraw;
 extern "C" void hook_025D4654(Cpu* c) {
@@ -2551,7 +2551,7 @@ extern "C" void hook_025D4654(Cpu* c) {
     // (+0x2E4: fopAcCnd_NODRAW, which executes read) keeps what the step's logic pass set. Those passes
     // cull with the camera they draw with (blended), and the record pass with shadow cascades set up
     // after the blended logic pass: at the next step's logic an actor could count as drawn or not
-    // drawn where at 30 fps it did not. debug: WWHD_INTERP_EXACT_CULL=0 (as before)
+    // drawn where at 30 fps it did not. debug: TPHD_INTERP_EXACT_CULL=0 (as before)
     const bool keep_condition = interp::enabled() && interp::g_hold && interp::exact_cull_on();
     const uint32_t condition = keep_condition ? ld32(actor + 0x2E4) : 0;
     const Cpu saved = *c;
@@ -2559,13 +2559,13 @@ extern "C" void hook_025D4654(Cpu* c) {
     // the next execute happen once per step, as at 30 fps)
     const bool kept = keep_condition && ((condition & 0x04) || interp::keep_drawn_on());
     // (saved before the step's one-shot no-draw request is made again, interp_nodraw.h before_draw;
-    // issue #283) debug: WWHD_INTERP_NODRAW=0 turns the requests off
-    static const bool off = getenv("WWHD_INTERP_NODRAW") && !atoi(getenv("WWHD_INTERP_NODRAW"));
+    // issue #283) debug: TPHD_INTERP_NODRAW=0 turns the requests off
+    static const bool off = getenv("TPHD_INTERP_NODRAW") && !atoi(getenv("TPHD_INTERP_NODRAW"));
     const uint32_t want = g_nodraw.before_draw(actor, status_in, interp::g_hold, interp::g_logic_steps, interp::enabled() && !off, kept,
                                                [actor] { interp::actor_keep(actor); });
     if (want != status_in) {
         st32(actor + interp::OneShotNoDraw::kStatus, want);
-        static int trace = getenv("WWHD_INTERP_NODRAW_TRACE") ? atoi(getenv("WWHD_INTERP_NODRAW_TRACE")) : 0;
+        static int trace = getenv("TPHD_INTERP_NODRAW_TRACE") ? atoi(getenv("TPHD_INTERP_NODRAW_TRACE")) : 0;
         if (trace > 0) {
             trace--;
             LOG("[interp] step %llu phase %d: actor %08X kept hidden (requested by the step's logic)",
@@ -2577,10 +2577,10 @@ extern "C" void hook_025D4654(Cpu* c) {
     const uint32_t status_seen = ld32(actor + interp::OneShotNoDraw::kStatus);
     if (!dsweep::hide_actor_draw(actor)) f_025D4654_orig(c);
     interp::g_keep_drawing = keep_drawing;
-    // debug: WWHD_INTERP_LINK_DRAW_TRACE=path logs every draw of Link: pass, logic step, interpolation on,
+    // debug: TPHD_INTERP_LINK_DRAW_TRACE=path logs every draw of Link: pass, logic step, interpolation on,
     // hold pass, phase, the status the draw saw (fopAcStts_NODRAW_e 0x01000000), the condition it left
     // (fopAcCnd_NODRAW 0x04: not drawn), drawn, the status before this hook and after the draw
-    static FILE* link_trace = getenv("WWHD_INTERP_LINK_DRAW_TRACE") ? fopen(getenv("WWHD_INTERP_LINK_DRAW_TRACE"), "w") : nullptr;
+    static FILE* link_trace = getenv("TPHD_INTERP_LINK_DRAW_TRACE") ? fopen(getenv("TPHD_INTERP_LINK_DRAW_TRACE"), "w") : nullptr;
     if (link_trace && actor == ld32(GD(0x1046F0B0) + GI(0x5B34))) {
         const uint32_t cond_after = ld32(actor + 0x2E4);
         fprintf(link_trace, "pass %llu step %llu interp %d hold %d phase %d status %08X cond %08X drawn %d in %08X after %08X link %08X\n",
@@ -2591,7 +2591,7 @@ extern "C" void hook_025D4654(Cpu* c) {
     }
     if (keep_condition) st32(actor + 0x2E4, condition);
     interp::edge_draw(saved, c, actor);
-    dsweep::after_actor_draw(c, actor);  // debug D-sweep (WWHD_DSWEEP), off by default
+    dsweep::after_actor_draw(c, actor);  // debug D-sweep (TPHD_DSWEEP), off by default
 }
 
 namespace interp {
@@ -2601,15 +2601,15 @@ void nodraw_reset() { g_nodraw.reset(); }
 // without logic. While interpolating, that read repeats the previous sample (see VPADRead /
 // KPADReadEx), so every change reaches the logic exactly once.
 void trace_read(const char* who) {
-    // debug: WWHD_TRACE_INPUT_PHASE=n logs n controller reads with the pass they happen in
-    static int n = getenv("WWHD_TRACE_INPUT_PHASE") ? atoi(getenv("WWHD_TRACE_INPUT_PHASE")) : 0;
+    // debug: TPHD_TRACE_INPUT_PHASE=n logs n controller reads with the pass they happen in
+    static int n = getenv("TPHD_TRACE_INPUT_PHASE") ? atoi(getenv("TPHD_TRACE_INPUT_PHASE")) : 0;
     if (n > 0 && enabled()) {
         n--;
         LOG("[interp] %s read: logic_pass=%d hold=%d hold_next=%d", who, g_logic_pass, g_hold, g_hold_next);
     }
 }
 bool hold_pass() { return g_hold; }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 // cheapib stage 2 (cheapib_s2_vertex.cpp): a replayed pass's site drawn as its loop body would (blended hold pass)
 bool cheapib_blended_hold() { return blended_hold(); }
 bool cheapib_set_blend_draw(bool on) { const bool was = g_blend_draw; g_blend_draw = on; return was; }
@@ -2630,7 +2630,7 @@ uint64_t hold_pass_count() { return g_record_passes; }
 uint64_t pass_count() { return g_passes; }  // every pass (per-pass bookkeeping)
 const char* phase_name() { return !enabled() ? "interp off" : g_hold ? "IN-BETWEEN" : g_logic_pass ? "logic" : "other"; }
 bool repeat_input() {
-    static const bool off = getenv("WWHD_INTERP_NO_REPEAT") != nullptr;  // debug
+    static const bool off = getenv("TPHD_INTERP_NO_REPEAT") != nullptr;  // debug
     return enabled() && g_hold_next && !off;
 }
 }  // namespace interp
@@ -2639,17 +2639,17 @@ bool repeat_input() {
 // started from drawing code (animation-linked effects); an in-between frame only redraws, so a
 // sound started there would play a second time. Suppressed while the hold pass draws, so every
 // sound starts once, on the logic pass of the 30 fps game's step.
-// debug: WWHD_SE_STATS=1 logs calls per second by frame phase every 5 s
-// debug: WWHD_SE_TRACE=path logs every start that is not suppressed: logic step, full pass (1/0),
+// debug: TPHD_SE_STATS=1 logs calls per second by frame phase every 5 s
+// debug: TPHD_SE_TRACE=path logs every start that is not suppressed: logic step, full pass (1/0),
 // wrapper index, r4 (the sound id for the seStart wrappers), caller
 static void se_trace(int fn, Cpu* c) {
-    static FILE* f = getenv("WWHD_SE_TRACE") ? fopen(getenv("WWHD_SE_TRACE"), "w") : nullptr;
+    static FILE* f = getenv("TPHD_SE_TRACE") ? fopen(getenv("TPHD_SE_TRACE"), "w") : nullptr;
     if (!f || interp::g_hold) return;
     fprintf(f, "%llu %d %d %08X %08X\n", (unsigned long long)interp::g_logic_steps, interp::g_hold ? 0 : 1, fn, c->r[4], c->lr);
     fflush(f);
 }
 static void se_stat(int fn) {
-    static const bool on = getenv("WWHD_SE_STATS") != nullptr;
+    static const bool on = getenv("TPHD_SE_STATS") != nullptr;
     if (!on) return;
     static uint32_t n[7][4];
     int ph = !interp::enabled() ? 0 : interp::g_hold ? 1 : interp::g_logic_pass ? 2 : 3;
@@ -2724,12 +2724,12 @@ extern "C" void hook_020315CC(Cpu* c) {
 // frames, the master and BGM faders) is a per-frame step too, called from the frame loop on every
 // displayed frame: at 60 fps every fade (pause menu duck, BGM cross-fades, stream fade-outs) ran in
 // half its time. Once per logic step, as the audio frame callback above.
-// debug: WWHD_SND_PLAYER_EVERY_PASS=1 restores the old behaviour; WWHD_SND_FADE_TRACE=FILE writes
+// debug: TPHD_SND_PLAYER_EVERY_PASS=1 restores the old behaviour; TPHD_SND_FADE_TRACE=FILE writes
 // a line whenever a fader volume changes: logic step, pass, whether the update ran, the volumes of
 // the master faders (TV, GamePad) and the two BGM faders (player +0x194 / +0x1AC / +0x1C4 / +0x1DC).
 extern "C" void hook_0202FA3C(Cpu* c) {
     using namespace interp;
-    static const bool every = getenv("WWHD_SND_PLAYER_EVERY_PASS") != nullptr;
+    static const bool every = getenv("TPHD_SND_PLAYER_EVERY_PASS") != nullptr;
     static uint64_t done_for = ~0ull;
     bool run = true;
     if (enabled() && !every) {
@@ -2739,7 +2739,7 @@ extern "C" void hook_0202FA3C(Cpu* c) {
     const uint32_t player = c->r[3];  // (the callee leaves its own r3)
     if (run) f_0202FA3C_orig(c);
     static FILE* trace = [] {
-        const char* p = getenv("WWHD_SND_FADE_TRACE");
+        const char* p = getenv("TPHD_SND_FADE_TRACE");
         FILE* f = p ? fopen(p, "w") : nullptr;
         if (f) setvbuf(f, nullptr, _IOLBF, 0);
         return f;
@@ -2789,8 +2789,8 @@ static void with_drawn_camera(Cpu* c, void (*orig)(Cpu*), const char* what, std:
         orig(c);
         return;
     }
-    // debug: WWHD_INTERP_SKY_TRACE=n logs n draws whose camera was swapped (eye drawn vs exact)
-    static int trace = getenv("WWHD_INTERP_SKY_TRACE") ? atoi(getenv("WWHD_INTERP_SKY_TRACE")) : 0;
+    // debug: TPHD_INTERP_SKY_TRACE=n logs n draws whose camera was swapped (eye drawn vs exact)
+    static int trace = getenv("TPHD_INTERP_SKY_TRACE") ? atoi(getenv("TPHD_INTERP_SKY_TRACE")) : 0;
     CamState exact[kCamSlots];
     bool swapped[kCamSlots] = {};
     // the game's camera (dComIfGp_getCamera(0): game info 1046F0B0 +0x5AF8), whose eye the sky's logic used
@@ -2884,7 +2884,7 @@ extern "C" void hook_02571B1C(Cpu* c) { with_drawn_camera(c, f_02571B1C_orig, "s
 // scene changes) ran 2x/4x/8x too fast with frame interpolation. Advanced once per logic step and
 // shown at the drawn pass's fraction (interp_fade.h). l_graphics (101F4808): +8 mFadeRate, +0xC
 // mFadeSpeed, +0x1F mFade.
-// debug: WWHD_INTERP_FADE_TRACE=n logs n calls (step, pass fraction, rate before and after)
+// debug: TPHD_INTERP_FADE_TRACE=n logs n calls (step, pass fraction, rate before and after)
 extern "C" void f_025F06A8_orig(Cpu* c);
 extern "C" void hook_025F06A8(Cpu* c) {
     using namespace interp;
@@ -2909,7 +2909,7 @@ extern "C" void hook_025F06A8(Cpu* c) {
     stf32(g + 8, s.rate);
     stf32(g + 0xC, s.speed);
     st8(g + 0x1F, s.fade);
-    static int trace = getenv("WWHD_INTERP_FADE_TRACE") ? atoi(getenv("WWHD_INTERP_FADE_TRACE")) : 0;
+    static int trace = getenv("TPHD_INTERP_FADE_TRACE") ? atoi(getenv("TPHD_INTERP_FADE_TRACE")) : 0;
     static uint64_t calls_step = ~0ull;
     static int calls = 0, calls_logged = 0;
     if (calls_step != g_logic_steps) {
@@ -2931,26 +2931,26 @@ extern "C" void hook_025F06A8(Cpu* c) {
 // wipe's texture scale): called from child 13 on every drawn pass, so it ran 2x/4x/8x too fast and
 // the logic waiting for it went on earlier than at 30 fps. Advanced on the logic pass only, shown at
 // the pass's fraction (interp_fade.h rate_call). 101D6160 rate, +4 speed, +C on.
-// debug: WWHD_INTERP_WIPE_FADE=0 turns this gate (and the fader's start delay per step) off
+// debug: TPHD_INTERP_WIPE_FADE=0 turns this gate (and the fader's start delay per step) off
 extern "C" void f_0252F5A0_orig(Cpu* c);
 extern "C" void hook_0252F5A0(Cpu* c) {
     using namespace interp;
-    static const bool off = getenv("WWHD_INTERP_WIPE_FADE") && !atoi(getenv("WWHD_INTERP_WIPE_FADE"));
+    static const bool off = getenv("TPHD_INTERP_WIPE_FADE") && !atoi(getenv("TPHD_INTERP_WIPE_FADE"));
     const uint32_t w = GD(0x101D6160);
-    // test aid: WWHD_TEST_WIPE=step:speed starts this fade at a logic step as 0252F54C does (rate from
+    // test aid: TPHD_TEST_WIPE=step:speed starts this fade at a logic step as 0252F54C does (rate from
     // the end it starts at, the speed, on), for a check of its time and frames at every frame rate
     static uint64_t test_step = 0;
     static float test_speed = 0;
-    static const bool test = getenv("WWHD_TEST_WIPE") && sscanf(getenv("WWHD_TEST_WIPE"), "%llu:%f", (unsigned long long*)&test_step, &test_speed) == 2;
+    static const bool test = getenv("TPHD_TEST_WIPE") && sscanf(getenv("TPHD_TEST_WIPE"), "%llu:%f", (unsigned long long*)&test_step, &test_speed) == 2;
     if (test && !g_hold_frame && g_logic_steps == test_step) {
         test_step = 0;
         stf32(w, test_speed >= 0.0f ? (float)ldf32(GD(0x1004CA34)) : (float)ldf32(GD(0x1004CA30)));
         stf32(w + 4, test_speed);
         st8(w + 0xC, 1);
-        LOG("[test] WWHD_TEST_WIPE: the GC fade starts at logic step %llu, speed %.4f (bounds %.4f %.4f)", (unsigned long long)g_logic_steps, test_speed, (float)ldf32(GD(0x1004CA34)), (float)ldf32(GD(0x1004CA30)));
+        LOG("[test] TPHD_TEST_WIPE: the GC fade starts at logic step %llu, speed %.4f (bounds %.4f %.4f)", (unsigned long long)g_logic_steps, test_speed, (float)ldf32(GD(0x1004CA34)), (float)ldf32(GD(0x1004CA30)));
     }
-    // debug: WWHD_INTERP_WIPE_TRACE=n logs n calls while it is on (step, pass, fraction, rate shown)
-    static int trace = getenv("WWHD_INTERP_WIPE_TRACE") ? atoi(getenv("WWHD_INTERP_WIPE_TRACE")) : 0;
+    // debug: TPHD_INTERP_WIPE_TRACE=n logs n calls while it is on (step, pass, fraction, rate shown)
+    static int trace = getenv("TPHD_INTERP_WIPE_TRACE") ? atoi(getenv("TPHD_INTERP_WIPE_TRACE")) : 0;
     struct Trace {
         int& n;
         uint32_t w;
@@ -2990,11 +2990,11 @@ extern "C" void hook_0252F5A0(Cpu* c) {
     }
 }
 // mDoGph_calcMonotone (025F0840, from the environment's execute, once per logic step): its change of
-// the grey-scale rate is drawn blended (interp_fx.cpp fx_monotone_step). debug: WWHD_INTERP_FADE_TRACE
+// the grey-scale rate is drawn blended (interp_fx.cpp fx_monotone_step). debug: TPHD_INTERP_FADE_TRACE
 namespace interp { void fx_monotone_step(int16_t before, int16_t after); }
 extern "C" void f_025F0840_orig(Cpu* c);
 extern "C" void hook_025F0840(Cpu* c) {
-    static int trace = getenv("WWHD_INTERP_FADE_TRACE") ? atoi(getenv("WWHD_INTERP_FADE_TRACE")) : 0;
+    static int trace = getenv("TPHD_INTERP_FADE_TRACE") ? atoi(getenv("TPHD_INTERP_FADE_TRACE")) : 0;
     const uint32_t g = GD(0x101F4808);
     const int16_t before = (int16_t)ld16(g + 0x18);
     f_025F0840_orig(c);

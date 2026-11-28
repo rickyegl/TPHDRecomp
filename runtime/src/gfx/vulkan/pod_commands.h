@@ -26,7 +26,7 @@ public:
   explicit PodCommands(Limits limits) : limits_(limits) {}
   // Producer startup option; does not change serialized bytes or replay.
   void set_direct_scalars(bool enabled) { directScalars_ = enabled; }
-#ifdef WWHD_POD_SCALAR_TEST
+#ifdef TPHD_POD_SCALAR_TEST
   void fail_next_direct_growth_for_test() { failDirectGrowth_ = true; }
 #endif
   size_t command_count() const { return commands_; }
@@ -48,7 +48,7 @@ public:
     return result;
   }
   static void replay(const std::vector<std::byte> &bytes);
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
   // MT recording stage 1 (record_mt.h): opcode 31 carries an extension command (sub-opcode + payload) that
   // record_mt::replay_extension replays; take() that continues with a recycled byte vector
   bool extension(std::span<const std::byte> payload) { return append(31, payload); }
@@ -145,7 +145,7 @@ public:
                             VkSubpassContents contents);
   bool vkCmdEndRenderPass(VkCommandBuffer cmd);
 
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   // cheapib b1 (cheapib/cheapib_b1.h): one command as captured from a stream (opcode and payload), appended again
   bool append_raw(uint32_t opcode, std::span<const std::byte> payload) { return append(opcode, payload); }
 #endif
@@ -155,7 +155,7 @@ private:
   PodFailureReason failureReason_ = PodFailureReason::None;
   bool reject(PodFailureReason reason) { failureReason_ = reason; return false; }
   bool directScalars_ = false;
-#ifdef WWHD_POD_SCALAR_TEST
+#ifdef TPHD_POD_SCALAR_TEST
   bool failDirectGrowth_ = false;
 #endif
   template<class... T> bool append_scalars(uint32_t opcode, const T&... values);

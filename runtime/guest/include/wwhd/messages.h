@@ -5,19 +5,19 @@
 #pragma once
 #include "../wwhd_guest.h"
 #include "vectors.h"
-#ifndef WWHD_SDK_ASSERT
+#ifndef TPHD_SDK_ASSERT
 #ifdef __cplusplus
-#define WWHD_SDK_ASSERT(x, message) static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) static_assert(x, message)
 #else
-#define WWHD_SDK_ASSERT(x, message) _Static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) _Static_assert(x, message)
 #endif
 #endif
-WWHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
+TPHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
 
 #include "ptmf.h"
 typedef union daTag_Msg_c {
     u8 bytes[0x3B0];
     struct __attribute__((packed)) { u8 _pad_mAction[0x3AC]; u8 mAction; };
 } daTag_Msg_c;
-WWHD_SDK_ASSERT(sizeof(daTag_Msg_c) == 0x3B0, "daTag_Msg_c size");
-WWHD_SDK_ASSERT(__builtin_offsetof(daTag_Msg_c, mAction) == 0x3AC, "daTag_Msg_c.mAction");
+TPHD_SDK_ASSERT(sizeof(daTag_Msg_c) == 0x3B0, "daTag_Msg_c size");
+TPHD_SDK_ASSERT(__builtin_offsetof(daTag_Msg_c, mAction) == 0x3AC, "daTag_Msg_c.mAction");

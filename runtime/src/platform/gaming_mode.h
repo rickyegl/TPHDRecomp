@@ -27,7 +27,7 @@ inline const char* detect(Platform platform, Environment env) {
 inline const char* reason() {
 #if defined(__ANDROID__)
     constexpr auto platform = Platform::Other;
-#elif defined(__linux__) || defined(WWHD_TEST_GAMESCOPE)
+#elif defined(__linux__) || defined(TPHD_TEST_GAMESCOPE)
     constexpr auto platform = Platform::Linux;
 #elif defined(_WIN32)
     constexpr auto platform = Platform::Windows;

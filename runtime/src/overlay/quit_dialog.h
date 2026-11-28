@@ -32,7 +32,7 @@ inline bool bottom_row(bool with_close, bool* close) {
 
 // The confirmation. open: Quit Game was chosen this frame. in_game: a save file is being played (then it
 // says that unsaved progress is lost). controller_back: B this frame (answers Cancel, as Esc does).
-// forced: a test run's answer (WWHD_TEST_QUIT_ANSWER), given once the dialog is up.
+// forced: a test run's answer (TPHD_TEST_QUIT_ANSWER), given once the dialog is up.
 inline Answer dialog(bool open, bool in_game, bool controller_back, Answer forced = Answer::None) {
     if (!popup::begin(quitprompt::kTitle, open)) return Answer::None;
     ImGui::PushTextWrapPos(popup::wrap_pos(26));

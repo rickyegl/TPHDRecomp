@@ -48,7 +48,7 @@ private:
     bool previousDispatch_ = false;
 };
 // The saved Graphics > Advanced choice ("Record graphics on a second thread"), set by the
-// renderer before it starts; WWHD_VK_RECORD_WORKER (exactly 1 on, anything else off) wins.
+// renderer before it starts; TPHD_VK_RECORD_WORKER (exactly 1 on, anything else off) wins.
 void set_record_worker_saved_choice(bool on);
 bool record_worker_requested(); // no thread while disabled
 // Default of Graphics > Advanced "Record graphics on a second thread" when the player never chose (phones and the
@@ -60,7 +60,7 @@ bool record_worker_requested(); // no thread while disabled
 constexpr bool record_worker_default() { return false; }
 bool producer_presentation_recording(); // producer-only scoped routing
 bool record_worker_active(); // producer only, under GX2 execution mutex
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
 // MT recording stage 1 (record_mt.h): nothing pending and every published job replayed (render thread)
 bool record_worker_idle();
 #endif

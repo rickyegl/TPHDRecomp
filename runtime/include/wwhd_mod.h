@@ -5,11 +5,11 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define WWHD_MOD_ABI_VERSION 1
+#define TPHD_MOD_ABI_VERSION 1
 #if defined(_WIN32)
-#define WWHD_MOD_EXPORT __declspec(dllexport)
+#define TPHD_MOD_EXPORT __declspec(dllexport)
 #else
-#define WWHD_MOD_EXPORT __attribute__((visibility("default")))
+#define TPHD_MOD_EXPORT __attribute__((visibility("default")))
 #endif
 typedef struct WWHDModHostV1 {
     uint32_t size, abi_version;
@@ -36,7 +36,7 @@ typedef struct WWHDModV1 {
 } WWHDModV1;
 typedef int (*WWHDModInitV1)(const WWHDModHostV1*, WWHDModV1*);
 /* Each native mod exports this entry point and returns nonzero on successful init. */
-WWHD_MOD_EXPORT int wwhd_mod_init_v1(const WWHDModHostV1*, WWHDModV1*);
+TPHD_MOD_EXPORT int wwhd_mod_init_v1(const WWHDModHostV1*, WWHDModV1*);
 #ifdef __cplusplus
 }
 #endif

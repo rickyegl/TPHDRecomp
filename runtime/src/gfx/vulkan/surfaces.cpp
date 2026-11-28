@@ -52,10 +52,10 @@
 #include <tuple>
 #include <unordered_map>
 #include <vector>
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 #include "native_draw/j3d_desc_depth_inst.h"
 #endif
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 #include "../../drawoff/drawoff.h"
 #endif
 
@@ -119,7 +119,7 @@ static float parse_scale(const char* e) {
     float f = e ? (float)atof(e) : 1.0f;
     return std::clamp(f > 0 ? f : 1.0f, 1.0f, 4.0f);
 }
-static std::atomic<float> g_res_requested{parse_scale(getenv("WWHD_RES_SCALE"))};
+static std::atomic<float> g_res_requested{parse_scale(getenv("TPHD_RES_SCALE"))};
 static float g_res_frame = g_res_requested.load();  // render thread: the factor for this frame
 static void latch_aspect();
 // dynamic resolution (dynres.h): render thread, the factor of the internal resolution for this frame.
@@ -127,9 +127,9 @@ static void latch_aspect();
 static float g_dyn_frame = 1.0f;
 static uint64_t g_spare_images = 0;  // images kept in Surface::spares (all surfaces)
 static void release_spares(Surface* s);
-static bool g_in_precreate=false;  // views made by precreate_levels (debug log WWHD_DYNRES_LOG_VIEWS: the others)
+static bool g_in_precreate=false;  // views made by precreate_levels (debug log TPHD_DYNRES_LOG_VIEWS: the others)
 static void log_view(const Surface* s,const char* kind) {
-    static const bool on=getenv("WWHD_DYNRES_LOG_VIEWS")!=nullptr;
+    static const bool on=getenv("TPHD_DYNRES_LOG_VIEWS")!=nullptr;
     if(on&&!g_in_precreate&&dynres::on())
         LOG("[dynres] view created at use: %s %08X %ux%u fmt %X image %ux%u",kind,s->addr,s->width,s->height,s->format,s->extent.width,s->extent.height);
 }
@@ -150,10 +150,10 @@ void set_res_scale(float f) {
     LOG("[gfx] internal resolution %gx", g_res_requested.load());
 }
 void latch_res_scale() {
-    // test aid: WWHD_RES_SCALE_AT=frame:factor,... switches the factor at those frames
+    // test aid: TPHD_RES_SCALE_AT=frame:factor,... switches the factor at those frames
     static std::vector<std::pair<uint64_t, float>> at = [] {
         std::vector<std::pair<uint64_t, float>> v;
-        if (const char* e = getenv("WWHD_RES_SCALE_AT"))
+        if (const char* e = getenv("TPHD_RES_SCALE_AT"))
             for (char* p = (char*)e; *p;) {
                 uint64_t f = strtoull(p, &p, 10);
                 if (*p++ != ':') break;
@@ -236,7 +236,7 @@ void stereo_target_halves(const Surface* s, bool& halfWidth, bool& halfHeight) {
 }
 
 // the factor a render target gets. Shadow maps (depth arrays: the game's cascades) scale with the
-// internal resolution by default. WWHD_SHADOW_SCALE=n gives them their own factor; =1 keeps the
+// internal resolution by default. TPHD_SHADOW_SCALE=n gives them their own factor; =1 keeps the
 // console's 1024x1024, which uses far less GPU memory at 2x/3x. Issue #67: the hard, crawling
 // shadow edges at 2x in v0.2.6-v0.2.8 came mainly from the missing mip chains the game's
 // shadow-mask softening samples (restored in v0.2.9); since then both sizes give practically the
@@ -251,9 +251,9 @@ static float target_scale(const Surface* s) {
     // the half-size point-light buffer and its depth copy with Full-size torchlight: as many pixels as the
     // screen, so every pixel gets its own light instead of a neighbour's along silhouettes (gfx/area_sample.h)
     const float light = s->sizeClaim.size == gfx::TargetSize::Light && render::full_light() ? 2.0f : 1.0f;
-    static const float shadow = getenv("WWHD_SHADOW_SCALE") ? parse_scale(getenv("WWHD_SHADOW_SCALE")) : 0.0f;
+    static const float shadow = getenv("TPHD_SHADOW_SCALE") ? parse_scale(getenv("TPHD_SHADOW_SCALE")) : 0.0f;
     static const bool shadow_logged = [] {  // issue #67: show that the switch was picked up
-        if (shadow) LOG("[gfx] WWHD_SHADOW_SCALE=%g: shadow maps at %gx the console's 1024x1024", shadow, shadow);
+        if (shadow) LOG("[gfx] TPHD_SHADOW_SCALE=%g: shadow maps at %gx the console's 1024x1024", shadow, shadow);
         return true;
     }();
     (void)shadow_logged;
@@ -378,7 +378,7 @@ Surface* surface_from_depth_buffer(uint32_t addr, uint32_t* firstSlice, uint32_t
 static uint64_t sparse_hash(Surface* s);
 uint64_t g_stat_full_checks, g_stat_uploads, g_stat_invalidates, g_stat_invalidated_surfaces;
 uint64_t g_surface_epoch = 1;  // backend.h
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 uint64_t g_surface_struct_gen = 1;  // backend.h
 #define J3D_STRUCT ++g_surface_struct_gen;
 #else
@@ -389,7 +389,7 @@ uint64_t g_surface_struct_gen = 1;  // backend.h
 // sampler-reach limit and the per-level rebuild are from its v0.9.5 (b1993cf).
 static Surface* with_mip_chain(Surface* s, const SurfaceDesc& d, uint32_t maxLevels) {
   draw_locks::Guard locked(draw_locks::kSurfaces);  // (draw threads: a shared cache)
-    static const bool off = getenv("WWHD_NO_RT_MIPS") != nullptr;
+    static const bool off = getenv("TPHD_NO_RT_MIPS") != nullptr;
     uint32_t mips = d.mips;
     if (off || mips <= 1 || s->fmt.depth || s->fmt.compressed || s->fmt.kind != FormatInfo::FLOAT || s->imageType != VK_IMAGE_TYPE_2D || s->arrayLayers != 1 ||
         s->mips != 1 || !s->image)
@@ -402,8 +402,8 @@ static Surface* with_mip_chain(Surface* s, const SurfaceDesc& d, uint32_t maxLev
     // Only the levels the sampler reaches are built (its MAX_LOD plus one: linear mip filtering at a
     // whole LOD may still fetch the next level at weight 0). Each level is a blit and a barrier; tiled
     // GPUs drain on every one. The chain image keeps all levels (another sampler may reach further).
-    // WWHD_RT_MIPS_ALL=1: every level, as before.
-    static const bool allLevels = getenv("WWHD_RT_MIPS_ALL") != nullptr;
+    // TPHD_RT_MIPS_ALL=1: every level, as before.
+    static const bool allLevels = getenv("TPHD_RT_MIPS_ALL") != nullptr;
     const uint32_t need = allLevels ? mips : std::min(mips, std::max(maxLevels, 1u));
     static std::unordered_map<VkFormat, bool> blittable;
     auto bl = blittable.find(s->fmt.pixel);
@@ -418,7 +418,7 @@ static Surface* with_mip_chain(Surface* s, const SurfaceDesc& d, uint32_t maxLev
     // the game's own levels, and per level a key of what it is built from: the picture (level 0),
     // the game's own level, or the level below. The game renders its own downsampling chain a level
     // at a time and samples after each: only the levels from the first changed one on are built again.
-    // WWHD_RT_MIPS_WHOLE=1: every chain from level 0, as before.
+    // TPHD_RT_MIPS_WHOLE=1: every chain from level 0, as before.
     Surface* levels[16] = {};
     uint64_t keys[16] = {};
     keys[0] = s->writeSeq * 0x9E3779B97F4A7C15ull + 1;
@@ -443,7 +443,7 @@ static Surface* with_mip_chain(Surface* s, const SurfaceDesc& d, uint32_t maxLev
         s->mipChain = std::move(chain);
         s->mipChainLevels = 0;
     }
-    static const bool whole = getenv("WWHD_RT_MIPS_WHOLE") != nullptr;
+    static const bool whole = getenv("TPHD_RT_MIPS_WHOLE") != nullptr;
     uint32_t from = 0;  // the first level to build
     while (from < need && from < s->mipChainLevels && s->mipChainKey[from] == keys[from]) from++;
     if (from >= need) return c;
@@ -657,10 +657,10 @@ static SparseHashStats sparseStats;
 SparseHashStats sparse_hash_stats() { return sparseStats; }
 static uint64_t sparse_hash(Surface* s) {
     static const bool enabled = [] {
-        const char* value = getenv("WWHD_VK_SPARSE_HASH_MEMO");
+        const char* value = getenv("TPHD_VK_SPARSE_HASH_MEMO");
         return value && !strcmp(value,"1");
     }();
-    static const bool collectStats = getenv("WWHD_VK_STATS") != nullptr;
+    static const bool collectStats = getenv("TPHD_VK_STATS") != nullptr;
     if(!enabled && !collectStats) {
         // Keep the default path's original streaming loop, without diagnostics.
         uint64_t h = 0xcbf29ce484222325ull;
@@ -698,7 +698,7 @@ static uint64_t sparse_hash(Surface* s) {
         return hash;
     }
     static const bool largerMemo = [] {
-        const char* value = getenv("WWHD_VK_SPARSE_HASH_ENTRIES");
+        const char* value = getenv("TPHD_VK_SPARSE_HASH_ENTRIES");
         return value && !strcmp(value,"256");
     }();
     auto runMemo = [&](auto& memo) {
@@ -916,11 +916,11 @@ VkImageView make_sampled_view(Surface* s,uint32_t key) {
 // VK_FILTER_NEAREST would take, written with gl_FragDepth; stencil is copied one bit per pass (the
 // pass writes its bit where the source has it, the depth pass zeroes all bits), so no
 // VK_EXT_shader_stencil_export is needed. Devices that can blit keep the blit.
-// Test aid: WWHD_VK_DEPTH_COPY=draw draws scaled depth copies on every device (the renderer smoke test
-// forces it too); WWHD_VK_DEPTH_COPY=none takes neither the blit nor the draw for depth, which shows
+// Test aid: TPHD_VK_DEPTH_COPY=draw draws scaled depth copies on every device (the renderer smoke test
+// forces it too); TPHD_VK_DEPTH_COPY=none takes neither the blit nor the draw for depth, which shows
 // the last resort (clear_unscalable).
 DepthCopyOverride g_depthCopyOverride=[]{
-    const char* e=getenv("WWHD_VK_DEPTH_COPY");
+    const char* e=getenv("TPHD_VK_DEPTH_COPY");
     return !e?DepthCopyOverride::None:!strcmp(e,"draw")?DepthCopyOverride::Draw:!strcmp(e,"none")?DepthCopyOverride::Unsupported:DepthCopyOverride::None;
 }();
 enum class ScaledCopy { Blit, Draw, Unsupported };
@@ -939,7 +939,7 @@ static ScaledCopy scaled_copy_mode(const FormatInfo& fmt) {
         static std::vector<VkFormat> logged;
         if(std::find(logged.begin(),logged.end(),fmt.pixel)==logged.end()) {
             logged.push_back(fmt.pixel);
-            const char* why=blit?" (WWHD_VK_DEPTH_COPY)":"";
+            const char* why=blit?" (TPHD_VK_DEPTH_COPY)":"";
             if(mode==ScaledCopy::Draw)LOG("[gfx] Vulkan: format %d: scaled depth copies are drawn, not blitted%s",int(fmt.pixel),why);
             else LOG("[gfx] Vulkan: format %d can be neither blitted nor drawn%s; scaled copies of it are cleared or skipped",int(fmt.pixel),why);
         }
@@ -1413,7 +1413,7 @@ static Surface* rescale(Surface* s) {
     s->layerViews=std::move(replacement.layerViews);s->sampledViews=std::move(replacement.sampledViews);
     s->mipChain=std::move(replacement.mipChain);s->mipChainLevels=0;
     s->extent=replacement.extent;s->layout=replacement.layout;s->use=replacement.use;s->usage=replacement.usage;s->createFlags=replacement.createFlags;s->scale=replacement.scale;s->dyn=replacement.dyn;s->ax=replacement.ax;s->ay=replacement.ay;s->sx=replacement.sx;s->sy=replacement.sy;
-    if(getenv("WWHD_LOG_RESCALE"))
+    if(getenv("TPHD_LOG_RESCALE"))
         LOG("[gfx] rescaled %08X %ux%u to %ux%u (%s)",s->addr,s->width,s->height,s->extent.width,s->extent.height,reused?"kept image":"new image");
     forget_texture_views();return s;
 }
@@ -1515,19 +1515,19 @@ static const CachedGuestLevel& level_in_guest(Surface* s,uint32_t level) {
     return cached;
 }
 static uint32_t mip_base(Surface* s,uint32_t level) { return level_in_guest(s,level).address; }
-// Texture staging (WWHD_VK_TEXTURE_STAGING): "ring" copies each level through the recording submission's
+// Texture staging (TPHD_VK_TEXTURE_STAGING): "ring" copies each level through the recording submission's
 // upload arena (backend.cpp allocate_upload; reused once that submission's fence completes) when it fits in
 // a block the arena already has and the submission's texture staging stays within
-// WWHD_VK_TEXTURE_STAGING_MB (default 16); anything else, and "buffer" (the default), gets its own staging
+// TPHD_VK_TEXTURE_STAGING_MB (default 16); anything else, and "buffer" (the default), gets its own staging
 // buffer, freed after the submission. Idea after aurora's per-frame staging (MIT; lib/gfx/texture.cpp,
 // recording.cpp); no code taken.
 int g_texture_staging_override=-1;
 uint64_t g_stat_staging_ring, g_stat_staging_ring_bytes, g_stat_staging_buffers, g_stat_staging_buffer_bytes;
 static UploadSlice texture_staging_slice(const Surface* s,size_t size) {
-    static const bool ring=[]{const char* e=getenv("WWHD_VK_TEXTURE_STAGING");
-        if(e&&*e)LOG("[vulkan] texture staging: %s (WWHD_VK_TEXTURE_STAGING=%s)",strcmp(e,"ring")?"own buffers":"upload arena",e);
+    static const bool ring=[]{const char* e=getenv("TPHD_VK_TEXTURE_STAGING");
+        if(e&&*e)LOG("[vulkan] texture staging: %s (TPHD_VK_TEXTURE_STAGING=%s)",strcmp(e,"ring")?"own buffers":"upload arena",e);
         return e&&!strcmp(e,"ring");}();
-    static const VkDeviceSize budget=[]{const char* e=getenv("WWHD_VK_TEXTURE_STAGING_MB");
+    static const VkDeviceSize budget=[]{const char* e=getenv("TPHD_VK_TEXTURE_STAGING_MB");
         return VkDeviceSize(e&&*e?std::max(0,atoi(e)):16)<<20;}();
     if(!(g_texture_staging_override<0?ring:g_texture_staging_override==1)||R.textureStagingBytes+size>budget)return UploadSlice{};
     // copy offsets: a multiple of the texel block size and of 4 (Vulkan's bufferOffset rules)
@@ -1538,10 +1538,10 @@ static UploadSlice texture_staging_slice(const Surface* s,size_t size) {
     return slice;
 }
 // ---------------------------------------------------------------- texture budget
-// WWHD_VK_TEXTURE_BUDGET=1: the images of textures the CPU wrote at the guest size (never of surfaces the GPU wrote:
+// TPHD_VK_TEXTURE_BUDGET=1: the images of textures the CPU wrote at the guest size (never of surfaces the GPU wrote:
 // their only copy is the image) are released, least recently looked up first, while their bytes exceed the budget
-// (WWHD_VK_TEXTURE_BUDGET_MB, default a quarter of the device's memory budget, VK_EXT_memory_budget), and with
-// WWHD_VK_TEXTURE_IDLE_FRAMES=n also once unused for n frames. Textures looked up in the last WWHD_VK_TEXTURE_PIN_FRAMES
+// (TPHD_VK_TEXTURE_BUDGET_MB, default a quarter of the device's memory budget, VK_EXT_memory_budget), and with
+// TPHD_VK_TEXTURE_IDLE_FRAMES=n also once unused for n frames. Textures looked up in the last TPHD_VK_TEXTURE_PIN_FRAMES
 // (default 3) frames are pinned. A released texture keeps its Surface (every pointer to it stays valid); its next
 // lookup makes the image again and uploads it from guest memory. Release goes through destroy_surface_image (the
 // image is freed when the submissions using it have finished). Idea after aurora's byte-budget LRU with pinning and
@@ -1591,14 +1591,14 @@ uint64_t trim_textures(uint64_t idle, uint64_t& released) {
     return bytes;
 }
 void texture_budget_step() {
-    // the policy (texture_budget.h): off on the desktop unless WWHD_VK_TEXTURE_BUDGET=1, on by default on Android
+    // the policy (texture_budget.h): off on the desktop unless TPHD_VK_TEXTURE_BUDGET=1, on by default on Android
 #ifdef __ANDROID__
     constexpr bool android = true;
 #else
     constexpr bool android = false;
 #endif
     extern uint64_t vulkan_device_memory_budget();
-    static const char* envOn = getenv("WWHD_VK_TEXTURE_BUDGET");
+    static const char* envOn = getenv("TPHD_VK_TEXTURE_BUDGET");
     static const uint64_t ram = [] {  // (the Android policy's budget only)
 #ifdef __ANDROID__
         const long pages = sysconf(_SC_PHYS_PAGES), size = sysconf(_SC_PAGESIZE);
@@ -1611,16 +1611,16 @@ void texture_budget_step() {
     const texture_budget::Policy p = texture_budget::policy(android, envOn, deviceBudget, ram, memory_trim::headroom_mb());
     if (!p.on || R.frame % p.every) return;
     static const uint64_t budget = [&] {
-        const char* e = getenv("WWHD_VK_TEXTURE_BUDGET_MB");
+        const char* e = getenv("TPHD_VK_TEXTURE_BUDGET_MB");
         const uint64_t bytes = e && *e ? uint64_t(std::max(0, atoi(e))) << 20 : p.budget;
-        LOG("[vulkan] texture budget: %.0f MiB (WWHD_VK_TEXTURE_BUDGET_MB=%s), unused for %llu frames released%s",
+        LOG("[vulkan] texture budget: %.0f MiB (TPHD_VK_TEXTURE_BUDGET_MB=%s), unused for %llu frames released%s",
             bytes / 1048576.0, e && *e ? e : (android ? "max(RAM / 10, 384 MiB)" : "a quarter of the device budget"),
-            (unsigned long long)p.idle, android ? " (Android default; WWHD_VK_TEXTURE_BUDGET=0 off)" : "");
+            (unsigned long long)p.idle, android ? " (Android default; TPHD_VK_TEXTURE_BUDGET=0 off)" : "");
         return bytes;
     }();
-    static const char* idleEnv = getenv("WWHD_VK_TEXTURE_IDLE_FRAMES");
+    static const char* idleEnv = getenv("TPHD_VK_TEXTURE_IDLE_FRAMES");
     const uint64_t idle = idleEnv && *idleEnv ? uint64_t(std::max(0, atoi(idleEnv))) : p.idle;
-    static const uint64_t pin = [&] { const char* e = getenv("WWHD_VK_TEXTURE_PIN_FRAMES"); return e && *e ? uint64_t(std::max(1, atoi(e))) : p.pin; }();
+    static const uint64_t pin = [&] { const char* e = getenv("TPHD_VK_TEXTURE_PIN_FRAMES"); return e && *e ? uint64_t(std::max(1, atoi(e))) : p.pin; }();
     static bool wasTight = false;
     if (const bool tight = android && idle == texture_budget::kAndroidPin && !(idleEnv && *idleEnv); tight != wasTight) {
         wasTight = tight;
@@ -1672,7 +1672,7 @@ void upload_surface(Surface* s) {
         ranges[level]={base,uint32_t(std::min<uint64_t>(guest_info(s,level).surfSize,0x100000000ull-base))};
     }
     s->dataSize=ranges[0].second;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if(drawoff::g_census)for(uint32_t level=0;level<levels;++level)drawoff::read(drawoff::kTexture,ranges[level].first,ranges[level].second);
 #endif
     bool full = s->dirty || !s->watched;
@@ -1801,7 +1801,7 @@ void clear_color(const uint32_t*,uint32_t cb,const float rgba[4]) {
 }
 void clear_depth_stencil(const uint32_t*,uint32_t db,float depth,uint32_t stencil,uint32_t flags) {
     uint32_t first,num;auto* s=surface_from_depth_buffer(db,&first,&num);if(!s)return;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     // shadow-slice instancing (native_draw/j3d_desc_depth_inst.h): a clear of a collected layer draws them first
     if(::native_draw::j3ddesc::depth::g_instPending)::native_draw::j3ddesc::depth::inst_before_clear(s,first,num);
 #endif
@@ -2065,8 +2065,8 @@ void invalidate_surface_cache(decltype(Renderer::surfaces)& surfaces,
     if(!(flags&2)||size>=0x10000000)return;
     uint64_t end=uint64_t(addr)+size;
     auto mark=[](Surface* s){s->dirty=true;s->lastCheckedFrame=~0ull;++g_stat_invalidated_surfaces;};
-    // WWHD_VK_INVALIDATE_INDEX=0: walk every surface (the previous way)
-    static const bool indexed=[]{const char* e=getenv("WWHD_VK_INVALIDATE_INDEX");return !e||strcmp(e,"0")!=0;}();
+    // TPHD_VK_INVALIDATE_INDEX=0: walk every surface (the previous way)
+    static const bool indexed=[]{const char* e=getenv("TPHD_VK_INVALIDATE_INDEX");return !e||strcmp(e,"0")!=0;}();
     if(!indexed) {
         for(auto& [base,s]:surfaces) if(invalidation_hits(s.get(),base,addr,end)) mark(s.get());
         return;
@@ -2087,9 +2087,9 @@ void invalidate_surface_cache(decltype(Renderer::surfaces)& surfaces,
         x->index.build(std::move(entries));
         x->gen=g_surface_set_gen;x->size=surfaces.size();
     }
-    // WWHD_VK_INVALIDATE_VERIFY=1 (diagnostics): every surface the full walk would reset must be in the
+    // TPHD_VK_INVALIDATE_VERIFY=1 (diagnostics): every surface the full walk would reset must be in the
     // index's answer
-    static const bool verify=getenv("WWHD_VK_INVALIDATE_VERIFY")!=nullptr;
+    static const bool verify=getenv("TPHD_VK_INVALIDATE_VERIFY")!=nullptr;
     if(verify) {
         static uint64_t checks=0,misses=0;
         std::vector<Surface*> found;

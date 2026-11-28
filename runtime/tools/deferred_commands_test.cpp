@@ -26,8 +26,8 @@ void operator delete(void* value,std::size_t) noexcept { std::free(value); }
 
 namespace gfxvk {
 #define DEFINE(name) PFN_##name name=nullptr;
-WWHD_VK_DEVICE_FUNCTIONS(DEFINE)
-WWHD_VK_RENDERING_FUNCTIONS(DEFINE)
+TPHD_VK_DEVICE_FUNCTIONS(DEFINE)
+TPHD_VK_RENDERING_FUNCTIONS(DEFINE)
 #undef DEFINE
 }
 namespace {

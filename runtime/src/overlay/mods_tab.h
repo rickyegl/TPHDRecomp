@@ -64,7 +64,7 @@ struct Host {
     bool mod_downloads = true;  // the online mod list (Features::mod_downloads)
     bool back = false;       // controller B this frame
     bool b_used = false;     // out: B answered something here (it must not also close the menu)
-    bool test = false;       // isolated headless run: WWHD_TEST_* aids apply
+    bool test = false;       // isolated headless run: TPHD_TEST_* aids apply
     bool expand_all = false; // tests: every collapsed section is drawn open (the ID conflict check)
 };
 
@@ -175,7 +175,7 @@ inline bool selectable(const char* label, bool selected = false, ImGuiSelectable
 }
 // A collapsed section (tests can open them all: Host::expand_all)
 inline bool g_expand_all = false;
-inline std::string g_open_section;  // tests (WWHD_TEST_MODS_VIEW=more:<label>): this section drawn open
+inline std::string g_open_section;  // tests (TPHD_TEST_MODS_VIEW=more:<label>): this section drawn open
 inline bool section(const char* label) {
     if (g_expand_all || g_open_section == label) ImGui::SetNextItemOpen(true, ImGuiCond_Always);
     const bool open = ImGui::CollapsingHeader(label);
@@ -238,7 +238,7 @@ inline std::string catalogue_url() {
         s.catalogue_initialized = true;
         std::string v = kDefaultCatalogue;
         hostui::get("mod.catalogue.url", v);
-        if (const char* o = getenv("WWHD_MOD_CATALOGUE")) v = o;
+        if (const char* o = getenv("TPHD_MOD_CATALOGUE")) v = o;
         s.catalogue_url = v;
         snprintf(s.url_edit, sizeof s.url_edit, "%s", v.c_str());
         std::string flag;
@@ -954,9 +954,9 @@ inline void review_popup(Host& h) {
     ImGui::SetItemDefaultFocus();  // keyboard and controller start on Cancel
     if (!ready) muted("Choose your GameCube game first.");
     else if (busy) muted("Wait until " + state().job.flow.name + " has finished.");
-    // headless runs: a test that switches a mod on (WWHD_TEST_MOD_SETUP / _MOD_ENABLE / _CATALOGUE_INSTALL) accepts its review
+    // headless runs: a test that switches a mod on (TPHD_TEST_MOD_SETUP / _MOD_ENABLE / _CATALOGUE_INSTALL) accepts its review
     if (h.test && ready && !busy)
-        for (const char* key : {"WWHD_TEST_MOD_SETUP", "WWHD_TEST_MOD_ENABLE", "WWHD_TEST_CATALOGUE_INSTALL"})
+        for (const char* key : {"TPHD_TEST_MOD_SETUP", "TPHD_TEST_MOD_ENABLE", "TPHD_TEST_CATALOGUE_INSTALL"})
             if (const char* t = getenv(key); t && r.id == t) accept = true;
     if (popup::dismissed(h.back)) { cancel = true; accept = false; h.b_used = h.b_used || h.back; }  // the X, a tap outside, Esc or B
     if (accept && ready && !busy) {
@@ -1082,7 +1082,7 @@ inline void community_list(Host& h) {
     muted(h.mod_downloads ? kAreaCaptions[kCommunity] : "Mods you add to the mods folder (More > Mods folder).");
     auto list = mods::packages::list();
     auto snap = s.loader.snapshot();
-    static const char* test_install = h.test ? getenv("WWHD_TEST_CATALOGUE_INSTALL") : nullptr;
+    static const char* test_install = h.test ? getenv("TPHD_TEST_CATALOGUE_INSTALL") : nullptr;
     auto& f = s.job.flow;
     const bool downloading_row = f.active() && !find_view(list, f.id);
     if ((downloading_row || !list.empty()) && begin_list("mods")) {
@@ -1278,7 +1278,7 @@ inline void remove_popup(Host& h) {
     same_line_if_fits("Cancel");
     bool cancel = button("Cancel##remove", ImVec2(ImGui::GetFontSize() * 6, 0));
     ImGui::SetItemDefaultFocus();
-    if (h.test) if (const char* t = getenv("WWHD_TEST_MOD_REMOVE"); t && s.remove_id == t) accept = true;
+    if (h.test) if (const char* t = getenv("TPHD_TEST_MOD_REMOVE"); t && s.remove_id == t) accept = true;
     if (popup::dismissed(h.back)) { cancel = true; accept = false; h.b_used = h.b_used || h.back; }  // the X, a tap outside, Esc or B
     if (accept) {
         std::string error;
@@ -1349,7 +1349,7 @@ inline void player_model_page(Host& h, const mods::packages::View& v) {
         same_line_if_fits("Remove");
         if (button("Remove##page")) { s.remove_id = v.id; s.remove_bytes = disk_use(v.id); s.remove_request = true; }
     }
-    if (h.test) if (const char* t = getenv("WWHD_TEST_MOD_REMOVE"); t && v.id == t && !converting && s.remove_id.empty()) {
+    if (h.test) if (const char* t = getenv("TPHD_TEST_MOD_REMOVE"); t && v.id == t && !converting && s.remove_id.empty()) {
         s.remove_id = v.id; s.remove_bytes = disk_use(v.id); s.remove_request = true;
     }
     if (ready && section("What was converted")) {
@@ -1431,7 +1431,7 @@ inline void package_page(Host& h, const mods::packages::View& v) {
     if (p.offer_remove && !flow_shown) {
         if (button("Remove##page")) { s.remove_id = v.id; s.remove_bytes = disk_use(v.id); s.remove_request = true; }
     } else if (!flow_shown && !p.remove_line.empty() && p.remove_line != p.lock_line) muted(p.remove_line);
-    if (h.test) if (const char* t = getenv("WWHD_TEST_MOD_REMOVE"); t && v.id == t && p.offer_remove && s.remove_id.empty()) {
+    if (h.test) if (const char* t = getenv("TPHD_TEST_MOD_REMOVE"); t && v.id == t && p.offer_remove && s.remove_id.empty()) {
         s.remove_id = v.id; s.remove_bytes = disk_use(v.id); s.remove_request = true;
     }
     // details
@@ -1537,7 +1537,7 @@ inline void install_picked(Host& h) {
     auto& s = state();
     std::string picked;
     { std::lock_guard g(s.picker_mutex); picked = std::move(s.picked_package); s.picked_package.clear(); }
-    static const char* test_local = h.test ? getenv("WWHD_TEST_MOD_INSTALL") : nullptr;
+    static const char* test_local = h.test ? getenv("TPHD_TEST_MOD_INSTALL") : nullptr;
     if (test_local) { picked = test_local; test_local = nullptr; }
     if (!picked.empty()) {
         std::string id, error;
@@ -1654,7 +1654,7 @@ inline void more(Host& h) {
         ImGui::BeginDisabled(!changed);
         if (button("Use this list")) {
             s.catalogue_url = s.url_edit;
-            if (!getenv("WWHD_MOD_CATALOGUE")) hostui::post([u = s.catalogue_url] { hostui::set("mod.catalogue.url", u); });
+            if (!getenv("TPHD_MOD_CATALOGUE")) hostui::post([u = s.catalogue_url] { hostui::set("mod.catalogue.url", u); });
             s.loader.refresh(s.catalogue_url, catalogue_work(), h.fetch, ImGui::GetTime());
         }
         ImGui::EndDisabled();
@@ -1663,7 +1663,7 @@ inline void more(Host& h) {
         if (button("Reset to default")) {
             snprintf(s.url_edit, sizeof s.url_edit, "%s", kDefaultCatalogue);
             s.catalogue_url = kDefaultCatalogue;
-            if (!getenv("WWHD_MOD_CATALOGUE")) hostui::post([] { hostui::set("mod.catalogue.url", std::string(kDefaultCatalogue)); });
+            if (!getenv("TPHD_MOD_CATALOGUE")) hostui::post([] { hostui::set("mod.catalogue.url", std::string(kDefaultCatalogue)); });
             s.loader.refresh(s.catalogue_url, catalogue_work(), h.fetch, ImGui::GetTime());
         }
         ImGui::EndDisabled();
@@ -1711,7 +1711,7 @@ inline void apply_test_view(Host& h) {
     static bool done = false;
     if (done || !h.test) return;
     done = true;
-    const char* v = getenv("WWHD_TEST_MODS_VIEW");  // mods | more | more:<section> | page:<id>
+    const char* v = getenv("TPHD_TEST_MODS_VIEW");  // mods | more | more:<section> | page:<id>
     if (!v) return;
     std::string view = v;
     if (view == "more") go_area(kMore);
@@ -1725,15 +1725,15 @@ inline void apply_test_view(Host& h) {
 }
 inline void test_switches(Host& h) {
     if (!h.test) return;
-    static const char* enable = getenv("WWHD_TEST_MOD_ENABLE");
-    static const char* disable = getenv("WWHD_TEST_MOD_DISABLE");
-    // WWHD_TEST_PLAYER_MODEL_CHOOSE=<file>:<id>: that save file shows the player model once it is converted
-    static const char* choose = getenv("WWHD_TEST_PLAYER_MODEL_CHOOSE");
+    static const char* enable = getenv("TPHD_TEST_MOD_ENABLE");
+    static const char* disable = getenv("TPHD_TEST_MOD_DISABLE");
+    // TPHD_TEST_PLAYER_MODEL_CHOOSE=<file>:<id>: that save file shows the player model once it is converted
+    static const char* choose = getenv("TPHD_TEST_PLAYER_MODEL_CHOOSE");
     for (const auto& v : mods::packages::list()) {
         if (enable && v.id == enable) {
-            // with WWHD_TEST_GAME_SOURCES the test sets the GameCube game the review would ask for
-            if (const char* sources = getenv("WWHD_TEST_GAME_SOURCES")) {
-                auto plan = diagnostic::read_setup_plan(true, getenv("WWHD_MOD_MANAGER_DIR"), v.id.c_str(), sources);
+            // with TPHD_TEST_GAME_SOURCES the test sets the GameCube game the review would ask for
+            if (const char* sources = getenv("TPHD_TEST_GAME_SOURCES")) {
+                auto plan = diagnostic::read_setup_plan(true, getenv("TPHD_MOD_MANAGER_DIR"), v.id.c_str(), sources);
                 std::string error;
                 if (plan.error.empty())
                     for (const auto& [game, path] : plan.sources.object) mods::packages::set_game_source(game, path.string(), error);
@@ -1754,12 +1754,12 @@ inline void test_switches(Host& h) {
             if (reported != v.id) { reported = v.id; fprintf(stderr, "[setup test] ready %s\n", v.id.c_str()); }
         }
     }
-    // with WWHD_TEST_CATALOGUE_INSTALL the catalogue's review needs the sources before Install
+    // with TPHD_TEST_CATALOGUE_INSTALL the catalogue's review needs the sources before Install
     static bool sources_set = false;
-    if (!sources_set && getenv("WWHD_TEST_CATALOGUE_INSTALL") && getenv("WWHD_TEST_GAME_SOURCES")) {
+    if (!sources_set && getenv("TPHD_TEST_CATALOGUE_INSTALL") && getenv("TPHD_TEST_GAME_SOURCES")) {
         sources_set = true;
-        auto plan = diagnostic::read_setup_plan(true, getenv("WWHD_MOD_MANAGER_DIR"), getenv("WWHD_TEST_CATALOGUE_INSTALL"),
-                                                getenv("WWHD_TEST_GAME_SOURCES"));
+        auto plan = diagnostic::read_setup_plan(true, getenv("TPHD_MOD_MANAGER_DIR"), getenv("TPHD_TEST_CATALOGUE_INSTALL"),
+                                                getenv("TPHD_TEST_GAME_SOURCES"));
         std::string error;
         if (plan.error.empty())
             for (const auto& [game, path] : plan.sources.object) mods::packages::set_game_source(game, path.string(), error);

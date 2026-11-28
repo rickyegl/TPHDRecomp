@@ -72,7 +72,7 @@ constexpr double kPi = 3.14159265358979323846;
 // ---------------------------------------------------------------- enabled
 std::atomic<int> g_enabled{-1};  // -1: not read yet
 bool env_on() {
-    for (const char* name : {"WWHD_EDITOR_MODE", "WWHD_EDITOR"})
+    for (const char* name : {"TPHD_EDITOR_MODE", "TPHD_EDITOR"})
         if (const char* e = std::getenv(name); e && *e == '1') return true;
     return false;
 }
@@ -310,7 +310,7 @@ void fly_stop(Cpu* c, bool place_link, bool still_ours) {
     if (still_ours) {
         const uint32_t link = ld32(g_fly.play + kPlayer);
         if (place_link && link) {
-            // Link to the camera's place, facing its way (as WWHD_LINK_WARP moves him: the HD retained
+            // Link to the camera's place, facing its way (as TPHD_LINK_WARP moves him: the HD retained
             // copies of his position and heading, 0240D130, are moved too); he falls to the ground
             const float x = float(g_fly.eye[0]), y = float(g_fly.eye[1]), z = float(g_fly.eye[2]);
             const uint16_t angle = uint16_t(int32_t(std::lround(g_fly.yaw * 32768 / kPi)));
@@ -408,8 +408,8 @@ void fly_tick(Cpu* c, double dt) {
     }
     fly_submit(c);
     publish_view(c);
-    // test aid: WWHD_EDITOR_TRACE=1 logs the camera every logic step (frame-mode checks)
-    static const bool trace = [] { const char* e = std::getenv("WWHD_EDITOR_TRACE"); return e && *e == '1'; }();
+    // test aid: TPHD_EDITOR_TRACE=1 logs the camera every logic step (frame-mode checks)
+    static const bool trace = [] { const char* e = std::getenv("TPHD_EDITOR_TRACE"); return e && *e == '1'; }();
     if (trace)
         LOG("[editor] fly step dt %.4f frame %llu eye %.2f %.2f %.2f yaw %.4f pitch %.4f", dt, (unsigned long long)render::frame_count(),
             g_fly.eye[0], g_fly.eye[1], g_fly.eye[2], g_fly.yaw, g_fly.pitch);
@@ -1683,8 +1683,8 @@ public:
                 return;
             }
             // the next start finds it (the environment is the new process's): return_tick() below
-            set_env("WWHD_EDITOR_RETURN", path);
-            set_env("WWHD_EDITOR_RETURN_MODE", playing ? "play" : test ? "test" : "edit");
+            set_env("TPHD_EDITOR_RETURN", path);
+            set_env("TPHD_EDITOR_RETURN_MODE", playing ? "play" : test ? "test" : "edit");
             LOG("[editor] restart and return: %s saved, starting again", path.c_str());
             hostui::post([] {
                 std::string e;
@@ -1998,7 +1998,7 @@ bool GameHost::stop(std::string& why) {
     return true;
 }
 
-// ---------------------------------------------------------------- test script (WWHD_EDITOR_SCRIPT)
+// ---------------------------------------------------------------- test script (TPHD_EDITOR_SCRIPT)
 // "frame:{json request};frame:{...}" or "@file" with one "frame {json}" per line: each request runs at
 // that TV frame; the results go to the log ([editor] script ...).
 struct Scripted {
@@ -2007,7 +2007,7 @@ struct Scripted {
 };
 std::vector<Scripted> parse_script() {
     std::vector<Scripted> out;
-    const char* e = std::getenv("WWHD_EDITOR_SCRIPT");
+    const char* e = std::getenv("TPHD_EDITOR_SCRIPT");
     if (!e || !*e) return out;
     std::string text = e;
     if (text[0] == '@') {
@@ -2198,11 +2198,11 @@ namespace {
 // editor's view is up, the saved place is loaded, then Play or test mode as before. Game thread.
 void return_tick() {
     static std::string path = [] {
-        const char* e = std::getenv("WWHD_EDITOR_RETURN");
+        const char* e = std::getenv("TPHD_EDITOR_RETURN");
         return std::string(e ? e : "");
     }();
     static const std::string mode = [] {
-        const char* e = std::getenv("WWHD_EDITOR_RETURN_MODE");
+        const char* e = std::getenv("TPHD_EDITOR_RETURN_MODE");
         return std::string(e ? e : "edit");
     }();
     static bool told = false;
@@ -2211,7 +2211,7 @@ void return_tick() {
         told = true;
         set_status("Restart and return: choose your Quest Log; the game puts Link back where he was");
         // a later restart of this process starts as usual
-        set_env("WWHD_EDITOR_RETURN", "");
+        set_env("TPHD_EDITOR_RETURN", "");
     }
     if (!ss::in_gameplay() || !g_flying || !g_free_jobs.empty()) return;
     const std::string file = path;

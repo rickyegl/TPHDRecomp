@@ -22,16 +22,16 @@ def hashes(root):
 def run_case(args, enabled, mode):
     work = Path(scenario.prepare(str(args.work), f"enabled-{enabled}-mode-{mode}", str(args.save)))
     env = {
-        "WWHD_RENDERER_RUNTIME": args.renderer, "WWHD_UNCAPPED": "1",
-        "WWHD_INTERP": "0", "WWHD_INTERP_FPS": "60",
-        "WWHD_INTERP_PACED": "0", "WWHD_DISPLAY_HZ": "0",
-        "WWHD_SETTINGS": str(work / "settings.ini"),
-        "WWHD_DISPLAY_SETTINGS": str(work / "display.ini"),
-        "WWHD_TEST_ORIGIN": "600", "WWHD_TEST_DEBUG": "1", "WWHD_TEST_END": "36",
-        "WWHD_TEST_MODE": f"{mode}@25",
-        "WWHD_TEST_PRESS": ",".join(f"{t}-{t + .15}:8000" for t in (5, 8, 11, 14, 17, 20))
+        "TPHD_RENDERER_RUNTIME": args.renderer, "TPHD_UNCAPPED": "1",
+        "TPHD_INTERP": "0", "TPHD_INTERP_FPS": "60",
+        "TPHD_INTERP_PACED": "0", "TPHD_DISPLAY_HZ": "0",
+        "TPHD_SETTINGS": str(work / "settings.ini"),
+        "TPHD_DISPLAY_SETTINGS": str(work / "display.ini"),
+        "TPHD_TEST_ORIGIN": "600", "TPHD_TEST_DEBUG": "1", "TPHD_TEST_END": "36",
+        "TPHD_TEST_MODE": f"{mode}@25",
+        "TPHD_TEST_PRESS": ",".join(f"{t}-{t + .15}:8000" for t in (5, 8, 11, 14, 17, 20))
                            + ",24-30:80,26-26.2:2000,28-28.2:1000,30-31:10",
-        "WWHD_MOD_QUICK_USE": str(enabled), "WWHD_MODS_TRACE": str(work / "mods.trace"),
+        "TPHD_MOD_QUICK_USE": str(enabled), "TPHD_MODS_TRACE": str(work / "mods.trace"),
     }
     log = scenario.run_game(str(args.binary), str(args.game), str(work), env,
                             lambda _: (work / "test_done").exists(), 120)

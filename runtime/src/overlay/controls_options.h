@@ -60,7 +60,7 @@ inline unsigned draw(Values& v, Layout* layout = nullptr) {
             ? "Camera only, including first-person views and item aiming (bow, hookshot, telescope, Picto Box) and the "
               "mouse camera. The Wind Waker baton and other right-stick controls are not inverted."
             : "Camera only, including first-person views and item aiming (bow, clawshot, Hawkeye).");
-    // issue #35: a way to keep the controller motors still (saved; WWHD_RUMBLE=0 starts with it off)
+    // issue #35: a way to keep the controller motors still (saved; TPHD_RUMBLE=0 starts with it off)
     flow::next(flow::check("Rumble"), gap);
     ImGui::BeginDisabled(!v.rumble_available);
     if (ImGui::Checkbox("Rumble", &v.rumble)) changed |= kRumble;

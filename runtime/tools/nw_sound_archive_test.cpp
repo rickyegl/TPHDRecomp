@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // The sound archive reader (runtime/src/mods/nw_sound_archive.h): DSP ADPCM frames, bad input, resampling. With
-// WWHD_GAME_DIR=<game> it also reads the item fanfare (NW_BGM_ITEM_GET) from the player's c_king.bfsar and prints its
+// TPHD_GAME_DIR=<game> it also reads the item fanfare (NW_BGM_ITEM_GET) from the player's c_king.bfsar and prints its
 // format and loudness (nothing is written; CI has no game files).
 #include <cassert>
 #include <cmath>
@@ -34,7 +34,7 @@ int main() {
     const auto s = nw_sound::to_48k_stereo(m, 0.5f);
     assert(s.size() == 4800 * 2 && s[100] == 500 && s[101] == 500);
 
-    if (const char* game = std::getenv("WWHD_GAME_DIR")) {
+    if (const char* game = std::getenv("TPHD_GAME_DIR")) {
         std::ifstream f(std::string(game) + "/content/Common/AudioRes/c_king.bfsar", std::ios::binary);
         std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
         nw_sound::Archive a(bytes);

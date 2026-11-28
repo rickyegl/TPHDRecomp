@@ -59,7 +59,7 @@ struct AndroidIsolatedPresenter::Impl {
  VkExtent2D sharedExtent{};
  VkImageView sourceView=VK_NULL_HANDLE;
  bool snapshotUsed=false,returned=false,framePrepared=false,framePublished=false;
- const bool generalLayout=getenv("WWHD_VK_SHARED_GENERAL") && !strcmp(getenv("WWHD_VK_SHARED_GENERAL"),"1");
+ const bool generalLayout=getenv("TPHD_VK_SHARED_GENERAL") && !strcmp(getenv("TPHD_VK_SHARED_GENERAL"),"1");
  bool pending=false,hasAcquired=false;
  std::unique_ptr<PresentWorker<Result>> worker;
  std::shared_ptr<Window> window;

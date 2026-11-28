@@ -251,9 +251,9 @@ void mix_into(const float* in, float* out, ChMix& m) {
     }
 }
 
-// debug: WWHD_AX_STATS=1 logs the active voices about once a second
+// debug: TPHD_AX_STATS=1 logs the active voices about once a second
 void log_stats() {
-    static bool on = getenv("WWHD_AX_STATS") != nullptr;
+    static bool on = getenv("TPHD_AX_STATS") != nullptr;
     static int frame = 0;
     if (!on || ++frame % 333) return;
     int n = 0, fmt[3] = {}, filt[3] = {}, loops = 0, streams = 0;
@@ -308,7 +308,7 @@ void process_voices() {
             }
         }
         // Opt-in diagnostic: inspect every channel/bus before mix_into advances deltas.
-        static const bool trace_pad = getenv("WWHD_AX_GAMEPAD_TRACE") != nullptr;
+        static const bool trace_pad = getenv("TPHD_AX_GAMEPAD_TRACE") != nullptr;
         if (trace_pad && g_output.play_tv && !g_output.play_drc) {
             if (pad_only) {
                 LOG("[ax-pad] block=%llu time=%llu voice=%d format=%u samples=%08X envelope=%u/%d",
@@ -363,7 +363,7 @@ void init_buffers() {
     G.drc_param = mem::runtime_alloc(0x10, 32);
     for (auto& f : g_drc_aux)
         for (auto& b : f) b = mem::host_alloc(4 * kDrcChannels * kSamples, 64);  // zeroed
-    g_output.source = audio::OutputSelect::parse(getenv("WWHD_AUDIO_OUTPUT"));
+    g_output.source = audio::OutputSelect::parse(getenv("TPHD_AUDIO_OUTPUT"));
 }
 
 // The game's output mode, from its sound player's master faders (audio_output_mode.h): the player
@@ -396,14 +396,14 @@ void update_output_mode() {
     bool ok = read_game_faders(tv, drc);
     bool before = g_output.play_drc;
     g_output.update(ok, tv, drc);
-    static const bool trace_pad = getenv("WWHD_AX_GAMEPAD_TRACE") != nullptr;
+    static const bool trace_pad = getenv("TPHD_AX_GAMEPAD_TRACE") != nullptr;
     static float last_tv = -1, last_drc = -1;
     if (trace_pad && ok && (tv.value != last_tv || drc.value != last_drc)) {
         LOG("[ax-pad-mode] TV=%.3f->%.3f GamePad=%.3f->%.3f selected=%d final=%08X/%08X",
             tv.value, tv.goal(), drc.value, drc.goal(), g_output.play_gamepad_only, g_final_mix_cb[0], g_final_mix_cb[1]);
         last_tv = tv.value; last_drc = drc.value;
     }
-    static bool stats = getenv("WWHD_AX_STATS") != nullptr;
+    static bool stats = getenv("TPHD_AX_STATS") != nullptr;
     if (stats && g_output.play_drc != before)
         LOG("[ax] host output: %s (TV fader %.2f -> %.2f, GamePad fader %.2f -> %.2f)",
             g_output.play_drc ? "TV + GamePad (Off-TV Play)" : "TV", tv.value, tv.goal(), drc.value, drc.goal());
@@ -569,7 +569,7 @@ void output_frame(Cpu* c) {
     if (remote_speaker) remote_pad::send_audio(drc_lr[0], drc_lr[1], kSamples48);
     const bool host_drc = g_output.play_drc && !remote_speaker;
     const float pad_gain = !remote_speaker && g_output.play_gamepad_only && audio::gamepad_sounds() ? audio::gamepad_sounds_volume() : 0.f;
-    static const bool trace_pad = getenv("WWHD_AX_GAMEPAD_TRACE") != nullptr;
+    static const bool trace_pad = getenv("TPHD_AX_GAMEPAD_TRACE") != nullptr;
     static uint64_t output_block = 0;
     if (trace_pad) {
         double energy = 0; int32_t peak = 0;
@@ -612,9 +612,9 @@ void output_frame(Cpu* c) {
 void keep_dsp_channels() {
     if (!game_id::kWwLayers) return;  // WW's sound engine (game_id.h)
     static const bool game_check = [] {
-        const char* e = getenv("WWHD_DSP_KILL");
+        const char* e = getenv("TPHD_DSP_KILL");
         bool on = e && *e && strcmp(e, "0") != 0;
-        if (on) LOG("[ax] WWHD_DSP_KILL: the game's DSP overload check stays on");
+        if (on) LOG("[ax] TPHD_DSP_KILL: the game's DSP overload check stays on");
         return on;
     }();
     static const uint32_t addr = GD(0x10170030);  // the 1.1 updateDSP reads (dsp_overload_guard.h)
@@ -624,7 +624,7 @@ void keep_dsp_channels() {
     st32(addr, word);
     if (!logged) {
         logged = true;
-        LOG("[ax] DSP overload check off (ratio at %08X; WWHD_DSP_KILL=1 keeps it)", addr);
+        LOG("[ax] DSP overload check off (ratio at %08X; TPHD_DSP_KILL=1 keeps it)", addr);
     }
 }
 
@@ -819,7 +819,7 @@ HLE(snd_core, AXGetDeviceMode) {
     const uint32_t mode = arg(c, 0) == 0 && audio::channels() == 6 ? 3 : 0; // AX_MODE_6CH / STEREO
     if (arg(c, 1))
         st32(arg(c, 1), mode);
-    if (getenv("WWHD_AUDIO_MODE_TRACE"))
+    if (getenv("TPHD_AUDIO_MODE_TRACE"))
         LOG("[ax] device %u mode %u caller %08x", arg(c, 0), mode, c->lr);
     ret(c, 0);
 }
@@ -887,12 +887,12 @@ static void trace_voice_start(Cpu* c, uint32_t voice_addr, uint32_t samples) {
     fflush(f);
 }
 
-// debug: WWHD_AX_STATS=1 logs calls per second of the voice API every 5 s
+// debug: TPHD_AX_STATS=1 logs calls per second of the voice API every 5 s
 enum { kAxStatCount = 15 };
 static const char* kAxStatNames[kAxStatCount] = {"AXAcquireVoiceEx", "AXFreeVoice", "AXSetVoiceState", "AXSetVoiceOffsets", "AXSetVoiceLoop", "AXSetVoiceEndOffsetEx", "AXSetVoiceLoopOffsetEx", "AXSetVoiceSrcRatio", "AXSetVoiceSrc", "AXSetVoiceVe", "AXSetVoiceDeviceMix", "AXSetVoiceAdpcm", "AXSetVoiceAdpcmLoop", "AXSetVoiceType", "AXSetVoicePriority"};
 static std::atomic<uint32_t> g_ax_stats[kAxStatCount];
 static void ax_stat(int i) {
-    static const bool on = getenv("WWHD_AX_STATS") != nullptr;
+    static const bool on = getenv("TPHD_AX_STATS") != nullptr;
     if (!on) return;
     g_ax_stats[i]++;
     static std::atomic<uint64_t> t0{timebase::now()};
@@ -908,20 +908,20 @@ static void ax_stat(int i) {
     }
 }
 
-// test aid: WWHD_SOUND_TRACE=file records voice starts for the first 60 s after the first voice
+// test aid: TPHD_SOUND_TRACE=file records voice starts for the first 60 s after the first voice
 static void sound_trace_env() {
     static bool done = false;
     if (done) return;
     done = true;
-    if (const char* e = getenv("WWHD_SOUND_TRACE")) ax::start_sound_trace(e, 60.0);
+    if (const char* e = getenv("TPHD_SOUND_TRACE")) ax::start_sound_trace(e, 60.0);
 }
 
 HLE(snd_core, AXAcquireVoiceEx) {
     ax_stat(0);
     sound_trace_env();
     {
-        // debug: WWHD_VOICE_RATE=1 logs voice acquisitions per second every 5 s
-        static const bool rate = getenv("WWHD_VOICE_RATE") != nullptr;
+        // debug: TPHD_VOICE_RATE=1 logs voice acquisitions per second every 5 s
+        static const bool rate = getenv("TPHD_VOICE_RATE") != nullptr;
         if (rate) {
             static uint64_t n = 0, t0 = timebase::now();
             n++;
@@ -932,8 +932,8 @@ HLE(snd_core, AXAcquireVoiceEx) {
                 t0 = t;
             }
         }
-        // debug: WWHD_TRACE_VOICE=n logs voice acquisitions with the frame phase (frame interpolation)
-        static int trace = getenv("WWHD_TRACE_VOICE") ? atoi(getenv("WWHD_TRACE_VOICE")) : 0;
+        // debug: TPHD_TRACE_VOICE=n logs voice acquisitions with the frame phase (frame interpolation)
+        static int trace = getenv("TPHD_TRACE_VOICE") ? atoi(getenv("TPHD_TRACE_VOICE")) : 0;
         if (trace > 0) {
             trace--;
             char buf[256];

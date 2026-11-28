@@ -29,10 +29,10 @@ inline void restore_registers(Cpu* c, const Cpu& e) {
     memcpy(c->gqr, e.gqr, sizeof c->gqr);
 }
 
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 // fast mode: a constructor that is a decompiled function with a native entry taking only integer registers is called
 // as C++ (r3 = the element, the other integer registers 0, as the guest call passes them) when the code that called
-// the root is a decompiled body whose calls may go native (glue.cpp gabi_fast_native_ctx); WWHD_HOSTRT_FAST=0: never
+// the root is a decompiled body whose calls may go native (glue.cpp gabi_fast_native_ctx); TPHD_HOSTRT_FAST=0: never
 struct FastPtrEntry {  // runtime/src/decomp/decomp.h GabiPtrEntry
     uint32_t addr, sig;
     void* fn;
@@ -42,7 +42,7 @@ extern "C" uint32_t g_decomp_ptr_mask;
 extern "C" int gabi_fast_native_ctx(Cpu* c);
 using NativeCtor = void (*)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 inline NativeCtor native_ctor(Cpu* c, uint32_t fn) {
-    static const bool off = [] { const char* f = getenv("WWHD_HOSTRT_FAST"); return f && !strcmp(f, "0"); }();
+    static const bool off = [] { const char* f = getenv("TPHD_HOSTRT_FAST"); return f && !strcmp(f, "0"); }();
     const FastPtrEntry* t = g_decomp_ptr_tab;
     if (off || !t) return nullptr;
     const uint32_t m = g_decomp_ptr_mask;
@@ -118,7 +118,7 @@ bool array_new(Cpu* c, uint32_t p, uint32_t n, uint32_t size, uint32_t ctor, uin
     }
     if (ctor && n) {
         static const uint32_t ret = GC(0x028EFF60u);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         if (const NativeCtor nc = native_ctor(c, ctor)) {
             frame();
             st32(sp - 0x48 + 8, 0);

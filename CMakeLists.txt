@@ -1,42 +1,42 @@
 cmake_minimum_required(VERSION 3.20)
-project(wwhd_recomp C CXX)
+project(tphd_recomp C CXX)
 # Renderers compiled into the executable:
 #   BOTH   (macOS default) Metal and Vulkan (MoltenVK) in one app; Graphics > Renderer picks one at start
 #   METAL  Metal only (macOS)
 #   VULKAN Vulkan only, with the portable SDL3 host (default on other platforms)
-set(WWHD_RENDERER "" CACHE STRING "Graphics backends: BOTH, METAL or VULKAN")
-if(NOT WWHD_RENDERER)
+set(TPHD_RENDERER "" CACHE STRING "Graphics backends: BOTH, METAL or VULKAN")
+if(NOT TPHD_RENDERER)
   if(APPLE)
-    set(WWHD_RENDERER BOTH)
+    set(TPHD_RENDERER BOTH)
   else()
-    set(WWHD_RENDERER VULKAN)
+    set(TPHD_RENDERER VULKAN)
   endif()
 endif()
-string(TOUPPER "${WWHD_RENDERER}" WWHD_RENDERER)
-set_property(CACHE WWHD_RENDERER PROPERTY STRINGS BOTH METAL VULKAN)
-if(NOT WWHD_RENDERER MATCHES "^(BOTH|METAL|VULKAN)$")
-  message(FATAL_ERROR "WWHD_RENDERER must be BOTH, METAL or VULKAN")
+string(TOUPPER "${TPHD_RENDERER}" TPHD_RENDERER)
+set_property(CACHE TPHD_RENDERER PROPERTY STRINGS BOTH METAL VULKAN)
+if(NOT TPHD_RENDERER MATCHES "^(BOTH|METAL|VULKAN)$")
+  message(FATAL_ERROR "TPHD_RENDERER must be BOTH, METAL or VULKAN")
 endif()
-set(WWHD_HAS_METAL OFF)
-set(WWHD_HAS_VULKAN OFF)
-if(WWHD_RENDERER MATCHES "^(BOTH|METAL)$")
+set(TPHD_HAS_METAL OFF)
+set(TPHD_HAS_VULKAN OFF)
+if(TPHD_RENDERER MATCHES "^(BOTH|METAL)$")
   if(NOT APPLE)
     message(FATAL_ERROR "Metal is available only on macOS; select VULKAN")
   endif()
-  set(WWHD_HAS_METAL ON)
+  set(TPHD_HAS_METAL ON)
   enable_language(OBJCXX)
 endif()
-if(WWHD_RENDERER MATCHES "^(BOTH|VULKAN)$")
-  set(WWHD_HAS_VULKAN ON)
+if(TPHD_RENDERER MATCHES "^(BOTH|VULKAN)$")
+  set(TPHD_HAS_VULKAN ON)
 endif()
 # the SDL3 host (windows, input, audio) serves Vulkan-only builds; with Metal compiled in, the
 # AppKit host (TV/GamePad windows, menus, controls window) serves both renderers
-if(WWHD_HAS_VULKAN AND NOT WWHD_HAS_METAL)
-  set(WWHD_SDL_HOST ON)
+if(TPHD_HAS_VULKAN AND NOT TPHD_HAS_METAL)
+  set(TPHD_SDL_HOST ON)
 else()
-  set(WWHD_SDL_HOST OFF)
+  set(TPHD_SDL_HOST OFF)
 endif()
-message(STATUS "WWHD renderers: ${WWHD_RENDERER} (Metal ${WWHD_HAS_METAL}, Vulkan ${WWHD_HAS_VULKAN}, SDL host ${WWHD_SDL_HOST})")
+message(STATUS "TPHD renderers: ${TPHD_RENDERER} (Metal ${TPHD_HAS_METAL}, Vulkan ${TPHD_HAS_VULKAN}, SDL host ${TPHD_SDL_HOST})")
 if(NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
   message(FATAL_ERROR "The recompiled game requires Clang (musttail support); select clang/clang++")
 endif()
@@ -62,38 +62,38 @@ set(GEN_DIR ${CMAKE_SOURCE_DIR}/build/gen CACHE PATH "recompiler output")
 # as compiled source in place of the recompiled code; libraries and everything not decompiled stay
 # recompiled. GEN_DIR must then come from recomp.py --decomp-hooks (cmake/Decomp.cmake checks it).
 # Local diagnostic (not for releases): count signalling-NaN float loads/stores of the game code (moved
-# bit-exactly by ppc.h; runtime/src/snan_count.cpp); logs to captures/snan.log with WWHD_SNAN_COUNT=1.
-option(WWHD_SNAN_COUNT "count signalling-NaN float loads/stores (diagnostic; log with WWHD_SNAN_COUNT=1)" OFF)
-if(WWHD_SNAN_COUNT)
-  add_compile_definitions(WWHD_SNAN_COUNT=1)
+# bit-exactly by ppc.h; runtime/src/snan_count.cpp); logs to captures/snan.log with TPHD_SNAN_COUNT=1.
+option(TPHD_SNAN_COUNT "count signalling-NaN float loads/stores (diagnostic; log with TPHD_SNAN_COUNT=1)" OFF)
+if(TPHD_SNAN_COUNT)
+  add_compile_definitions(TPHD_SNAN_COUNT=1)
 endif()
 
 # Local diagnostic (not for releases): exact writers of guest memory windows (runtime/src/guest_write_watch.cpp).
-option(WWHD_WRITE_WATCH "log the exact writer of every byte of the WWHD_WW_WINDOWS windows (diagnostic)" OFF)
-if(WWHD_WRITE_WATCH)
-  add_compile_definitions(WWHD_WRITE_WATCH=1)
+option(TPHD_WRITE_WATCH "log the exact writer of every byte of the TPHD_WW_WINDOWS windows (diagnostic)" OFF)
+if(TPHD_WRITE_WATCH)
+  add_compile_definitions(TPHD_WRITE_WATCH=1)
 endif()
 
-option(WWHD_DECOMP "decomp build: run the decompiled game functions (macOS, Android; the release part also Linux, Windows; experimental)" OFF)
+option(TPHD_DECOMP "decomp build: run the decompiled game functions (macOS, Android; the release part also Linux, Windows; experimental)" OFF)
 include(cmake/Decomp.cmake)
-include(cmake/VkSmooth.cmake)  # (option WWHD_VK_SMOOTH; wwhd_vk_smooth below)
+include(cmake/VkSmooth.cmake)  # (option TPHD_VK_SMOOTH; tphd_vk_smooth below)
 
-# Cafe OS message queues (runtime/src/threads.cpp, WWHD_MSGQ_FAST): lock-free queue lookups, the wake gate in every
+# Cafe OS message queues (runtime/src/threads.cpp, TPHD_MSGQ_FAST): lock-free queue lookups, the wake gate in every
 # build and, in the decomp fast build, a short nap of the spinning receivers before they sleep. OFF = the code as before.
 # Default ON in the decomp fast build (phone pair 2026-11-11: logic -0.4 to -1.1 ms at the cliff), OFF otherwise.
-if(WWHD_DECOMP AND WWHD_DECOMP_FAST)
-  set(WWHD_MSGQ_FAST_DEFAULT ON)
+if(TPHD_DECOMP AND TPHD_DECOMP_FAST)
+  set(TPHD_MSGQ_FAST_DEFAULT ON)
 else()
-  set(WWHD_MSGQ_FAST_DEFAULT OFF)
+  set(TPHD_MSGQ_FAST_DEFAULT OFF)
 endif()
-option(WWHD_MSGQ_FAST "cheaper OSSendMessage / OSReceiveMessage wake path (threads.cpp)" ${WWHD_MSGQ_FAST_DEFAULT})
-if(WWHD_MSGQ_FAST)
-  set_property(SOURCE "${CMAKE_SOURCE_DIR}/runtime/src/threads.cpp" APPEND PROPERTY COMPILE_DEFINITIONS WWHD_MSGQ_FAST=1)
+option(TPHD_MSGQ_FAST "cheaper OSSendMessage / OSReceiveMessage wake path (threads.cpp)" ${TPHD_MSGQ_FAST_DEFAULT})
+if(TPHD_MSGQ_FAST)
+  set_property(SOURCE "${CMAKE_SOURCE_DIR}/runtime/src/threads.cpp" APPEND PROPERTY COMPILE_DEFINITIONS TPHD_MSGQ_FAST=1)
 endif()
-if(WWHD_DECOMP)
-  wwhd_decomp_configure()
+if(TPHD_DECOMP)
+  tphd_decomp_configure()
 elseif(EXISTS "${GEN_DIR}/decomp_hooks.txt")
-  message(FATAL_ERROR "${GEN_DIR} holds decomp build code (recomp.py --decomp-hooks): configure with -DWWHD_DECOMP=ON, "
+  message(FATAL_ERROR "${GEN_DIR} holds decomp build code (recomp.py --decomp-hooks): configure with -DTPHD_DECOMP=ON, "
                       "or point GEN_DIR at a normal recompile")
 endif()
 
@@ -102,35 +102,35 @@ if(NOT GEN_SOURCES)
   message(FATAL_ERROR "no generated code in ${GEN_DIR}; run tools/recomp/recomp.py first")
 endif()
 
-# WWHD_BUNDLED_DEPS: build glslang, zlib, LZ4 (and SDL3 if not found) from pinned sources with the
+# TPHD_BUNDLED_DEPS: build glslang, zlib, LZ4 (and SDL3 if not found) from pinned sources with the
 # project's own compiler. Release builds use it so the prebuilt runtime and its dependencies all
 # come from the toolchain the installer later links with (llvm-mingw, zig).
-option(WWHD_BUNDLED_DEPS "build missing dependencies from pinned sources" OFF)
+option(TPHD_BUNDLED_DEPS "build missing dependencies from pinned sources" OFF)
 # macOS AppKit host: read generic HID gamepads that GameController.framework does not surface
 # (Steam Input's virtual pad and other generic pads). The mapping is platform/hid_gamepad.cpp.
-option(WWHD_HAS_IOKIT "macOS AppKit host: read generic HID gamepads through IOKit" ON)
-if(WIN32 AND CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC" OR WWHD_BUNDLED_DEPS)
+option(TPHD_HAS_IOKIT "macOS AppKit host: read generic HID gamepads through IOKit" ON)
+if(WIN32 AND CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC" OR TPHD_BUNDLED_DEPS)
   include(cmake/WindowsDependencies.cmake)
 endif()
 if(WIN32 AND CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
   add_compile_definitions(NOMINMAX _CRT_SECURE_NO_WARNINGS)
   # The MSVC ABI links no compiler runtime, but clang lowers 128-bit division to compiler-rt calls
   # (__udivti3; on ARM64 nothing in the MSVC libraries provides them): link clang's builtins.
-  set(WWHD_CLANG_TARGET_ARG)
+  set(TPHD_CLANG_TARGET_ARG)
   if(CMAKE_CXX_COMPILER_TARGET)
-    set(WWHD_CLANG_TARGET_ARG --target=${CMAKE_CXX_COMPILER_TARGET})
+    set(TPHD_CLANG_TARGET_ARG --target=${CMAKE_CXX_COMPILER_TARGET})
   endif()
-  execute_process(COMMAND ${CMAKE_CXX_COMPILER} ${WWHD_CLANG_TARGET_ARG} -print-libgcc-file-name -rtlib=compiler-rt
-                  OUTPUT_VARIABLE WWHD_CLANG_BUILTINS OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  if(WWHD_CLANG_BUILTINS AND EXISTS "${WWHD_CLANG_BUILTINS}")
-    link_libraries("${WWHD_CLANG_BUILTINS}")
+  execute_process(COMMAND ${CMAKE_CXX_COMPILER} ${TPHD_CLANG_TARGET_ARG} -print-libgcc-file-name -rtlib=compiler-rt
+                  OUTPUT_VARIABLE TPHD_CLANG_BUILTINS OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(TPHD_CLANG_BUILTINS AND EXISTS "${TPHD_CLANG_BUILTINS}")
+    link_libraries("${TPHD_CLANG_BUILTINS}")
   endif()
 endif()
 
 # the in-app randomizer's command (tools/rando: TWWHD Randomizer 1.2.0) for setup; release builds turn it on.
 # It is a program of its own: the game and its generated code do not change with it.
-option(WWHD_RANDO "build tools/rando's wwhd-rando (setup's randomizer)" OFF)
-if(WWHD_RANDO)
+option(TPHD_RANDO "build tools/rando's wwhd-rando (setup's randomizer)" OFF)
+if(TPHD_RANDO)
   add_subdirectory(tools/rando)
 endif()
 
@@ -138,40 +138,40 @@ add_library(gamecode STATIC ${GEN_SOURCES} ${GEN_DIR}/table.c ${GEN_DIR}/imports
 target_include_directories(gamecode PUBLIC runtime/include ${GEN_DIR})
 # exact FP semantics: no contraction into FMA, no fast-math; PowerPC integer arithmetic wraps
 target_compile_options(gamecode PRIVATE -O3 -ffp-contract=off -fno-strict-aliasing -fwrapv -w)
-option(WWHD_PPC_TRACE "game code checks the function-entry trace switch (WWHD_TRACE_FUNCS and friends)" ON)
-if(NOT WWHD_PPC_TRACE)
+option(TPHD_PPC_TRACE "game code checks the function-entry trace switch (TPHD_TRACE_FUNCS and friends)" ON)
+if(NOT TPHD_PPC_TRACE)
   target_compile_definitions(gamecode PRIVATE PPC_NO_TRACE=1)
 endif()
-# Profile-guided optimization of the runtime (the render thread): WWHD_PGO_GENERATE=<dir> builds an
-# instrumented runtime that writes profiles there; WWHD_PGO_USE=<file.profdata> optimizes with them.
-# WWHD_PGO_GAMECODE=ON also profiles the recompiled game code (the logic thread).
-# WWHD_PGO_CS_GENERATE=<dir> with WWHD_PGO_USE builds a context-sensitive (post-inline) instrumented
-# binary on top of that profile; merge its profiles with the WWHD_PGO_USE one for the final build.
-set(WWHD_PGO_GENERATE "" CACHE PATH "write runtime PGO profiles to this folder")
-set(WWHD_PGO_USE "" CACHE FILEPATH "optimize the runtime with this merged .profdata")
-set(WWHD_PGO_CS_GENERATE "" CACHE PATH "write context-sensitive PGO profiles to this folder")
-option(WWHD_PGO_GAMECODE "apply PGO to the game code too" OFF)
-if(WWHD_PGO_CS_GENERATE AND WWHD_PGO_USE)
-  add_compile_options(-fprofile-use=${WWHD_PGO_USE} -fcs-profile-generate=${WWHD_PGO_CS_GENERATE}
+# Profile-guided optimization of the runtime (the render thread): TPHD_PGO_GENERATE=<dir> builds an
+# instrumented runtime that writes profiles there; TPHD_PGO_USE=<file.profdata> optimizes with them.
+# TPHD_PGO_GAMECODE=ON also profiles the recompiled game code (the logic thread).
+# TPHD_PGO_CS_GENERATE=<dir> with TPHD_PGO_USE builds a context-sensitive (post-inline) instrumented
+# binary on top of that profile; merge its profiles with the TPHD_PGO_USE one for the final build.
+set(TPHD_PGO_GENERATE "" CACHE PATH "write runtime PGO profiles to this folder")
+set(TPHD_PGO_USE "" CACHE FILEPATH "optimize the runtime with this merged .profdata")
+set(TPHD_PGO_CS_GENERATE "" CACHE PATH "write context-sensitive PGO profiles to this folder")
+option(TPHD_PGO_GAMECODE "apply PGO to the game code too" OFF)
+if(TPHD_PGO_CS_GENERATE AND TPHD_PGO_USE)
+  add_compile_options(-fprofile-use=${TPHD_PGO_USE} -fcs-profile-generate=${TPHD_PGO_CS_GENERATE}
                       -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date)
-  add_link_options(-fcs-profile-generate=${WWHD_PGO_CS_GENERATE})
-  add_compile_definitions(WWHD_PGO_GENERATE_BUILD=1)
-  target_compile_options(gamecode PRIVATE -fprofile-use=${WWHD_PGO_USE}
-                         -fcs-profile-generate=${WWHD_PGO_CS_GENERATE})
-elseif(WWHD_PGO_GENERATE)
-  add_compile_options($<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:NAME>,gamecode>>:-fprofile-generate=${WWHD_PGO_GENERATE}>)
-  add_link_options(-fprofile-generate=${WWHD_PGO_GENERATE})
-  add_compile_definitions(WWHD_PGO_GENERATE_BUILD=1)
-  if(WWHD_PGO_GAMECODE)
-    target_compile_options(gamecode PRIVATE -fprofile-generate=${WWHD_PGO_GENERATE})
+  add_link_options(-fcs-profile-generate=${TPHD_PGO_CS_GENERATE})
+  add_compile_definitions(TPHD_PGO_GENERATE_BUILD=1)
+  target_compile_options(gamecode PRIVATE -fprofile-use=${TPHD_PGO_USE}
+                         -fcs-profile-generate=${TPHD_PGO_CS_GENERATE})
+elseif(TPHD_PGO_GENERATE)
+  add_compile_options($<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:NAME>,gamecode>>:-fprofile-generate=${TPHD_PGO_GENERATE}>)
+  add_link_options(-fprofile-generate=${TPHD_PGO_GENERATE})
+  add_compile_definitions(TPHD_PGO_GENERATE_BUILD=1)
+  if(TPHD_PGO_GAMECODE)
+    target_compile_options(gamecode PRIVATE -fprofile-generate=${TPHD_PGO_GENERATE})
   endif()
-elseif(WWHD_PGO_USE)
-  add_compile_options($<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:NAME>,gamecode>>:-fprofile-use=${WWHD_PGO_USE}>
+elseif(TPHD_PGO_USE)
+  add_compile_options($<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:NAME>,gamecode>>:-fprofile-use=${TPHD_PGO_USE}>
                       $<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:NAME>,gamecode>>:-Wno-profile-instr-unprofiled>
                       $<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:NAME>,gamecode>>:-Wno-profile-instr-out-of-date>)
-  add_link_options(-fprofile-use=${WWHD_PGO_USE})  # LTO backend: applies a context-sensitive profile
-  if(WWHD_PGO_GAMECODE)
-    target_compile_options(gamecode PRIVATE -fprofile-use=${WWHD_PGO_USE} -Wno-profile-instr-unprofiled
+  add_link_options(-fprofile-use=${TPHD_PGO_USE})  # LTO backend: applies a context-sensitive profile
+  if(TPHD_PGO_GAMECODE)
+    target_compile_options(gamecode PRIVATE -fprofile-use=${TPHD_PGO_USE} -Wno-profile-instr-unprofiled
                                             -Wno-profile-instr-out-of-date)
   endif()
 endif()
@@ -183,7 +183,7 @@ endif()
 # ---- vendored Cemu GPU pieces (MPL-2.0): address library + shader decompiler
 set(CEMU_DIR ${CMAKE_SOURCE_DIR}/runtime/third_party/cemu)
 file(GLOB_RECURSE CEMU_SOURCES CONFIGURE_DEPENDS ${CEMU_DIR}/*.cpp)
-if(NOT WWHD_HAS_METAL)
+if(NOT TPHD_HAS_METAL)
   # the MSL emitter needs metal-cpp (Objective-C runtime); Vulkan uses the GLSL emitter
   list(FILTER CEMU_SOURCES EXCLUDE REGEX "LatteDecompilerEmitMSL[^/]*\\.cpp$")
 endif()
@@ -191,10 +191,10 @@ add_library(cemu_latte STATIC ${CEMU_SOURCES})
 target_include_directories(cemu_latte PUBLIC ${CMAKE_SOURCE_DIR}/runtime/src ${CEMU_DIR} ${CEMU_DIR}/Cafe ${CMAKE_SOURCE_DIR}/runtime/third_party/metal-cpp
                                              ${CMAKE_SOURCE_DIR}/runtime/third_party/fmt/include)
 target_compile_options(cemu_latte PRIVATE "SHELL:-include \"${CEMU_DIR}/cemu_shim.h\"")
-if(WWHD_HAS_METAL)
+if(TPHD_HAS_METAL)
   target_compile_definitions(cemu_latte PUBLIC ENABLE_METAL=1)
 endif()
-if(WWHD_HAS_VULKAN)
+if(TPHD_HAS_VULKAN)
   target_compile_definitions(cemu_latte PUBLIC ENABLE_VULKAN=1)
 endif()
 target_compile_options(cemu_latte PRIVATE -w -O2)
@@ -203,10 +203,10 @@ target_compile_options(cemu_latte PRIVATE -w -O2)
 # model pack's Link.arc converted onto HD's Link (the mod manager's import); tiling through Cemu's address library
 file(GLOB GCMODEL_SOURCES CONFIGURE_DEPENDS runtime/src/gcmodel/*.cpp)
 # (with the mod manager's player model packages: the import and the conversion thread's work)
-add_library(wwhd_gcmodel STATIC ${GCMODEL_SOURCES} runtime/src/mods/player_model_packages.cpp)
-target_link_libraries(wwhd_gcmodel PUBLIC cemu_latte)
-target_include_directories(wwhd_gcmodel PRIVATE runtime/src)
-target_compile_options(wwhd_gcmodel PRIVATE "SHELL:-include \"${CEMU_DIR}/cemu_shim.h\"" -O2)
+add_library(tphd_gcmodel STATIC ${GCMODEL_SOURCES} runtime/src/mods/player_model_packages.cpp)
+target_link_libraries(tphd_gcmodel PUBLIC cemu_latte)
+target_include_directories(tphd_gcmodel PRIVATE runtime/src)
+target_compile_options(tphd_gcmodel PRIVATE "SHELL:-include \"${CEMU_DIR}/cemu_shim.h\"" -O2)
 
 # ---- Dear ImGui (MIT, runtime/third_party/imgui, pinned release): the in-game settings overlay
 set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/runtime/third_party/imgui)
@@ -219,55 +219,55 @@ target_compile_options(imgui PRIVATE -w -O2)
 
 # ---- build identification (runtime/src/build_info.h): version and commit, rewritten by
 # cmake/BuildInfo.cmake on every build when they change. Release builds pass the tag.
-set(WWHD_VERSION "" CACHE STRING "release version shown in reports and logs (default: from git describe)")
-set(WWHD_COMMIT "" CACHE STRING "commit reported by the build (default: from git, -dirty with local changes)")
-set(WWHD_BUILD_INFO ${CMAKE_BINARY_DIR}/generated/build_info.cpp)
-add_custom_target(wwhd_build_info
-  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_SOURCE_DIR} -DOUT=${WWHD_BUILD_INFO} "-DVERSION=${WWHD_VERSION}" "-DCOMMIT=${WWHD_COMMIT}"
-          "-DVARIANT=$<IF:$<BOOL:${WWHD_DECOMP}>,decomp,>"
+set(TPHD_VERSION "" CACHE STRING "release version shown in reports and logs (default: from git describe)")
+set(TPHD_COMMIT "" CACHE STRING "commit reported by the build (default: from git, -dirty with local changes)")
+set(TPHD_BUILD_INFO ${CMAKE_BINARY_DIR}/generated/build_info.cpp)
+add_custom_target(tphd_build_info
+  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_SOURCE_DIR} -DOUT=${TPHD_BUILD_INFO} "-DVERSION=${TPHD_VERSION}" "-DCOMMIT=${TPHD_COMMIT}"
+          "-DVARIANT=$<IF:$<BOOL:${TPHD_DECOMP}>,decomp,>"
           -P ${CMAKE_SOURCE_DIR}/cmake/BuildInfo.cmake
-  BYPRODUCTS ${WWHD_BUILD_INFO}
+  BYPRODUCTS ${TPHD_BUILD_INFO}
   COMMENT "Build info (version, commit)" VERBATIM)
 # ---- the NPC catalogue's recipes (story_npc_catalogue.h): one per place in runtime/assets/npc_catalogue, compiled
 # in; our own words and references into the game only (names and spots come from the player's game files)
-file(GLOB WWHD_NPC_RECIPE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/runtime/assets/npc_catalogue/*.recipe.json)
-set(WWHD_NPC_CATALOGUE ${CMAKE_BINARY_DIR}/generated/npc_recipes.cpp)
-add_custom_command(OUTPUT ${WWHD_NPC_CATALOGUE}
-  COMMAND ${CMAKE_COMMAND} -DDIR=${CMAKE_SOURCE_DIR}/runtime/assets/npc_catalogue -DOUT=${WWHD_NPC_CATALOGUE}
+file(GLOB TPHD_NPC_RECIPE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/runtime/assets/npc_catalogue/*.recipe.json)
+set(TPHD_NPC_CATALOGUE ${CMAKE_BINARY_DIR}/generated/npc_recipes.cpp)
+add_custom_command(OUTPUT ${TPHD_NPC_CATALOGUE}
+  COMMAND ${CMAKE_COMMAND} -DDIR=${CMAKE_SOURCE_DIR}/runtime/assets/npc_catalogue -DOUT=${TPHD_NPC_CATALOGUE}
           -P ${CMAKE_SOURCE_DIR}/cmake/EmbedNpcRecipes.cmake
-  DEPENDS ${WWHD_NPC_RECIPE_FILES} ${CMAKE_SOURCE_DIR}/cmake/EmbedNpcRecipes.cmake
+  DEPENDS ${TPHD_NPC_RECIPE_FILES} ${CMAKE_SOURCE_DIR}/cmake/EmbedNpcRecipes.cmake
   COMMENT "NPC catalogue recipes" VERBATIM)
 # ---- the game objects catalogue's recipes (story_game_objects_catalogue.h): one per group in
 # runtime/assets/game_objects, written as an include when cmake configures (and again when a recipe
 # changes), so every target that includes the catalogue header has it; references into the game only
-file(GLOB WWHD_GAME_OBJECT_RECIPE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/runtime/assets/game_objects/*.recipe.json)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${WWHD_GAME_OBJECT_RECIPE_FILES} ${CMAKE_SOURCE_DIR}/cmake/EmbedGameObjectRecipes.cmake)
+file(GLOB TPHD_GAME_OBJECT_RECIPE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/runtime/assets/game_objects/*.recipe.json)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${TPHD_GAME_OBJECT_RECIPE_FILES} ${CMAKE_SOURCE_DIR}/cmake/EmbedGameObjectRecipes.cmake)
 execute_process(COMMAND ${CMAKE_COMMAND} -DDIR=${CMAKE_SOURCE_DIR}/runtime/assets/game_objects -DOUT=${CMAKE_BINARY_DIR}/generated/game_object_recipes.inc
-                        -P ${CMAKE_SOURCE_DIR}/cmake/EmbedGameObjectRecipes.cmake RESULT_VARIABLE WWHD_GAME_OBJECT_RECIPES_RESULT)
-if(NOT WWHD_GAME_OBJECT_RECIPES_RESULT EQUAL 0)
-  message(FATAL_ERROR "game object recipes: ${WWHD_GAME_OBJECT_RECIPES_RESULT}")
+                        -P ${CMAKE_SOURCE_DIR}/cmake/EmbedGameObjectRecipes.cmake RESULT_VARIABLE TPHD_GAME_OBJECT_RECIPES_RESULT)
+if(NOT TPHD_GAME_OBJECT_RECIPES_RESULT EQUAL 0)
+  message(FATAL_ERROR "game object recipes: ${TPHD_GAME_OBJECT_RECIPES_RESULT}")
 endif()
 # ---- the game pieces catalogue's recipes (story_game_pieces_catalogue.h): one per set of island
 # buildings sharing their textures, in runtime/assets/game_pieces; references into the game only
-file(GLOB WWHD_GAME_PIECE_RECIPE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/runtime/assets/game_pieces/*.recipe.json)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${WWHD_GAME_PIECE_RECIPE_FILES} ${CMAKE_SOURCE_DIR}/cmake/EmbedGamePieceRecipes.cmake)
+file(GLOB TPHD_GAME_PIECE_RECIPE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/runtime/assets/game_pieces/*.recipe.json)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${TPHD_GAME_PIECE_RECIPE_FILES} ${CMAKE_SOURCE_DIR}/cmake/EmbedGamePieceRecipes.cmake)
 execute_process(COMMAND ${CMAKE_COMMAND} -DDIR=${CMAKE_SOURCE_DIR}/runtime/assets/game_pieces -DOUT=${CMAKE_BINARY_DIR}/generated/game_piece_recipes.inc
-                        -P ${CMAKE_SOURCE_DIR}/cmake/EmbedGamePieceRecipes.cmake RESULT_VARIABLE WWHD_GAME_PIECE_RECIPES_RESULT)
-if(NOT WWHD_GAME_PIECE_RECIPES_RESULT EQUAL 0)
-  message(FATAL_ERROR "game piece recipes: ${WWHD_GAME_PIECE_RECIPES_RESULT}")
+                        -P ${CMAKE_SOURCE_DIR}/cmake/EmbedGamePieceRecipes.cmake RESULT_VARIABLE TPHD_GAME_PIECE_RECIPES_RESULT)
+if(NOT TPHD_GAME_PIECE_RECIPES_RESULT EQUAL 0)
+  message(FATAL_ERROR "game piece recipes: ${TPHD_GAME_PIECE_RECIPES_RESULT}")
 endif()
 # Only targets created from here on get the generated headers: the game code (gamecode, above) must keep
 # exactly runtime/include and the generated game code as its include paths, because code mods compile
 # against its flags on the player's machine (tools/release/package.py refuses anything else).
 # include_directories() would also add it to the targets created before this line.
 set_property(DIRECTORY APPEND PROPERTY INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated)
-# Windows: VERSIONINFO + application manifest (wwhd_windows_resources); release builds strip the shipped
-# programs' debug information (WWHD_STRIP_RELEASE: -s for GNU-style linkers in Release/MinSizeRel)
+# Windows: VERSIONINFO + application manifest (tphd_windows_resources); release builds strip the shipped
+# programs' debug information (TPHD_STRIP_RELEASE: -s for GNU-style linkers in Release/MinSizeRel)
 include(cmake/WindowsResources.cmake)
 if(WIN32 AND NOT MSVC AND NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
-  set(WWHD_STRIP_RELEASE "$<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:-s>")
+  set(TPHD_STRIP_RELEASE "$<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:-s>")
 else()
-  set(WWHD_STRIP_RELEASE "")
+  set(TPHD_STRIP_RELEASE "")
 endif()
 
 # ---- the game executable: runtime + native GX2 + the selected renderers
@@ -275,24 +275,24 @@ endif()
 # strong HLE definitions replace the generated weak import stubs.
 file(GLOB RUNTIME_SOURCES CONFIGURE_DEPENDS runtime/src/*.cpp runtime/src/*.c runtime/src/hle/*.cpp runtime/src/mods/*.cpp runtime/src/motion/*.cpp
                                             runtime/src/overlay/*.cpp runtime/src/editor/*.cpp runtime/src/remote_pad/*.cpp)
-list(REMOVE_ITEM RUNTIME_SOURCES ${CMAKE_SOURCE_DIR}/runtime/src/mods/player_model_packages.cpp)  # (in wwhd_gcmodel)
+list(REMOVE_ITEM RUNTIME_SOURCES ${CMAKE_SOURCE_DIR}/runtime/src/mods/player_model_packages.cpp)  # (in tphd_gcmodel)
 # the world editor's MCP interface for Claude and other tool clients (runtime/src/editor/mcp.h): only in the
 # --editor launch mode of desktop builds, off until turned on in Settings -> Editor
-option(WWHD_EDITOR_MCP "world editor: the MCP interface for tool clients (localhost, token, off by default)" ON)
-if(NOT WWHD_EDITOR_MCP OR ANDROID)
+option(TPHD_EDITOR_MCP "world editor: the MCP interface for tool clients (localhost, token, off by default)" ON)
+if(NOT TPHD_EDITOR_MCP OR ANDROID)
   list(REMOVE_ITEM RUNTIME_SOURCES ${CMAKE_SOURCE_DIR}/runtime/src/editor/mcp.cpp ${CMAKE_SOURCE_DIR}/runtime/src/editor/mcp_server.cpp)
 endif()
 list(APPEND RUNTIME_SOURCES runtime/src/platform/perf_hint.cpp runtime/src/platform/thread_sampler.cpp)  # Android performance hints (no-op elsewhere)
-list(APPEND RUNTIME_SOURCES ${WWHD_BUILD_INFO})
-list(APPEND RUNTIME_SOURCES ${WWHD_NPC_CATALOGUE})
+list(APPEND RUNTIME_SOURCES ${TPHD_BUILD_INFO})
+list(APPEND RUNTIME_SOURCES ${TPHD_NPC_CATALOGUE})
 # the Delivery Bag's extra pages: their layout description (tools/story_mods/make_bag_page_layout.py), compiled in
-set(WWHD_STORY_BAG_LAYOUT ${CMAKE_BINARY_DIR}/generated/story_bag_layout.cpp)
-add_custom_command(OUTPUT ${WWHD_STORY_BAG_LAYOUT}
-  COMMAND ${CMAKE_COMMAND} -DIN=${CMAKE_SOURCE_DIR}/runtime/assets/story_bag/StoryBag_00.json -DOUT=${WWHD_STORY_BAG_LAYOUT}
+set(TPHD_STORY_BAG_LAYOUT ${CMAKE_BINARY_DIR}/generated/story_bag_layout.cpp)
+add_custom_command(OUTPUT ${TPHD_STORY_BAG_LAYOUT}
+  COMMAND ${CMAKE_COMMAND} -DIN=${CMAKE_SOURCE_DIR}/runtime/assets/story_bag/StoryBag_00.json -DOUT=${TPHD_STORY_BAG_LAYOUT}
           -DSYMBOL=wwhd_story_bag_layout -P ${CMAKE_SOURCE_DIR}/cmake/EmbedBytes.cmake
   DEPENDS ${CMAKE_SOURCE_DIR}/runtime/assets/story_bag/StoryBag_00.json ${CMAKE_SOURCE_DIR}/cmake/EmbedBytes.cmake
   COMMENT "Delivery Bag page layout" VERBATIM)
-list(APPEND RUNTIME_SOURCES ${WWHD_STORY_BAG_LAYOUT})
+list(APPEND RUNTIME_SOURCES ${TPHD_STORY_BAG_LAYOUT})
 list(APPEND RUNTIME_SOURCES runtime/src/platform/touch_pad.cpp runtime/src/platform/touch_options.cpp)  # Android on-screen controls (no-op elsewhere; the options also feed the swipe camera)
 if(APPLE)
   list(APPEND RUNTIME_SOURCES runtime/src/platform/https.mm)
@@ -306,9 +306,9 @@ elseif(UNIX AND NOT ANDROID)
   # their directory (e.g. /usr/include/x86_64-linux-gnu) also holds the system's glibc headers, which
   # must not shadow the libc headers of the release toolchain (zig).
   find_package(CURL REQUIRED)
-  find_path(WWHD_CURL_HEADERS curl/curl.h HINTS ${CURL_INCLUDE_DIRS} REQUIRED)
-  file(COPY ${WWHD_CURL_HEADERS}/curl DESTINATION ${CMAKE_BINARY_DIR}/curl-headers)
-  set(WWHD_CURL_INCLUDE ${CMAKE_BINARY_DIR}/curl-headers)
+  find_path(TPHD_CURL_HEADERS curl/curl.h HINTS ${CURL_INCLUDE_DIRS} REQUIRED)
+  file(COPY ${TPHD_CURL_HEADERS}/curl DESTINATION ${CMAKE_BINARY_DIR}/curl-headers)
+  set(TPHD_CURL_INCLUDE ${CMAKE_BINARY_DIR}/curl-headers)
   list(APPEND RUNTIME_SOURCES runtime/src/platform/https_curl.cpp)
 endif()
 file(GLOB GX2_SOURCES CONFIGURE_DEPENDS runtime/src/gx2/*.cpp)
@@ -316,7 +316,7 @@ file(GLOB GX2_SOURCES CONFIGURE_DEPENDS runtime/src/gx2/*.cpp)
 # layout both window hosts share (display_modes.cpp): every configuration
 set(GFX_SOURCES runtime/src/gfx/renderer.cpp runtime/src/gfx/display_modes.cpp runtime/src/gfx/mod_wheel.cpp runtime/src/gfx/gamepad_ui_state.cpp)
 set(MOD_GFX_SOURCES)
-if(WWHD_HAS_METAL)
+if(TPHD_HAS_METAL)
   # Metal renderer and the AppKit host (windows, menus, input, controls window, display modes)
   file(GLOB METAL_SOURCES CONFIGURE_DEPENDS runtime/src/gfx/*.mm)
   file(GLOB MOD_GFX_SOURCES CONFIGURE_DEPENDS runtime/src/mods/*.mm)
@@ -326,7 +326,7 @@ if(WWHD_HAS_METAL)
   set(IMGUI_METAL ${IMGUI_DIR}/backends/imgui_impl_metal.mm)
   set_source_files_properties(${IMGUI_METAL} PROPERTIES COMPILE_FLAGS "-fobjc-arc -w")
 endif()
-if(WWHD_HAS_VULKAN)
+if(TPHD_HAS_VULKAN)
   find_package(Vulkan 1.3 REQUIRED)
   if(NOT TARGET glslang::glslang)
     find_package(glslang CONFIG REQUIRED)
@@ -338,7 +338,7 @@ if(WWHD_HAS_VULKAN)
     set_source_files_properties(runtime/src/platform/native.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
   endif()
 endif()
-if(WWHD_SDL_HOST)
+if(TPHD_SDL_HOST)
   if(NOT TARGET SDL3::SDL3)
     find_package(SDL3 CONFIG REQUIRED)
   endif()
@@ -364,140 +364,140 @@ set_source_files_properties(runtime/src/gfx/vulkan/shader_translation.cpp
 set_source_files_properties(runtime/src/button_glyph_font.cpp runtime/src/game_glyph.cpp PROPERTIES COMPILE_OPTIONS "-include;${CEMU_DIR}/cemu_shim.h")
 if(ANDROID)
   # Android: SDLActivity loads the game as libmain.so and calls its SDL_main (android/)
-  add_library(wwhd SHARED ${RUNTIME_SOURCES} ${GX2_SOURCES} ${GFX_SOURCES} ${MOD_GFX_SOURCES} ${IMGUI_METAL})
-  set_target_properties(wwhd PROPERTIES OUTPUT_NAME main)
+  add_library(tphd SHARED ${RUNTIME_SOURCES} ${GX2_SOURCES} ${GFX_SOURCES} ${MOD_GFX_SOURCES} ${IMGUI_METAL})
+  set_target_properties(tphd PROPERTIES OUTPUT_NAME main)
 else()
-  add_executable(wwhd ${RUNTIME_SOURCES} ${GX2_SOURCES} ${GFX_SOURCES} ${MOD_GFX_SOURCES} ${IMGUI_METAL})
+  add_executable(tphd ${RUNTIME_SOURCES} ${GX2_SOURCES} ${GFX_SOURCES} ${MOD_GFX_SOURCES} ${IMGUI_METAL})
   # Twilight Princess HD port: the program is tphd(.exe); the target keeps the Wind Waker runtime's name
-  set_target_properties(wwhd PROPERTIES OUTPUT_NAME tphd)
+  set_target_properties(tphd PROPERTIES OUTPUT_NAME tphd)
 endif()
-target_include_directories(wwhd PRIVATE runtime/include runtime/src runtime/src/gx2)
-add_dependencies(wwhd wwhd_build_info)
-target_compile_options(wwhd PRIVATE -Wall -Wno-unused-function -Wno-unused-variable -ffp-contract=off)
+target_include_directories(tphd PRIVATE runtime/include runtime/src runtime/src/gx2)
+add_dependencies(tphd tphd_build_info)
+target_compile_options(tphd PRIVATE -Wall -Wno-unused-function -Wno-unused-variable -ffp-contract=off)
 if(NOT TARGET ZLIB::ZLIB)
   find_package(ZLIB REQUIRED)
 endif()
 find_package(Threads REQUIRED)
 if(UNIX AND NOT APPLE AND NOT ANDROID)
-  target_include_directories(wwhd PRIVATE ${WWHD_CURL_INCLUDE})
-  target_link_libraries(wwhd PRIVATE ${CMAKE_DL_LIBS})
+  target_include_directories(tphd PRIVATE ${TPHD_CURL_INCLUDE})
+  target_link_libraries(tphd PRIVATE ${CMAKE_DL_LIBS})
 endif()
-target_link_libraries(wwhd PRIVATE gamecode cemu_latte wwhd_gcmodel imgui ZLIB::ZLIB Threads::Threads)
-# the macOS AppKit host's optional generic-HID reader (WWHD_HAS_IOKIT, declared with the other
+target_link_libraries(tphd PRIVATE gamecode cemu_latte tphd_gcmodel imgui ZLIB::ZLIB Threads::Threads)
+# the macOS AppKit host's optional generic-HID reader (TPHD_HAS_IOKIT, declared with the other
 # options): the mapping is platform/hid_gamepad.cpp and gfx/input.mm is the reader.
-if(APPLE AND NOT WWHD_SDL_HOST AND WWHD_HAS_IOKIT)
-  target_sources(wwhd PRIVATE runtime/src/platform/hid_gamepad.cpp)
-  target_compile_definitions(wwhd PRIVATE WWHD_HAS_IOKIT=1)
-  target_link_libraries(wwhd PRIVATE "-framework IOKit")
+if(APPLE AND NOT TPHD_SDL_HOST AND TPHD_HAS_IOKIT)
+  target_sources(tphd PRIVATE runtime/src/platform/hid_gamepad.cpp)
+  target_compile_definitions(tphd PRIVATE TPHD_HAS_IOKIT=1)
+  target_link_libraries(tphd PRIVATE "-framework IOKit")
   message(STATUS "macOS IOKit controller input: on")
 endif()
-if(WWHD_DECOMP)
-  wwhd_decomp_link(wwhd)
+if(TPHD_DECOMP)
+  tphd_decomp_link(tphd)
 endif()
 if(ANDROID)
-  target_link_libraries(wwhd PRIVATE log android nativewindow)
+  target_link_libraries(tphd PRIVATE log android nativewindow)
   # libmain's calls to its own exported functions bind directly at link time instead of going through PLT stubs
   # (normal build: 29,178 -> 637 PLT entries; phone pairs 2026-11-08, Xiaomi 14 cliff: logic -0.65 ms, render
   # thread -1.25 ms in the normal build, logic -0.56 / render -1.68 ms in the fast decomp build). Exports stay (JNI,
   # dlopen'ed native mods); nothing interposes libmain's functions (an app's libraries are not in bionic's global
   # group, the bundled zlib already binds to libmain's own copy, native mods are dlopen'ed RTLD_LOCAL).
-  target_link_options(wwhd PRIVATE "LINKER:-Bsymbolic-functions")
-  option(WWHD_QUEST_THEATER "Build the Quest OpenXR presentation host (inactive on other devices)" ON)
-  if(WWHD_QUEST_THEATER)
+  target_link_options(tphd PRIVATE "LINKER:-Bsymbolic-functions")
+  option(TPHD_QUEST_THEATER "Build the Quest OpenXR presentation host (inactive on other devices)" ON)
+  if(TPHD_QUEST_THEATER)
     include(cmake/OpenXR.cmake)
   endif()
 endif()
 if(WIN32)
-  target_compile_definitions(wwhd PRIVATE _USE_MATH_DEFINES)
-  wwhd_windows_resources(wwhd "Twilight Princess HD, native PC port" "tphd.exe" gui)
+  target_compile_definitions(tphd PRIVATE _USE_MATH_DEFINES)
+  tphd_windows_resources(tphd "Twilight Princess HD, native PC port" "tphd.exe" gui)
   # advapi32: the Windows version for the performance report (report_header.cpp, RegGetValueW)
-  target_link_libraries(wwhd PRIVATE winmm ws2_32 advapi32 winhttp psapi bcrypt)  # bcrypt: the editor's MCP token (BCryptGenRandom)  # timeBeginPeriod (main.cpp), Cemuhook client sockets (motion/dsu.cpp), module list (thread_sampler.cpp)
+  target_link_libraries(tphd PRIVATE winmm ws2_32 advapi32 winhttp psapi bcrypt)  # bcrypt: the editor's MCP token (BCryptGenRandom)  # timeBeginPeriod (main.cpp), Cemuhook client sockets (motion/dsu.cpp), module list (thread_sampler.cpp)
 endif()
-if(WWHD_EDITOR_MCP)
-  target_compile_definitions(wwhd PRIVATE WWHD_EDITOR_MCP=1)
+if(TPHD_EDITOR_MCP)
+  target_compile_definitions(tphd PRIVATE TPHD_EDITOR_MCP=1)
 else()
-  target_compile_definitions(wwhd PRIVATE WWHD_EDITOR_MCP=0)
+  target_compile_definitions(tphd PRIVATE TPHD_EDITOR_MCP=0)
 endif()
-if(WWHD_HAS_METAL)
-  target_compile_definitions(wwhd PRIVATE WWHD_HAS_METAL=1)
-  target_link_libraries(wwhd PRIVATE "-framework Metal" "-framework QuartzCore" "-framework AppKit" "-framework Foundation" "-framework ImageIO" "-framework UniformTypeIdentifiers" "-framework GameController" "-framework CoreHaptics" "-framework Carbon" "-framework AudioToolbox" "-framework CoreAudio" "-framework AVFoundation" compression)
+if(TPHD_HAS_METAL)
+  target_compile_definitions(tphd PRIVATE TPHD_HAS_METAL=1)
+  target_link_libraries(tphd PRIVATE "-framework Metal" "-framework QuartzCore" "-framework AppKit" "-framework Foundation" "-framework ImageIO" "-framework UniformTypeIdentifiers" "-framework GameController" "-framework CoreHaptics" "-framework Carbon" "-framework AudioToolbox" "-framework CoreAudio" "-framework AVFoundation" compression)
   # the iPhone GamePad's screen (gfx/remote_video.mm): H.264 from the GamePad picture
-  target_link_libraries(wwhd PRIVATE "-framework VideoToolbox" "-framework CoreMedia" "-framework CoreVideo")
+  target_link_libraries(tphd PRIVATE "-framework VideoToolbox" "-framework CoreMedia" "-framework CoreVideo")
 endif()
 # the identity of the code that interprets saved pipeline recipes and prepared shaders (every renderer:
 # the setup's shader preparation and the launch check use it too; runtime/src/pipeline_runtime_identity.h)
 include(cmake/PipelineRuntimeIdentity.cmake)
-wwhd_pipeline_runtime_identity("${CMAKE_SOURCE_DIR}" WWHD_PIPELINE_RUNTIME_ID)
+tphd_pipeline_runtime_identity("${CMAKE_SOURCE_DIR}" TPHD_PIPELINE_RUNTIME_ID)
 # A build whose changes leave the renderer as released can keep the release's identity, so the
 # installer's pipeline head start and the player's saved recipes stay usable.
-set(WWHD_PIPELINE_RUNTIME_ID_OVERRIDE "" CACHE STRING "pipeline runtime identity to report instead of the source hash")
-if(WWHD_PIPELINE_RUNTIME_ID_OVERRIDE)
-  set(WWHD_PIPELINE_RUNTIME_ID "${WWHD_PIPELINE_RUNTIME_ID_OVERRIDE}")
+set(TPHD_PIPELINE_RUNTIME_ID_OVERRIDE "" CACHE STRING "pipeline runtime identity to report instead of the source hash")
+if(TPHD_PIPELINE_RUNTIME_ID_OVERRIDE)
+  set(TPHD_PIPELINE_RUNTIME_ID "${TPHD_PIPELINE_RUNTIME_ID_OVERRIDE}")
 endif()
 set_property(SOURCE runtime/src/pipeline_runtime_identity.cpp APPEND PROPERTY
-  COMPILE_DEFINITIONS "WWHD_PIPELINE_RUNTIME_ID=\"${WWHD_PIPELINE_RUNTIME_ID}\"")
-if(WWHD_HAS_VULKAN)
+  COMPILE_DEFINITIONS "TPHD_PIPELINE_RUNTIME_ID=\"${TPHD_PIPELINE_RUNTIME_ID}\"")
+if(TPHD_HAS_VULKAN)
   set_property(SOURCE runtime/src/gfx/vulkan/backend.cpp APPEND PROPERTY
-    COMPILE_DEFINITIONS "WWHD_PIPELINE_RUNTIME_ID=\"${WWHD_PIPELINE_RUNTIME_ID}\"")
+    COMPILE_DEFINITIONS "TPHD_PIPELINE_RUNTIME_ID=\"${TPHD_PIPELINE_RUNTIME_ID}\"")
   # VK_NO_PROTOTYPES: the renderer loads every Vulkan function at run time (gfx/vulkan/loader.h), so the
   # executable starts without a Vulkan loader or with an older one, and can say what is missing
-  target_compile_definitions(wwhd PRIVATE WWHD_HAS_VULKAN=1 VK_NO_PROTOTYPES)
+  target_compile_definitions(tphd PRIVATE TPHD_HAS_VULKAN=1 VK_NO_PROTOTYPES)
   # smooth frame pacing and multi-threaded recording (on by default on phones and the Steam Deck only)
-  wwhd_vk_smooth(wwhd)
+  tphd_vk_smooth(tphd)
   if(APPLE)
     # gfx/vulkan/handoff_trace.cpp reads CACurrentMediaTime (the present observer's clock) on every
     # Apple build with Vulkan, including Vulkan-only builds, where the Metal block above doesn't link it
-    target_link_libraries(wwhd PRIVATE "-framework QuartzCore")
+    target_link_libraries(tphd PRIVATE "-framework QuartzCore")
   endif()
-  if(WWHD_HAS_METAL)
+  if(TPHD_HAS_METAL)
     # One app, two renderers: the Vulkan loader and glslang are weak imports, so the game still
     # starts (with Metal) on a Mac without them; the renderer checks for them before using Vulkan.
     # SYSTEM: searched after the project's own -I paths, so a Homebrew boost/fmt in the same prefix
     # (/opt/homebrew/include) can't replace the vendored ones (cemu_latte is built with those; a
     # different boost changed LatteDecompilerShader's layout and crashed the first shader translation)
-    target_include_directories(wwhd SYSTEM PRIVATE $<TARGET_PROPERTY:Vulkan::Vulkan,INTERFACE_INCLUDE_DIRECTORIES>
+    target_include_directories(tphd SYSTEM PRIVATE $<TARGET_PROPERTY:Vulkan::Vulkan,INTERFACE_INCLUDE_DIRECTORIES>
                                             $<TARGET_PROPERTY:glslang::glslang,INTERFACE_INCLUDE_DIRECTORIES>)
-    # Release builds (WWHD_BUNDLED_DEPS) compile glslang statically into the game and ship the Vulkan
+    # Release builds (TPHD_BUNDLED_DEPS) compile glslang statically into the game and ship the Vulkan
     # loader and MoltenVK next to it (tools/release/macos_vulkan.py); only shared libraries are weak.
-    target_link_options(wwhd PRIVATE "LINKER:-weak_library,$<TARGET_FILE:Vulkan::Vulkan>")
-    get_target_property(WWHD_GLSLANG_TYPE glslang::glslang TYPE)
-    if(WWHD_GLSLANG_TYPE STREQUAL "SHARED_LIBRARY")
-      target_compile_definitions(wwhd PRIVATE WWHD_GLSLANG_WEAK=1)
+    target_link_options(tphd PRIVATE "LINKER:-weak_library,$<TARGET_FILE:Vulkan::Vulkan>")
+    get_target_property(TPHD_GLSLANG_TYPE glslang::glslang TYPE)
+    if(TPHD_GLSLANG_TYPE STREQUAL "SHARED_LIBRARY")
+      target_compile_definitions(tphd PRIVATE TPHD_GLSLANG_WEAK=1)
       foreach(lib glslang::glslang glslang::SPIRV glslang::glslang-default-resource-limits)
-        target_link_options(wwhd PRIVATE "LINKER:-weak_library,$<TARGET_FILE:${lib}>")
+        target_link_options(tphd PRIVATE "LINKER:-weak_library,$<TARGET_FILE:${lib}>")
       endforeach()
     else()
-      target_link_libraries(wwhd PRIVATE glslang::glslang glslang::SPIRV glslang::glslang-default-resource-limits)
+      target_link_libraries(tphd PRIVATE glslang::glslang glslang::SPIRV glslang::glslang-default-resource-limits)
     endif()
   elseif(APPLE)
     # SDL host on a Mac: Homebrew's loader is linked; SDL and the renderer find it in the process
-    target_link_libraries(wwhd PRIVATE Vulkan::Vulkan glslang::glslang glslang::SPIRV glslang::glslang-default-resource-limits)
+    target_link_libraries(tphd PRIVATE Vulkan::Vulkan glslang::glslang glslang::SPIRV glslang::glslang-default-resource-limits)
   else()
     # Windows, Linux, Android: SDL loads the Vulkan loader at run time (SDL_Vulkan_LoadLibrary);
     # only its headers are used here
-    target_include_directories(wwhd SYSTEM PRIVATE $<TARGET_PROPERTY:Vulkan::Vulkan,INTERFACE_INCLUDE_DIRECTORIES>)
-    target_link_libraries(wwhd PRIVATE glslang::glslang glslang::SPIRV glslang::glslang-default-resource-limits)
+    target_include_directories(tphd SYSTEM PRIVATE $<TARGET_PROPERTY:Vulkan::Vulkan,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_link_libraries(tphd PRIVATE glslang::glslang glslang::SPIRV glslang::glslang-default-resource-limits)
   endif()
 endif()
-if(WWHD_SDL_HOST)
-  target_compile_definitions(wwhd PRIVATE WWHD_SDL_HOST=1)
-  target_sources(wwhd PRIVATE runtime/src/platform/wayland_startup.cpp)
-  target_link_libraries(wwhd PRIVATE SDL3::SDL3)
+if(TPHD_SDL_HOST)
+  target_compile_definitions(tphd PRIVATE TPHD_SDL_HOST=1)
+  target_sources(tphd PRIVATE runtime/src/platform/wayland_startup.cpp)
+  target_link_libraries(tphd PRIVATE SDL3::SDL3)
   if(APPLE)
-    target_link_libraries(wwhd PRIVATE compression "-framework Foundation" "-framework AppKit")
+    target_link_libraries(tphd PRIVATE compression "-framework Foundation" "-framework AppKit")
   else()
     if(TARGET lz4_static)
-      target_link_libraries(wwhd PRIVATE lz4_static)
+      target_link_libraries(tphd PRIVATE lz4_static)
     else()
       find_path(LZ4_INCLUDE_DIR lz4.h REQUIRED)
       find_library(LZ4_LIBRARY NAMES lz4 REQUIRED)
-      target_include_directories(wwhd PRIVATE ${LZ4_INCLUDE_DIR})
-      target_link_libraries(wwhd PRIVATE ${LZ4_LIBRARY} ${CMAKE_DL_LIBS})
+      target_include_directories(tphd PRIVATE ${LZ4_INCLUDE_DIR})
+      target_link_libraries(tphd PRIVATE ${LZ4_LIBRARY} ${CMAKE_DL_LIBS})
     endif()
   endif()
 endif()
 
-if(WWHD_HAS_METAL)
+if(TPHD_HAS_METAL)
 add_executable(shadertest runtime/tools/shadertest.cpp runtime/src/gx2/gx2_shader_regs.cpp)
 target_include_directories(shadertest PRIVATE runtime/include runtime/src runtime/src/gx2)
 target_link_libraries(shadertest PRIVATE cemu_latte)
@@ -505,8 +505,8 @@ target_compile_options(shadertest PRIVATE "SHELL:-include \"${CEMU_DIR}/cemu_shi
 
 endif()
 
-option(WWHD_SETUP_GUI "build the graphical installer (wwhd-setup)" OFF)
-if(WWHD_SETUP_GUI)
+option(TPHD_SETUP_GUI "build the graphical installer (tphd-setup)" OFF)
+if(TPHD_SETUP_GUI)
   include(cmake/SetupGui.cmake)
 endif()
 
@@ -514,12 +514,12 @@ endif()
 # GameCube player models: the converter on synthetic files (runtime/tools/gcmodel_synth.h)
 add_executable(gcmodel_test runtime/tools/gcmodel_test.cpp)
 target_include_directories(gcmodel_test PRIVATE runtime/src runtime/tools)
-target_link_libraries(gcmodel_test PRIVATE wwhd_gcmodel)
+target_link_libraries(gcmodel_test PRIVATE tphd_gcmodel)
 target_compile_options(gcmodel_test PRIVATE -UNDEBUG "SHELL:-include \"${CEMU_DIR}/cemu_shim.h\"")
 add_test(NAME gcmodel COMMAND gcmodel_test)
 add_executable(gcmodel_tool runtime/tools/gcmodel_tool.cpp)
 target_include_directories(gcmodel_tool PRIVATE runtime/src runtime/tools)
-target_link_libraries(gcmodel_tool PRIVATE wwhd_gcmodel)
+target_link_libraries(gcmodel_tool PRIVATE tphd_gcmodel)
 
 add_executable(mod_manager_test runtime/tools/mod_manager_test.cpp runtime/src/mods/manager.cpp runtime/src/mods/traversal_settings.cpp
                runtime/src/mods/speedrun.cpp)
@@ -529,13 +529,13 @@ target_compile_options(mod_manager_test PRIVATE -UNDEBUG)
 # External native package fixture and isolated lifecycle/integration tests.
 add_library(mod_fixture MODULE runtime/tools/mod_fixture.cpp)
 target_include_directories(mod_fixture PRIVATE runtime/include)
-add_executable(mod_package_test runtime/tools/mod_package_test.cpp runtime/src/mods/required.cpp runtime/src/mods/manager.cpp runtime/src/mods/speedrun.cpp runtime/src/mods/traversal_settings.cpp runtime/src/mods/packages.cpp ${WWHD_NPC_CATALOGUE} runtime/src/mods/guest_png.cpp runtime/src/mods/mod_archive.cpp runtime/src/mods/content.cpp runtime/src/mods/cemu_pack.cpp runtime/src/guest_addr_identity.c)
+add_executable(mod_package_test runtime/tools/mod_package_test.cpp runtime/src/mods/required.cpp runtime/src/mods/manager.cpp runtime/src/mods/speedrun.cpp runtime/src/mods/traversal_settings.cpp runtime/src/mods/packages.cpp ${TPHD_NPC_CATALOGUE} runtime/src/mods/guest_png.cpp runtime/src/mods/mod_archive.cpp runtime/src/mods/content.cpp runtime/src/mods/cemu_pack.cpp runtime/src/guest_addr_identity.c)
 target_include_directories(mod_package_test PRIVATE runtime/src runtime/include runtime/tools)
 target_compile_options(mod_package_test PRIVATE -UNDEBUG)
-target_link_libraries(mod_package_test PRIVATE wwhd_gcmodel ZLIB::ZLIB Threads::Threads ${CMAKE_DL_LIBS})
+target_link_libraries(mod_package_test PRIVATE tphd_gcmodel ZLIB::ZLIB Threads::Threads ${CMAKE_DL_LIBS})
 # World editor command layer (runtime/src/editor): commands, warp list, test-mode record reset, saving.
 add_executable(editor_test runtime/tools/editor_test.cpp runtime/src/editor/commands.cpp runtime/src/editor/commands_build.cpp runtime/src/editor/model_import.cpp runtime/src/editor/commands_game_objects.cpp runtime/src/editor/commands_game_pieces.cpp runtime/src/editor/commands_stages.cpp runtime/src/editor/stage_files.cpp
-                           runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${WWHD_NPC_CATALOGUE})
+                           runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${TPHD_NPC_CATALOGUE})
 target_include_directories(editor_test PRIVATE runtime/src)
 target_compile_options(editor_test PRIVATE -UNDEBUG)
 add_test(NAME editor COMMAND editor_test "${CMAKE_SOURCE_DIR}/examples/guest-mods")
@@ -556,7 +556,7 @@ add_test(NAME editor_model_import COMMAND editor_model_import_test)
 # size limit, confirm and path rules, and the loopback listener
 add_executable(editor_mcp_test runtime/tools/editor_mcp_test.cpp runtime/src/editor/mcp.cpp runtime/src/editor/mcp_server.cpp
                runtime/src/editor/commands.cpp runtime/src/editor/commands_build.cpp runtime/src/editor/model_import.cpp runtime/src/editor/commands_game_objects.cpp runtime/src/editor/commands_game_pieces.cpp runtime/src/editor/commands_stages.cpp runtime/src/editor/stage_files.cpp
-               runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${WWHD_NPC_CATALOGUE})
+               runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${TPHD_NPC_CATALOGUE})
 target_include_directories(editor_mcp_test PRIVATE runtime/src)
 target_compile_options(editor_mcp_test PRIVATE -UNDEBUG)
 # bounds-checked standard containers in this test (libc++ and libstdc++): an index past the end fails on every
@@ -569,7 +569,7 @@ target_link_libraries(editor_mcp_test PRIVATE Threads::Threads)
 add_test(NAME editor_mcp COMMAND editor_mcp_test)
 # The quest editor (runtime/src/editor/quests.cpp, commands_quest.cpp): graph, steps, start-at-step, flags, search, copy and paste.
 add_executable(editor_quest_test runtime/tools/editor_quest_test.cpp runtime/src/editor/commands.cpp runtime/src/editor/commands_build.cpp runtime/src/editor/model_import.cpp runtime/src/editor/commands_game_objects.cpp runtime/src/editor/commands_game_pieces.cpp runtime/src/editor/commands_stages.cpp
-                                 runtime/src/editor/stage_files.cpp runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${WWHD_NPC_CATALOGUE})
+                                 runtime/src/editor/stage_files.cpp runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${TPHD_NPC_CATALOGUE})
 target_include_directories(editor_quest_test PRIVATE runtime/src)
 target_compile_options(editor_quest_test PRIVATE -UNDEBUG)
 add_test(NAME editor_quests COMMAND editor_quest_test)
@@ -577,7 +577,7 @@ add_test(NAME editor_quests COMMAND editor_quest_test)
 # list with undo, the validator's refusals, removing what is still used, icons, search and the quest graph.
 add_executable(editor_story_test runtime/tools/editor_story_test.cpp runtime/src/editor/commands.cpp runtime/src/editor/commands_build.cpp runtime/src/editor/model_import.cpp runtime/src/editor/commands_game_objects.cpp runtime/src/editor/commands_game_pieces.cpp runtime/src/editor/commands_stages.cpp
                                  runtime/src/editor/stage_files.cpp runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp
-                                 runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${WWHD_NPC_CATALOGUE})
+                                 runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${TPHD_NPC_CATALOGUE})
 target_include_directories(editor_story_test PRIVATE runtime/src)
 target_compile_options(editor_story_test PRIVATE -UNDEBUG)
 add_test(NAME editor_story COMMAND editor_story_test)
@@ -585,7 +585,7 @@ add_test(NAME editor_story COMMAND editor_story_test)
 # and nothing outside the new package folder changes.
 add_executable(editor_new_mod_test runtime/tools/editor_new_mod_test.cpp runtime/src/editor/commands.cpp runtime/src/editor/commands_build.cpp runtime/src/editor/model_import.cpp runtime/src/editor/commands_game_objects.cpp runtime/src/editor/commands_game_pieces.cpp runtime/src/editor/commands_stages.cpp
                                    runtime/src/editor/stage_files.cpp runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp
-                                   runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${WWHD_NPC_CATALOGUE})
+                                   runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${TPHD_NPC_CATALOGUE})
 target_include_directories(editor_new_mod_test PRIVATE runtime/src)
 target_compile_options(editor_new_mod_test PRIVATE -UNDEBUG)
 add_test(NAME editor_new_mod COMMAND editor_new_mod_test)
@@ -593,7 +593,7 @@ add_test(NAME editor_new_mod COMMAND editor_new_mod_test)
 # pick_villager and add_villager_talk (a new quest, a new step, a step's talk; one undo step each).
 add_executable(editor_villager_test runtime/tools/editor_villager_test.cpp runtime/src/editor/commands.cpp runtime/src/editor/commands_build.cpp runtime/src/editor/model_import.cpp runtime/src/editor/commands_game_objects.cpp runtime/src/editor/commands_game_pieces.cpp runtime/src/editor/commands_stages.cpp
                                     runtime/src/editor/stage_files.cpp runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp
-                                    runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${WWHD_NPC_CATALOGUE})
+                                    runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${TPHD_NPC_CATALOGUE})
 target_include_directories(editor_villager_test PRIVATE runtime/src)
 target_compile_options(editor_villager_test PRIVATE -UNDEBUG)
 add_test(NAME editor_villagers COMMAND editor_villager_test)
@@ -601,7 +601,7 @@ add_test(NAME editor_villagers COMMAND editor_villager_test)
 # edit, item changes that wait for a restart, and that story changes, undo and redo hand the game that mod's manifest.
 add_executable(editor_live_story_test runtime/tools/editor_live_story_test.cpp runtime/src/editor/commands.cpp runtime/src/editor/commands_build.cpp runtime/src/editor/model_import.cpp runtime/src/editor/commands_game_objects.cpp runtime/src/editor/commands_game_pieces.cpp runtime/src/editor/commands_stages.cpp
                                       runtime/src/editor/stage_files.cpp runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp
-                                      runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${WWHD_NPC_CATALOGUE})
+                                      runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${TPHD_NPC_CATALOGUE})
 target_include_directories(editor_live_story_test PRIVATE runtime/src)
 target_compile_options(editor_live_story_test PRIVATE -UNDEBUG)
 add_test(NAME editor_live_story COMMAND editor_live_story_test)
@@ -609,7 +609,7 @@ add_test(NAME editor_live_story COMMAND editor_live_story_test)
 # walking paths, triggers, the native version, previews, copy and paste, and a handle drag as one undo step.
 add_executable(editor_scene_test runtime/tools/editor_scene_test.cpp runtime/src/editor/commands.cpp runtime/src/editor/commands_build.cpp runtime/src/editor/model_import.cpp runtime/src/editor/commands_game_objects.cpp runtime/src/editor/commands_game_pieces.cpp runtime/src/editor/commands_stages.cpp
                                  runtime/src/editor/stage_files.cpp runtime/src/editor/commands_quest.cpp runtime/src/editor/commands_story.cpp runtime/src/editor/quests.cpp
-                                 runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${WWHD_NPC_CATALOGUE})
+                                 runtime/src/editor/commands_scene.cpp runtime/src/editor/demo_names.cpp runtime/src/editor/commands_route.cpp runtime/src/editor/commands_paths.cpp runtime/src/editor/commands_water.cpp runtime/src/editor/water.cpp runtime/src/editor/scenes.cpp runtime/src/editor/demo_tracks.cpp runtime/src/mods/story_native_scene_coverage.cpp ${TPHD_NPC_CATALOGUE})
 target_include_directories(editor_scene_test PRIVATE runtime/src)
 target_compile_options(editor_scene_test PRIVATE -UNDEBUG)
 add_test(NAME editor_scenes COMMAND editor_scene_test "${CMAKE_SOURCE_DIR}/docs/mod-editor.md")
@@ -648,10 +648,10 @@ target_compile_options(decomp_call_lr_test PRIVATE -UNDEBUG)
 add_test(NAME decomp_call_lr COMMAND decomp_call_lr_test)
 # controls mapping unit tests (runtime/src/input_map.cpp)
 # performance report header: driver version decoding, OS names, overrides list (report_header.h)
-add_executable(report_header_test runtime/tools/report_header_test.cpp runtime/src/report_header.cpp ${WWHD_BUILD_INFO})
+add_executable(report_header_test runtime/tools/report_header_test.cpp runtime/src/report_header.cpp ${TPHD_BUILD_INFO})
 target_include_directories(report_header_test PRIVATE runtime/src)
 target_compile_options(report_header_test PRIVATE -UNDEBUG)
-add_dependencies(report_header_test wwhd_build_info)
+add_dependencies(report_header_test tphd_build_info)
 if(WIN32)
   target_link_libraries(report_header_test PRIVATE advapi32)
 endif()
@@ -822,7 +822,7 @@ target_compile_options(item_icons_test PRIVATE -UNDEBUG)
 target_link_libraries(item_icons_test PRIVATE ZLIB::ZLIB)
 add_test(NAME item_icons COMMAND item_icons_test)
 # Link pose icons on the touch buttons (runtime/src/mods/link_poses.cpp, controls plan P8): the pose table,
-# the rasteriser and the outline; with WWHD_GAME_DIR set it also renders every pose from the player's files
+# the rasteriser and the outline; with TPHD_GAME_DIR set it also renders every pose from the player's files
 add_executable(link_poses_test runtime/tools/link_poses_test.cpp runtime/src/mods/link_poses.cpp runtime/src/mods/game_layouts.cpp
                runtime/src/mods/item_icons.cpp runtime/src/mods/lyt_build.cpp runtime/src/mods/guest_png.cpp runtime/src/mods/mod_archive.cpp)
 target_include_directories(link_poses_test PRIVATE runtime/include runtime/src runtime/src/mods)
@@ -830,7 +830,7 @@ target_compile_options(link_poses_test PRIVATE -UNDEBUG)
 target_link_libraries(link_poses_test PRIVATE ZLIB::ZLIB)
 add_test(NAME link_poses COMMAND link_poses_test)
 # Link's colour masks (runtime/src/mods/link_masks.h): classification, endpoint labels, tint and the cache format on
-# synthetic textures made in the test; with WWHD_GAME_DIR set it also makes the masks of the player's own Link
+# synthetic textures made in the test; with TPHD_GAME_DIR set it also makes the masks of the player's own Link
 add_executable(link_masks_test runtime/tools/link_masks_test.cpp runtime/src/mods/link_masks.cpp runtime/src/mods/game_layouts.cpp
                runtime/src/mods/item_icons.cpp runtime/src/mods/lyt_build.cpp runtime/src/mods/guest_png.cpp runtime/src/mods/mod_archive.cpp)
 target_include_directories(link_masks_test PRIVATE runtime/include runtime/src runtime/src/mods)
@@ -847,7 +847,7 @@ target_compile_options(link_appearance_test PRIVATE -UNDEBUG)
 target_link_libraries(link_appearance_test PRIVATE ZLIB::ZLIB)
 add_test(NAME link_appearance COMMAND link_appearance_test)
 # Game progress (runtime/src/mods/game_progress.h): the count of a save in ten parts, on byte images built in the
-# test; WWHD_PROGRESS_SAVES=<cking.sav,...> also prints the count of real Quest Logs
+# test; TPHD_PROGRESS_SAVES=<cking.sav,...> also prints the count of real Quest Logs
 add_executable(game_progress_test runtime/tools/game_progress_test.cpp)
 target_include_directories(game_progress_test PRIVATE runtime/src)
 target_compile_options(game_progress_test PRIVATE -UNDEBUG)
@@ -863,7 +863,7 @@ target_include_directories(game_pages_font_test PRIVATE runtime/include runtime/
 target_compile_options(game_pages_font_test PRIVATE -UNDEBUG)
 add_test(NAME game_pages_font COMMAND game_pages_font_test)
 # Achievements (achievements_goals.h, achievements_store.h): the goals, the record, the two-read rule, the pause;
-# WWHD_PROGRESS_SAVES=<cking.sav,...> prints the goals real Quest Logs meet
+# TPHD_PROGRESS_SAVES=<cking.sav,...> prints the goals real Quest Logs meet
 add_executable(achievements_test runtime/tools/achievements_test.cpp)
 target_include_directories(achievements_test PRIVATE runtime/src runtime/src/mods)
 target_compile_options(achievements_test PRIVATE -UNDEBUG)
@@ -872,7 +872,7 @@ add_executable(achievements_page_test runtime/tools/achievements_page_test.cpp)
 target_include_directories(achievements_page_test PRIVATE runtime/include runtime/src runtime/src/mods)
 target_compile_options(achievements_page_test PRIVATE -UNDEBUG)
 add_test(NAME achievements_page COMMAND achievements_page_test)
-# the sound archive reader (nw_sound_archive.h: the Achievements fanfare); WWHD_GAME_DIR reads the real one
+# the sound archive reader (nw_sound_archive.h: the Achievements fanfare); TPHD_GAME_DIR reads the real one
 add_executable(nw_sound_archive_test runtime/tools/nw_sound_archive_test.cpp)
 target_include_directories(nw_sound_archive_test PRIVATE runtime/src)
 target_compile_options(nw_sound_archive_test PRIVATE -UNDEBUG)
@@ -966,7 +966,7 @@ add_test(NAME interp_joints COMMAND interp_joints_test)
 add_executable(interp_reticle_test runtime/tools/interp_reticle_test.cpp)
 target_compile_options(interp_reticle_test PRIVATE -UNDEBUG -ffp-contract=off)
 add_test(NAME interp_reticle COMMAND interp_reticle_test)
-# test aid WWHD_TEST_FIXED_SEED: seeds and loading-frame offset written at boot and loads (runtime/src/fixed_seed.h)
+# test aid TPHD_TEST_FIXED_SEED: seeds and loading-frame offset written at boot and loads (runtime/src/fixed_seed.h)
 add_executable(fixed_seed_test runtime/tools/fixed_seed_test.cpp)
 target_compile_options(fixed_seed_test PRIVATE -UNDEBUG)
 # the virtual vsync's flip timing: late frames flip when ready (runtime/src/gx2/vsync_pacing.h)
@@ -1109,7 +1109,7 @@ add_executable(shader_prebuild_test runtime/tools/shader_prebuild_test.cpp runti
 target_include_directories(shader_prebuild_test PRIVATE runtime/src)
 target_compile_options(shader_prebuild_test PRIVATE -UNDEBUG)
 add_test(NAME shader_prebuild_activation COMMAND shader_prebuild_test)
-if(WWHD_HAS_VULKAN)
+if(TPHD_HAS_VULKAN)
   add_executable(worker_present_policy_test runtime/tools/worker_present_policy_test.cpp)
   target_include_directories(worker_present_policy_test PRIVATE runtime/src ${Vulkan_INCLUDE_DIRS})
   target_compile_options(worker_present_policy_test PRIVATE -UNDEBUG)
@@ -1129,7 +1129,7 @@ if(WWHD_HAS_VULKAN)
   # smooth frame pacing defaults per device as the normal build compiles them (cmake/VkSmooth.cmake, smooth_defaults.h)
   add_executable(smooth_defaults_test runtime/tools/smooth_defaults_test.cpp)  # (includes smooth_defaults.cpp)
   target_include_directories(smooth_defaults_test PRIVATE runtime/include runtime/src)
-  target_compile_definitions(smooth_defaults_test PRIVATE WWHD_VK_SMOOTH=1)
+  target_compile_definitions(smooth_defaults_test PRIVATE TPHD_VK_SMOOTH=1)
   target_compile_options(smooth_defaults_test PRIVATE -UNDEBUG)
   add_test(NAME vulkan_smooth_defaults_desktop COMMAND smooth_defaults_test desktop)
   add_test(NAME vulkan_smooth_defaults_deck COMMAND smooth_defaults_test deck)
@@ -1153,7 +1153,7 @@ if(WWHD_HAS_VULKAN)
   add_executable(vulkan_pod_commands_test runtime/tools/vulkan_pod_commands_test.cpp
       runtime/src/gfx/vulkan/pod_commands.cpp runtime/src/gfx/vulkan/handoff_trace.cpp runtime/tools/handoff_cpu_clock_test_stub.cpp)
   target_include_directories(vulkan_pod_commands_test PRIVATE runtime/src ${Vulkan_INCLUDE_DIRS})
-  target_compile_definitions(vulkan_pod_commands_test PRIVATE VK_NO_PROTOTYPES WWHD_POD_SCALAR_TEST)
+  target_compile_definitions(vulkan_pod_commands_test PRIVATE VK_NO_PROTOTYPES TPHD_POD_SCALAR_TEST)
   target_compile_options(vulkan_pod_commands_test PRIVATE -UNDEBUG)
   add_test(NAME vulkan_pod_commands_owned_stream COMMAND vulkan_pod_commands_test)
   add_executable(vulkan_fallback_stats_test runtime/tools/vulkan_fallback_stats_test.cpp)
@@ -1223,8 +1223,8 @@ if(WWHD_HAS_VULKAN)
       runtime/src/gfx/vulkan/shader_compiler.cpp runtime/src/gfx/vulkan/compile_journal.cpp)
   target_include_directories(cubemap_index_shader_test PRIVATE runtime/src)
   target_compile_options(cubemap_index_shader_test PRIVATE -UNDEBUG "SHELL:-include \"${CEMU_DIR}/cemu_shim.h\"")
-  if(WWHD_HAS_METAL)
-    target_compile_definitions(cubemap_index_shader_test PRIVATE WWHD_TEST_MSL=1)
+  if(TPHD_HAS_METAL)
+    target_compile_definitions(cubemap_index_shader_test PRIVATE TPHD_TEST_MSL=1)
   endif()
   target_link_libraries(cubemap_index_shader_test PRIVATE cemu_latte Threads::Threads
       glslang::glslang glslang::SPIRV glslang::glslang-default-resource-limits)
@@ -1287,7 +1287,7 @@ if(NOT WIN32)
   add_test(NAME remote_pad COMMAND remote_pad_test)
   set_tests_properties(remote_pad PROPERTIES TIMEOUT 30)
 endif()
-if(WWHD_HAS_METAL)
+if(TPHD_HAS_METAL)
   # the iPhone GamePad's screen end to end: Metal frames -> H.264 -> loopback UDP -> decoded colours
   add_executable(remote_video_test runtime/tools/remote_video_test.mm runtime/src/gfx/remote_video.mm
                  runtime/src/remote_pad/protocol.cpp runtime/src/remote_pad/server.cpp runtime/src/remote_pad/remote_pad.cpp runtime/src/remote_pad/pairing.cpp
@@ -1313,29 +1313,29 @@ target_include_directories(rumble_test PRIVATE runtime/src runtime/include)
 target_compile_options(rumble_test PRIVATE -UNDEBUG)
 target_link_libraries(rumble_test PRIVATE Threads::Threads)
 
-if(WWHD_SDL_HOST)
+if(TPHD_SDL_HOST)
   add_executable(overlay_trace_budget_test runtime/tools/overlay_trace_budget_test.cpp)
   target_include_directories(overlay_trace_budget_test PRIVATE ${IMGUI_DIR})
   target_compile_options(overlay_trace_budget_test PRIVATE -UNDEBUG)
   target_link_libraries(overlay_trace_budget_test PRIVATE Threads::Threads)
   add_test(NAME overlay_trace_budget COMMAND overlay_trace_budget_test)
-  set_tests_properties(overlay_trace_budget PROPERTIES ENVIRONMENT "WWHD_OVERLAY_TRACE=1" TIMEOUT 30)
+  set_tests_properties(overlay_trace_budget PROPERTIES ENVIRONMENT "TPHD_OVERLAY_TRACE=1" TIMEOUT 30)
   add_executable(overlay_scroll_test runtime/tools/overlay_scroll_test.cpp)
   target_include_directories(overlay_scroll_test PRIVATE runtime/src)
   target_compile_options(overlay_scroll_test PRIVATE -UNDEBUG)
   target_link_libraries(overlay_scroll_test PRIVATE imgui SDL3::SDL3)
   add_test(NAME overlay_scroll COMMAND overlay_scroll_test)
   add_test(NAME overlay_trace COMMAND overlay_scroll_test)
-  set_tests_properties(overlay_trace PROPERTIES ENVIRONMENT "WWHD_NO_AUDIO=1;WWHD_OVERLAY_TRACE=1;WWHD_OVERLAY_MOUSE_HANDOFF=1")
+  set_tests_properties(overlay_trace PROPERTIES ENVIRONMENT "TPHD_NO_AUDIO=1;TPHD_OVERLAY_TRACE=1;TPHD_OVERLAY_MOUSE_HANDOFF=1")
   add_test(NAME overlay_trace_session COMMAND overlay_scroll_test --trace-session)
-  set_tests_properties(overlay_trace_session PROPERTIES ENVIRONMENT "WWHD_NO_AUDIO=1;WWHD_OVERLAY_TRACE=1;WWHD_OVERLAY_MOUSE_HANDOFF=1")
+  set_tests_properties(overlay_trace_session PROPERTIES ENVIRONMENT "TPHD_NO_AUDIO=1;TPHD_OVERLAY_TRACE=1;TPHD_OVERLAY_MOUSE_HANDOFF=1")
   add_test(NAME overlay_trace_paths COMMAND overlay_scroll_test --trace-paths)
-  set_tests_properties(overlay_trace_paths PROPERTIES ENVIRONMENT "WWHD_NO_AUDIO=1;WWHD_OVERLAY_TRACE=1;WWHD_OVERLAY_MOUSE_HANDOFF=1")
+  set_tests_properties(overlay_trace_paths PROPERTIES ENVIRONMENT "TPHD_NO_AUDIO=1;TPHD_OVERLAY_TRACE=1;TPHD_OVERLAY_MOUSE_HANDOFF=1")
   add_test(NAME overlay_trace_positive COMMAND overlay_scroll_test)
-  set_tests_properties(overlay_trace_positive PROPERTIES ENVIRONMENT "WWHD_NO_AUDIO=1;WWHD_OVERLAY_TRACE=1;WWHD_OVERLAY_MOUSE_HANDOFF=0")
+  set_tests_properties(overlay_trace_positive PROPERTIES ENVIRONMENT "TPHD_NO_AUDIO=1;TPHD_OVERLAY_TRACE=1;TPHD_OVERLAY_MOUSE_HANDOFF=0")
   add_executable(input_sdl_test runtime/tools/input_sdl_test.cpp runtime/src/input_map.cpp runtime/src/rumble.cpp runtime/src/fixed_seed.cpp runtime/src/platform/input_sdl.cpp runtime/src/platform/window_focus.cpp runtime/src/platform/mouse_sdl.cpp ${MOTION_SOURCES})
   target_include_directories(input_sdl_test PRIVATE ${IMGUI_DIR} runtime/src runtime/include ${CEMU_DIR} ${CEMU_DIR}/Cafe ${CMAKE_SOURCE_DIR}/runtime/third_party/fmt/include)
-  target_compile_definitions(input_sdl_test PRIVATE WWHD_HAS_VULKAN=1 WWHD_SDL_HOST=1 WWHD_TEST_VIRTUAL_GAMEPAD_DETECTION=1 WWHD_TEST_WINDOW_FOCUS=1)
+  target_compile_definitions(input_sdl_test PRIVATE TPHD_HAS_VULKAN=1 TPHD_SDL_HOST=1 TPHD_TEST_VIRTUAL_GAMEPAD_DETECTION=1 TPHD_TEST_WINDOW_FOCUS=1)
   target_link_libraries(input_sdl_test PRIVATE SDL3::SDL3 Threads::Threads)
   if(WIN32)
     target_link_libraries(input_sdl_test PRIVATE ws2_32)
@@ -1352,7 +1352,7 @@ if(WWHD_SDL_HOST)
   target_link_libraries(platform_test PRIVATE Threads::Threads)
   add_executable(sleep_test runtime/tools/sleep_test.cpp)
   target_include_directories(sleep_test PRIVATE runtime/src)
-  target_compile_definitions(sleep_test PRIVATE WWHD_SDL_HOST=1)
+  target_compile_definitions(sleep_test PRIVATE TPHD_SDL_HOST=1)
   target_compile_options(sleep_test PRIVATE -UNDEBUG)
   target_link_libraries(sleep_test PRIVATE SDL3::SDL3 Threads::Threads)
   if(WIN32)
@@ -1361,12 +1361,12 @@ if(WWHD_SDL_HOST)
 endif()
 # These test executables use assertions as checks, including fixture setup.
 target_compile_options(input_map_test PRIVATE -UNDEBUG)
-if(WWHD_SDL_HOST)
+if(TPHD_SDL_HOST)
   target_compile_options(input_sdl_test PRIVATE -UNDEBUG)
   target_compile_options(platform_test PRIVATE -UNDEBUG)
 endif()
 
-if(WWHD_SDL_HOST)
+if(TPHD_SDL_HOST)
   add_executable(mouse_sdl_test runtime/tools/mouse_sdl_test.cpp runtime/src/platform/mouse_sdl.cpp runtime/src/input_map.cpp)  # motion.h stubbed
   target_include_directories(mouse_sdl_test PRIVATE runtime/src runtime/include ${CEMU_DIR} ${CEMU_DIR}/Cafe ${CMAKE_SOURCE_DIR}/runtime/third_party/fmt/include)
   target_compile_options(mouse_sdl_test PRIVATE -UNDEBUG)
@@ -1379,74 +1379,74 @@ include(cmake/Zstd.cmake)
 # Full-state v3 uses the existing pinned zstd; raw LZ4 remains for v2 compatibility,
 # including loading portable v2 states on macOS (v1 uses Apple's codec).
 include(cmake/FullStateCodecs.cmake)
-target_link_libraries(wwhd PRIVATE wwhd_state_codecs)
+target_link_libraries(tphd PRIVATE tphd_state_codecs)
 add_library(wudcrypto STATIC tools/wudextract/crypto.cpp)
 target_include_directories(wudcrypto PUBLIC tools/wudextract)
-add_executable(wwhd-extract tools/wudextract/wwhd_extract.cpp tools/wudextract/zarchive.cpp)
-target_link_libraries(wwhd-extract PRIVATE wudcrypto wwhd_zstd)
+add_executable(tphd-extract tools/wudextract/wwhd_extract.cpp tools/wudextract/zarchive.cpp)
+target_link_libraries(tphd-extract PRIVATE wudcrypto tphd_zstd)
 if(WIN32)
-  target_link_libraries(wwhd-extract PRIVATE shell32)
-  wwhd_windows_resources(wwhd-extract "Wind Waker HD game extractor (disc images, Cemu archives)" "wwhd-extract.exe" console)
-  if(WWHD_STRIP_RELEASE)
-    target_link_options(wwhd-extract PRIVATE ${WWHD_STRIP_RELEASE})
+  target_link_libraries(tphd-extract PRIVATE shell32)
+  tphd_windows_resources(tphd-extract "Twilight Princess HD game extractor (disc images, Cemu archives)" "tphd-extract.exe" console)
+  if(TPHD_STRIP_RELEASE)
+    target_link_options(tphd-extract PRIVATE ${TPHD_STRIP_RELEASE})
   endif()
 endif()
 # Yaz0 decoder that tools/shaderprep.py loads with ctypes (setup's "Preparing shaders" reads
 # ~3.5 GB of Yaz0 archives; the pure-Python fallback takes minutes). Releases ship it prebuilt as
 # tools/lib/libyaz0.{dylib,so,dll} (tools/release/package.py).
-add_library(wwhd_yaz0 MODULE tools/yaz0.c)
+add_library(tphd_yaz0 MODULE tools/yaz0.c)
 if(APPLE)
-  set(WWHD_YAZ0_SUFFIX .dylib)
+  set(TPHD_YAZ0_SUFFIX .dylib)
 elseif(WIN32)
-  set(WWHD_YAZ0_SUFFIX .dll)
+  set(TPHD_YAZ0_SUFFIX .dll)
 else()
-  set(WWHD_YAZ0_SUFFIX .so)
+  set(TPHD_YAZ0_SUFFIX .so)
 endif()
-set_target_properties(wwhd_yaz0 PROPERTIES PREFIX lib OUTPUT_NAME yaz0 SUFFIX ${WWHD_YAZ0_SUFFIX})
+set_target_properties(tphd_yaz0 PROPERTIES PREFIX lib OUTPUT_NAME yaz0 SUFFIX ${TPHD_YAZ0_SUFFIX})
 add_executable(extract_crypto_test tools/wudextract/crypto_test.cpp)
 target_link_libraries(extract_crypto_test PRIVATE wudcrypto)
 add_executable(extract_test tools/wudextract/extract_test.cpp)
 target_link_libraries(extract_test PRIVATE wudcrypto)
 add_executable(wua_test tools/wudextract/wua_test.cpp)
-target_link_libraries(wua_test PRIVATE wudcrypto wwhd_zstd)
+target_link_libraries(wua_test PRIVATE wudcrypto tphd_zstd)
 
 enable_testing()
-# Every test runs with a user folder of its own (WWHD_USER_DIR: host::config_dir and all that follows it,
+# Every test runs with a user folder of its own (TPHD_USER_DIR: host::config_dir and all that follows it,
 # controls.json, settings.ini, the mod manager and its story caches, and on macOS also the states,
 # screenshots and display.plist, main.cpp apply_portable_mode), so no test writes into the player's
 # folder (button_glyphs saved the Automatic face buttons to the real controls.json). A test that names
-# its own WWHD_USER_DIR keeps it; one that sets it in code overrides this. Deferred to the end of this
+# its own TPHD_USER_DIR keeps it; one that sets it in code overrides this. Deferred to the end of this
 # file so it reaches every test; user_folder_isolation checks it with HOME pointed elsewhere.
-function(wwhd_isolate_test_user_folders)
+function(tphd_isolate_test_user_folders)
   get_property(tests DIRECTORY PROPERTY TESTS)
   foreach(test IN LISTS tests)
     get_test_property(${test} ENVIRONMENT environment)
-    if(NOT environment MATCHES "(^|;)WWHD_USER_DIR=")
-      set_property(TEST ${test} APPEND PROPERTY ENVIRONMENT "WWHD_USER_DIR=${CMAKE_BINARY_DIR}/test-users/${test}")
+    if(NOT environment MATCHES "(^|;)TPHD_USER_DIR=")
+      set_property(TEST ${test} APPEND PROPERTY ENVIRONMENT "TPHD_USER_DIR=${CMAKE_BINARY_DIR}/test-users/${test}")
     endif()
   endforeach()
 endfunction()
-cmake_language(DEFER CALL wwhd_isolate_test_user_folders)
+cmake_language(DEFER CALL tphd_isolate_test_user_folders)
 # Tests with tight timing (a wake-up within 80 ms, a stop within 500 ms, sleeps against deadlines) run with
 # no other test beside them under ctest -j: a busy CPU makes them miss their limits without a bug.
-function(wwhd_serial_timing_tests)
+function(tphd_serial_timing_tests)
   foreach(test IN ITEMS scheduler_tick pipeline_demand_handoff editor_mcp mods_model motion depth_peek overlay_trace_budget)
     if(TEST ${test})
       set_property(TEST ${test} PROPERTY RUN_SERIAL TRUE)
     endif()
   endforeach()
 endfunction()
-cmake_language(DEFER CALL wwhd_serial_timing_tests)
+cmake_language(DEFER CALL tphd_serial_timing_tests)
 # The slowest tests (minutes each on CI's runners) start first under ctest -j, so the others run beside them
 # instead of all waiting for them at the end.
-function(wwhd_slow_tests_first)
+function(tphd_slow_tests_first)
   foreach(test IN ITEMS controller_setup settings_popup_ui)
     if(TEST ${test})
       set_property(TEST ${test} PROPERTY COST 1000)
     endif()
   endforeach()
 endfunction()
-cmake_language(DEFER CALL wwhd_slow_tests_first)
+cmake_language(DEFER CALL tphd_slow_tests_first)
 add_executable(presentation_queue_test runtime/tools/presentation_queue_test.cpp)
 target_include_directories(presentation_queue_test PRIVATE runtime/src)
 target_compile_options(presentation_queue_test PRIVATE -UNDEBUG)
@@ -1472,7 +1472,7 @@ target_include_directories(auto_pip_test PRIVATE runtime/src runtime/include run
 target_compile_options(auto_pip_test PRIVATE -UNDEBUG)
 add_test(NAME auto_pip COMMAND auto_pip_test)
 add_test(NAME auto_pip_pause COMMAND auto_pip_test)
-set_tests_properties(auto_pip_pause PROPERTIES ENVIRONMENT "WWHD_DRC_PAUSE=1")
+set_tests_properties(auto_pip_pause PROPERTIES ENVIRONMENT "TPHD_DRC_PAUSE=1")
 
 add_executable(gaming_mode_test runtime/tools/gaming_mode_test.cpp runtime/src/gfx/display_modes.cpp)
 target_include_directories(gaming_mode_test PRIVATE runtime/src runtime/include runtime/third_party/fmt/include)
@@ -1521,10 +1521,10 @@ if(APPLE)
 endif()
 
 
-if(WIN32 AND WWHD_SDL_HOST)
+if(WIN32 AND TPHD_SDL_HOST)
   get_target_property(SDL3_LIBRARY_TYPE SDL3::SDL3 TYPE)
   if(SDL3_LIBRARY_TYPE STREQUAL "SHARED_LIBRARY")
-    foreach(SDL3_APP wwhd input_sdl_test overlay_scroll_test sleep_test wayland_startup_test)
+    foreach(SDL3_APP tphd input_sdl_test overlay_scroll_test sleep_test wayland_startup_test)
       add_custom_command(TARGET ${SDL3_APP} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:${SDL3_APP}>
         VERBATIM)
@@ -1588,9 +1588,9 @@ if(Python3_Interpreter_FOUND)
     runtime/src/mods/camera_directed_items.cpp "${CMAKE_BINARY_DIR}/guest_map_fixture.c")
   target_include_directories(camera_directed_items_eu_test PRIVATE runtime/src runtime/include)
   target_compile_options(camera_directed_items_eu_test PRIVATE -UNDEBUG)
-  target_compile_definitions(camera_directed_items_eu_test PRIVATE WWHD_PORT_POINT_TESTS=1)  # (runtime/src/port_points.h)
+  target_compile_definitions(camera_directed_items_eu_test PRIVATE TPHD_PORT_POINT_TESTS=1)  # (runtime/src/port_points.h)
   add_test(NAME camera_directed_items_eu COMMAND camera_directed_items_eu_test)
-  set_tests_properties(camera_directed_items_eu PROPERTIES ENVIRONMENT "WWHD_MOD_CAMERA_DIRECTED_ITEMS=0")
+  set_tests_properties(camera_directed_items_eu PROPERTIES ENVIRONMENT "TPHD_MOD_CAMERA_DIRECTED_ITEMS=0")
   add_executable(guest_addr_identity_test runtime/tools/guest_addr_test.cpp runtime/src/guest_addr_identity.c)
   target_include_directories(guest_addr_identity_test PRIVATE runtime/include)
   target_compile_definitions(guest_addr_identity_test PRIVATE TEST_IDENTITY)
@@ -1614,15 +1614,15 @@ add_executable(camera_directed_items_test runtime/tools/camera_directed_items_te
 target_include_directories(camera_directed_items_test PRIVATE runtime/src runtime/include)
 target_compile_options(camera_directed_items_test PRIVATE -UNDEBUG)
 # the decomp build's port points (runtime/src/port_points.h) are compiled in only for the tests that drive them
-target_compile_definitions(camera_directed_items_test PRIVATE WWHD_PORT_POINT_TESTS=1)
+target_compile_definitions(camera_directed_items_test PRIVATE TPHD_PORT_POINT_TESTS=1)
 add_test(NAME camera_directed_items COMMAND camera_directed_items_test)
-set_tests_properties(camera_directed_items PROPERTIES ENVIRONMENT "WWHD_MOD_CAMERA_DIRECTED_ITEMS=0")
+set_tests_properties(camera_directed_items PROPERTIES ENVIRONMENT "TPHD_MOD_CAMERA_DIRECTED_ITEMS=0")
 add_test(NAME camera_directed_items_env_on COMMAND camera_directed_items_test --env)
-set_tests_properties(camera_directed_items_env_on PROPERTIES ENVIRONMENT "WWHD_MOD_CAMERA_DIRECTED_ITEMS=1")
+set_tests_properties(camera_directed_items_env_on PROPERTIES ENVIRONMENT "TPHD_MOD_CAMERA_DIRECTED_ITEMS=1")
 add_test(NAME camera_directed_items_env_zero COMMAND camera_directed_items_test env off)
-set_tests_properties(camera_directed_items_env_zero PROPERTIES ENVIRONMENT "WWHD_MOD_CAMERA_DIRECTED_ITEMS=0")
+set_tests_properties(camera_directed_items_env_zero PROPERTIES ENVIRONMENT "TPHD_MOD_CAMERA_DIRECTED_ITEMS=0")
 add_test(NAME camera_directed_items_env_bad COMMAND camera_directed_items_test env off)
-set_tests_properties(camera_directed_items_env_bad PROPERTIES ENVIRONMENT "WWHD_MOD_CAMERA_DIRECTED_ITEMS=10")
+set_tests_properties(camera_directed_items_env_bad PROPERTIES ENVIRONMENT "TPHD_MOD_CAMERA_DIRECTED_ITEMS=10")
 foreach(move_anim_override IN ITEMS unset native dash sprint)
     foreach(move_anim_saved IN ITEMS missing native dash sprint)
         add_test(NAME mod_move_anim_${move_anim_override}_${move_anim_saved}
@@ -1656,7 +1656,7 @@ add_test(NAME overlay_extensions COMMAND overlay_extensions_test)
 add_executable(renderer_ext_test runtime/tools/renderer_ext_test.cpp runtime/src/gfx/renderer.cpp runtime/src/mods/save_folder.cpp)
 target_include_directories(renderer_ext_test PRIVATE runtime/include runtime/src runtime/src/gx2 ${CEMU_DIR}
   runtime/third_party/metal-cpp runtime/third_party/fmt/include)
-target_compile_definitions(renderer_ext_test PRIVATE WWHD_HAS_METAL WWHD_HAS_VULKAN)
+target_compile_definitions(renderer_ext_test PRIVATE TPHD_HAS_METAL TPHD_HAS_VULKAN)
 target_compile_options(renderer_ext_test PRIVATE -UNDEBUG "SHELL:-include \"${CEMU_DIR}/cemu_shim.h\"")
 add_test(NAME renderer_ext COMMAND renderer_ext_test)
 add_executable(mod_cemu_dialog_test runtime/tools/mod_cemu_dialog_test.cpp)
@@ -1674,7 +1674,7 @@ target_include_directories(perf_metrics_test PRIVATE runtime/src)
 target_link_libraries(perf_metrics_test PRIVATE Threads::Threads)
 target_compile_options(perf_metrics_test PRIVATE -UNDEBUG)
 add_test(NAME perf_metrics COMMAND perf_metrics_test)
-# Settings > Graphics > Detailed performance profiling: default, runtime switch, WWHD_PROFILE, report line
+# Settings > Graphics > Detailed performance profiling: default, runtime switch, TPHD_PROFILE, report line
 add_executable(render_prof_test runtime/tools/render_prof_test.cpp runtime/src/render_prof.cpp runtime/src/perf_metrics.cpp)
 target_include_directories(render_prof_test PRIVATE runtime/src runtime/include)
 target_link_libraries(render_prof_test PRIVATE Threads::Threads)
@@ -1683,7 +1683,7 @@ add_test(NAME render_prof COMMAND render_prof_test)
 add_test(NAME render_prof_env_on COMMAND render_prof_test env-on)
 add_test(NAME render_prof_env_off COMMAND render_prof_test env-off)
 # Settings > Graphics > Shader compile (off / fast): which draws may be left out, default, switch,
-# WWHD_BG_SHADERS, the wait budget and the report line
+# TPHD_BG_SHADERS, the wait budget and the report line
 # hand-drawn mip level detection and the texture budget's choice (gfx/artistic_mips.h, gfx/vulkan/texture_budget.h)
 add_executable(artistic_mips_test runtime/tools/artistic_mips_test.cpp)
 target_include_directories(artistic_mips_test PRIVATE runtime/src)
@@ -1758,34 +1758,34 @@ add_test(NAME audio_output COMMAND audio_output_test)
 add_test(NAME dsp_overload_guard COMMAND dsp_overload_guard_test)
 add_test(NAME main_profile COMMAND main_profile_test)
 add_test(NAME extract_crypto COMMAND extract_crypto_test)
-add_test(NAME extract_synthetic COMMAND extract_test $<TARGET_FILE:wwhd-extract> ${CMAKE_BINARY_DIR}/extract_test_work)
-add_test(NAME extract_wua COMMAND wua_test $<TARGET_FILE:wwhd-extract> ${CMAKE_BINARY_DIR}/wua_test_work)
+add_test(NAME extract_synthetic COMMAND extract_test $<TARGET_FILE:tphd-extract> ${CMAKE_BINARY_DIR}/extract_test_work)
+add_test(NAME extract_wua COMMAND wua_test $<TARGET_FILE:tphd-extract> ${CMAKE_BINARY_DIR}/wua_test_work)
 add_executable(exception_report_test runtime/tools/exception_report_test.cpp)
 target_include_directories(exception_report_test PRIVATE runtime/src)
 target_compile_options(exception_report_test PRIVATE -UNDEBUG)
 target_link_libraries(exception_report_test PRIVATE Threads::Threads)
 add_test(NAME exception_report COMMAND exception_report_test)
 if(NOT ANDROID)
-  if(WWHD_HAS_VULKAN)
-    # the Vulkan renderer's GPU self-test (wwhd --renderer-smoke: format, upload, readback and cache checks against
+  if(TPHD_HAS_VULKAN)
+    # the Vulkan renderer's GPU self-test (tphd --renderer-smoke: format, upload, readback and cache checks against
     # their CPU references); skipped where no Vulkan device starts
-    add_test(NAME renderer_smoke COMMAND wwhd --renderer-smoke)
+    add_test(NAME renderer_smoke COMMAND tphd --renderer-smoke)
     set_tests_properties(renderer_smoke PROPERTIES PASS_REGULAR_EXPRESSION "\\[renderer smoke\\] PASS:"
                          SKIP_REGULAR_EXPRESSION "Vulkan could not start" TIMEOUT 600)
   endif()
-  add_test(NAME runtime_error_log COMMAND ${CMAKE_COMMAND} -DWWHD=$<TARGET_FILE:wwhd>
+  add_test(NAME runtime_error_log COMMAND ${CMAKE_COMMAND} -DTPHD=$<TARGET_FILE:tphd>
            -DWORK=${CMAKE_BINARY_DIR}/runtime_error_test_work -P ${CMAKE_SOURCE_DIR}/runtime/tools/runtime_error_test.cmake)
   # crash logs name the module of a host crash address (main.cpp, crash_addr.cpp)
-  add_test(NAME crash_log_module COMMAND ${CMAKE_COMMAND} -DWWHD=$<TARGET_FILE:wwhd>
+  add_test(NAME crash_log_module COMMAND ${CMAKE_COMMAND} -DTPHD=$<TARGET_FILE:tphd>
            -DWORK=${CMAKE_BINARY_DIR}/crash_log_test_work -P ${CMAKE_SOURCE_DIR}/runtime/tools/crash_log_test.cmake)
 endif()
-if(WWHD_SDL_HOST)
+if(TPHD_SDL_HOST)
   add_test(NAME sdl_input COMMAND input_sdl_test)
   add_test(NAME sdl_gamecube COMMAND input_sdl_test --gamecube)
   add_test(NAME sdl_gamecube_auto COMMAND input_sdl_test --gamecube-auto)
-  set_tests_properties(sdl_gamecube PROPERTIES ENVIRONMENT "WWHD_CONTROLS=${CMAKE_BINARY_DIR}/test-gamecube-controls.json;WWHD_NO_AUDIO=1;SDL_AUDIODRIVER=dummy")
-  set_tests_properties(sdl_gamecube_auto PROPERTIES ENVIRONMENT "WWHD_CONTROLS=${CMAKE_BINARY_DIR}/test-gamecube-auto-controls.json;WWHD_NO_AUDIO=1;SDL_AUDIODRIVER=dummy")
-  set_tests_properties(sdl_input PROPERTIES ENVIRONMENT "WWHD_CONTROLS=${CMAKE_BINARY_DIR}/test-controls.json")
+  set_tests_properties(sdl_gamecube PROPERTIES ENVIRONMENT "TPHD_CONTROLS=${CMAKE_BINARY_DIR}/test-gamecube-controls.json;TPHD_NO_AUDIO=1;SDL_AUDIODRIVER=dummy")
+  set_tests_properties(sdl_gamecube_auto PROPERTIES ENVIRONMENT "TPHD_CONTROLS=${CMAKE_BINARY_DIR}/test-gamecube-auto-controls.json;TPHD_NO_AUDIO=1;SDL_AUDIODRIVER=dummy")
+  set_tests_properties(sdl_input PROPERTIES ENVIRONMENT "TPHD_CONTROLS=${CMAKE_BINARY_DIR}/test-controls.json")
   add_test(NAME host_platform COMMAND platform_test)
   add_test(NAME wayland_policy COMMAND wayland_policy_test)
   add_test(NAME sdl_wayland_startup COMMAND wayland_startup_test dummy "not applicable")
@@ -1803,20 +1803,20 @@ if(ANDROID)
   include(FetchContent)
   # libadrenotools and its pinned linkernsbypass submodule are BSD-2-Clause.
   # The loader uses gipa directly; no volk dependency.
-  FetchContent_Declare(wwhd_adrenotools
+  FetchContent_Declare(tphd_adrenotools
     GIT_REPOSITORY https://github.com/bylaws/libadrenotools.git
     GIT_TAG 8fae8ce254dfc1344527e05301e43f37dea2df80
     GIT_SUBMODULES lib/linkernsbypass)
-  function(wwhd_add_adrenotools)
+  function(tphd_add_adrenotools)
     set(BUILD_SHARED_LIBS OFF)
-    FetchContent_MakeAvailable(wwhd_adrenotools)
+    FetchContent_MakeAvailable(tphd_adrenotools)
   endfunction()
   # libadrenotools supports arm64 only (Adreno devices); x86_64 builds (emulator CI) go without it.
   if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
-    wwhd_add_adrenotools()
-    target_link_libraries(wwhd PRIVATE adrenotools)
-    target_compile_definitions(wwhd PRIVATE WWHD_ADRENOTOOLS=1)
-    add_dependencies(wwhd main_hook hook_impl file_redirect_hook gsl_alloc_hook)
+    tphd_add_adrenotools()
+    target_link_libraries(tphd PRIVATE adrenotools)
+    target_compile_definitions(tphd PRIVATE TPHD_ADRENOTOOLS=1)
+    add_dependencies(tphd main_hook hook_impl file_redirect_hook gsl_alloc_hook)
   endif()
 endif()
 
@@ -1842,23 +1842,23 @@ add_executable(targeting_letterbox_test runtime/tools/targeting_letterbox_test.c
 target_include_directories(targeting_letterbox_test PRIVATE runtime/src runtime/include)
 target_compile_options(targeting_letterbox_test PRIVATE -UNDEBUG)
 add_test(NAME targeting_letterbox COMMAND targeting_letterbox_test)
-add_test(NAME targeting_letterbox_startup_off COMMAND ${CMAKE_COMMAND} -E env WWHD_TARGET_LETTERBOX=0 $<TARGET_FILE:targeting_letterbox_test> 1)
-add_test(NAME targeting_letterbox_startup_on COMMAND ${CMAKE_COMMAND} -E env WWHD_TARGET_LETTERBOX=1 $<TARGET_FILE:targeting_letterbox_test> 0)
-add_test(NAME targeting_letterbox_startup_always_off COMMAND ${CMAKE_COMMAND} -E env WWHD_TARGET_LETTERBOX=1 WWHD_TARGET_LETTERBOX_MODE=2 $<TARGET_FILE:targeting_letterbox_test> 2)
+add_test(NAME targeting_letterbox_startup_off COMMAND ${CMAKE_COMMAND} -E env TPHD_TARGET_LETTERBOX=0 $<TARGET_FILE:targeting_letterbox_test> 1)
+add_test(NAME targeting_letterbox_startup_on COMMAND ${CMAKE_COMMAND} -E env TPHD_TARGET_LETTERBOX=1 $<TARGET_FILE:targeting_letterbox_test> 0)
+add_test(NAME targeting_letterbox_startup_always_off COMMAND ${CMAKE_COMMAND} -E env TPHD_TARGET_LETTERBOX=1 TPHD_TARGET_LETTERBOX_MODE=2 $<TARGET_FILE:targeting_letterbox_test> 2)
 target_include_directories(lock_on_runtime_test PRIVATE runtime/src runtime/include)
 target_compile_options(lock_on_runtime_test PRIVATE -UNDEBUG)
-target_compile_definitions(lock_on_runtime_test PRIVATE WWHD_PORT_POINT_TESTS=1)  # (runtime/src/port_points.h)
+target_compile_definitions(lock_on_runtime_test PRIVATE TPHD_PORT_POINT_TESTS=1)  # (runtime/src/port_points.h)
 add_test(NAME lock_on_runtime COMMAND lock_on_runtime_test)
 if(Python3_Interpreter_FOUND)
   add_executable(lock_on_runtime_eu_test runtime/tools/lock_on_runtime_test.cpp runtime/src/mods/lock_on.cpp runtime/src/mods/lock_on_points.cpp "${CMAKE_BINARY_DIR}/guest_map_fixture.c")
   target_include_directories(lock_on_runtime_eu_test PRIVATE runtime/src runtime/include)
   target_compile_options(lock_on_runtime_eu_test PRIVATE -UNDEBUG)
-  target_compile_definitions(lock_on_runtime_eu_test PRIVATE TEST_EU WWHD_PORT_POINT_TESTS=1)
+  target_compile_definitions(lock_on_runtime_eu_test PRIVATE TEST_EU TPHD_PORT_POINT_TESTS=1)
   add_test(NAME lock_on_runtime_eu COMMAND lock_on_runtime_eu_test)
 endif()
-add_test(NAME lock_on_startup COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_LOCK_ON=1 WWHD_MOD_LOCK_ON_RANGE=2.5 WWHD_MOD_LOCK_ON_CYCLING=0 $<TARGET_FILE:lock_on_runtime_test> --startup 1 2.5 0)
-add_test(NAME lock_on_startup_invalid COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_LOCK_ON=0 WWHD_MOD_LOCK_ON_RANGE=nan WWHD_MOD_LOCK_ON_CYCLING=1 $<TARGET_FILE:lock_on_runtime_test> --startup 0 1 1)
-add_test(NAME lock_on_startup_clamp COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_LOCK_ON_RANGE=20 $<TARGET_FILE:lock_on_runtime_test> --startup 0 3 1)
+add_test(NAME lock_on_startup COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_LOCK_ON=1 TPHD_MOD_LOCK_ON_RANGE=2.5 TPHD_MOD_LOCK_ON_CYCLING=0 $<TARGET_FILE:lock_on_runtime_test> --startup 1 2.5 0)
+add_test(NAME lock_on_startup_invalid COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_LOCK_ON=0 TPHD_MOD_LOCK_ON_RANGE=nan TPHD_MOD_LOCK_ON_CYCLING=1 $<TARGET_FILE:lock_on_runtime_test> --startup 0 1 1)
+add_test(NAME lock_on_startup_clamp COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_LOCK_ON_RANGE=20 $<TARGET_FILE:lock_on_runtime_test> --startup 0 3 1)
 
 add_executable(move_speed_test runtime/tools/move_speed_test.cpp)
 target_include_directories(move_speed_test PRIVATE runtime/src)
@@ -1946,8 +1946,8 @@ add_executable(move_sprint_runtime_test runtime/tools/move_sprint_runtime_test.c
 target_include_directories(move_sprint_runtime_test PRIVATE runtime/src runtime/include)
 target_compile_options(move_sprint_runtime_test PRIVATE -UNDEBUG)
 add_test(NAME move_sprint_runtime COMMAND move_sprint_runtime_test)
-add_test(NAME move_sprint_startup COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_MOVE_ANIM=sprint $<TARGET_FILE:move_sprint_runtime_test> --startup)
-add_test(NAME move_button_startup COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_MOVE_BUTTON=roll-a $<TARGET_FILE:move_sprint_runtime_test> --button)
+add_test(NAME move_sprint_startup COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_MOVE_ANIM=sprint $<TARGET_FILE:move_sprint_runtime_test> --startup)
+add_test(NAME move_button_startup COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_MOVE_BUTTON=roll-a $<TARGET_FILE:move_sprint_runtime_test> --button)
 add_executable(crash_addr_test runtime/tools/crash_addr_test.cpp runtime/src/crash_addr.cpp)
 target_include_directories(crash_addr_test PRIVATE runtime/src)
 target_compile_options(crash_addr_test PRIVATE -UNDEBUG)
@@ -1975,7 +1975,7 @@ add_test(NAME moon_jump_policy COMMAND moon_jump_policy_test)
 add_executable(moon_jump_movement_test runtime/tools/moon_jump_movement_test.cpp runtime/src/mods/link_move_hooks.cpp)
 target_include_directories(moon_jump_movement_test PRIVATE runtime/src runtime/include)
 target_compile_options(moon_jump_movement_test PRIVATE -UNDEBUG)
-target_compile_definitions(moon_jump_movement_test PRIVATE WWHD_PORT_POINT_TESTS=1)  # (runtime/src/port_points.h)
+target_compile_definitions(moon_jump_movement_test PRIVATE TPHD_PORT_POINT_TESTS=1)  # (runtime/src/port_points.h)
 add_test(NAME moon_jump_movement COMMAND moon_jump_movement_test)
 # Classic Wind Waker (Speedrun, issue #405): the two sites against the TWWHD Randomizer's Classic-mode words
 add_executable(classic_tact_test runtime/tools/classic_tact_test.cpp runtime/src/mods/speedrun.cpp)
@@ -2266,13 +2266,13 @@ add_test(NAME story_treasure_state COMMAND story_treasure_state_test)
 add_executable(story_notebook_test runtime/tools/story_notebook_test.cpp runtime/src/mods/story_notebook.cpp runtime/src/mods/game_look.cpp
                runtime/tools/story_notebook_layout_stub.cpp runtime/src/mods/story_mail.cpp runtime/src/mods/story_store.cpp runtime/src/mods/long_name.cpp runtime/src/mods/link_appearance.cpp runtime/src/mods/link_appearance_store.cpp
                runtime/src/mods/story_chart.cpp runtime/src/mods/story_items.cpp runtime/src/mods/story_item_buttons.cpp runtime/src/mods/guest_png.cpp runtime/src/mods/mod_archive.cpp runtime/src/guest_addr_identity.c
-               ${WWHD_NPC_CATALOGUE})
+               ${TPHD_NPC_CATALOGUE})
 target_include_directories(story_notebook_test PRIVATE runtime/include runtime/src runtime/src/mods)
 target_compile_options(story_notebook_test PRIVATE -UNDEBUG)
 target_link_libraries(story_notebook_test PRIVATE ZLIB::ZLIB)
 add_test(NAME story_notebook COMMAND story_notebook_test)
 # mod items: save record, manifest items, registry, services, bag actions and the item table hooks
-add_executable(story_items_test runtime/tools/story_items_test.cpp runtime/src/mods/story_items.cpp runtime/src/mods/story_store.cpp runtime/src/mods/long_name.cpp runtime/src/mods/link_appearance.cpp runtime/src/mods/link_appearance_store.cpp runtime/src/guest_addr_identity.c ${WWHD_NPC_CATALOGUE})
+add_executable(story_items_test runtime/tools/story_items_test.cpp runtime/src/mods/story_items.cpp runtime/src/mods/story_store.cpp runtime/src/mods/long_name.cpp runtime/src/mods/link_appearance.cpp runtime/src/mods/link_appearance_store.cpp runtime/src/guest_addr_identity.c ${TPHD_NPC_CATALOGUE})
 target_include_directories(story_items_test PRIVATE runtime/include runtime/src runtime/src/mods)
 target_compile_options(story_items_test PRIVATE -UNDEBUG)
 add_test(NAME story_items COMMAND story_items_test)
@@ -2280,7 +2280,7 @@ add_executable(story_prop_rewards_test runtime/tools/story_prop_rewards_test.cpp
 target_include_directories(story_prop_rewards_test PRIVATE runtime/src)
 target_compile_options(story_prop_rewards_test PRIVATE -UNDEBUG)
 add_test(NAME story_prop_rewards COMMAND story_prop_rewards_test)
-add_executable(story_prop_rewards_runtime_test runtime/tools/story_prop_rewards_test.cpp runtime/src/mods/story_items.cpp runtime/src/mods/story_store.cpp runtime/src/mods/long_name.cpp runtime/src/mods/link_appearance.cpp runtime/src/mods/link_appearance_store.cpp runtime/src/guest_addr_identity.c ${WWHD_NPC_CATALOGUE})
+add_executable(story_prop_rewards_runtime_test runtime/tools/story_prop_rewards_test.cpp runtime/src/mods/story_items.cpp runtime/src/mods/story_store.cpp runtime/src/mods/long_name.cpp runtime/src/mods/link_appearance.cpp runtime/src/mods/link_appearance_store.cpp runtime/src/guest_addr_identity.c ${TPHD_NPC_CATALOGUE})
 target_include_directories(story_prop_rewards_runtime_test PRIVATE runtime/include runtime/src runtime/src/mods)
 target_compile_options(story_prop_rewards_runtime_test PRIVATE -UNDEBUG)
 target_compile_definitions(story_prop_rewards_runtime_test PRIVATE STORY_PROP_REWARDS_RUNTIME_TEST)
@@ -2288,7 +2288,7 @@ add_test(NAME story_prop_rewards_runtime COMMAND story_prop_rewards_runtime_test
 # mod items and the notebook on X/Y/R: the decisions, the menu assignment, the game's reads and the item use
 add_executable(story_item_buttons_test runtime/tools/story_item_buttons_test.cpp runtime/src/mods/story_item_buttons.cpp runtime/src/mods/story_notebook.cpp runtime/src/mods/game_look.cpp runtime/tools/story_notebook_layout_stub.cpp
                runtime/src/mods/story_mail.cpp runtime/src/mods/story_store.cpp runtime/src/mods/long_name.cpp runtime/src/mods/link_appearance.cpp runtime/src/mods/link_appearance_store.cpp runtime/src/mods/story_chart.cpp runtime/src/mods/story_items.cpp
-               runtime/src/mods/guest_png.cpp runtime/src/mods/mod_archive.cpp runtime/src/guest_addr_identity.c ${WWHD_NPC_CATALOGUE})
+               runtime/src/mods/guest_png.cpp runtime/src/mods/mod_archive.cpp runtime/src/guest_addr_identity.c ${TPHD_NPC_CATALOGUE})
 target_include_directories(story_item_buttons_test PRIVATE runtime/include runtime/src runtime/src/mods)
 target_compile_options(story_item_buttons_test PRIVATE -UNDEBUG)
 target_link_libraries(story_item_buttons_test PRIVATE ZLIB::ZLIB)
@@ -2296,7 +2296,7 @@ add_test(NAME story_item_buttons COMMAND story_item_buttons_test)
 # mod treasure charts, the chest's item: game items, the mod item's stand-in and its get, on a synthetic save
 add_executable(story_treasure_chest_test runtime/tools/story_treasure_chest_test.cpp runtime/src/mods/story_treasure_chest.cpp
                runtime/src/mods/story_items.cpp runtime/src/mods/story_chart.cpp runtime/src/mods/story_mail.cpp runtime/src/mods/story_store.cpp runtime/src/mods/long_name.cpp runtime/src/mods/link_appearance.cpp runtime/src/mods/link_appearance_store.cpp
-               runtime/src/guest_addr_identity.c ${WWHD_NPC_CATALOGUE})
+               runtime/src/guest_addr_identity.c ${TPHD_NPC_CATALOGUE})
 target_include_directories(story_treasure_chest_test PRIVATE runtime/include runtime/src runtime/src/mods)
 target_compile_options(story_treasure_chest_test PRIVATE -UNDEBUG)
 add_test(NAME story_treasure_chest COMMAND story_treasure_chest_test)
@@ -2314,7 +2314,7 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME incremental_updates COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/installer/test_release_update.py")
   # the pipeline identity's inputs cover every runtime source and header that pipeline/shader code uses
   add_test(NAME pipeline_identity_inputs COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/release/test_pipeline_identity_inputs.py")
-  set_tests_properties(pipeline_identity_inputs PROPERTIES ENVIRONMENT "WWHD_BUILD_DIR=${CMAKE_BINARY_DIR}")
+  set_tests_properties(pipeline_identity_inputs PROPERTIES ENVIRONMENT "TPHD_BUILD_DIR=${CMAKE_BINARY_DIR}")
   add_test(NAME shoreline_actor_model COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/story_mods/test_shoreline_model.py")
   add_test(NAME island_texture COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/story_mods/test_island_texture.py")
   add_test(NAME static_actor_model COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/story_mods/test_actor_model.py")
@@ -2443,7 +2443,7 @@ target_include_directories(aspect_picto_test PRIVATE runtime/src)
 target_compile_options(aspect_picto_test PRIVATE -UNDEBUG)
 add_test(NAME aspect_picto COMMAND aspect_picto_test)
 
-if(WWHD_HAS_VULKAN)
+if(TPHD_HAS_VULKAN)
   add_executable(comparison_format_test runtime/tools/comparison_format_test.cpp runtime/src/gfx/vulkan/formats.cpp)
   target_include_directories(comparison_format_test PRIVATE runtime/src runtime/third_party/fmt/include)
   target_include_directories(comparison_format_test SYSTEM PRIVATE $<TARGET_PROPERTY:Vulkan::Vulkan,INTERFACE_INCLUDE_DIRECTORIES>)
@@ -2514,7 +2514,7 @@ if(APPLE OR WIN32 OR (UNIX AND NOT ANDROID))
     set(HTTPS_SOURCE runtime/src/platform/https_curl.cpp)
   endif()
   add_executable(https_test runtime/tools/https_test.cpp ${HTTPS_SOURCE})
-  target_include_directories(https_test PRIVATE runtime/src ${WWHD_CURL_INCLUDE})
+  target_include_directories(https_test PRIVATE runtime/src ${TPHD_CURL_INCLUDE})
   target_compile_options(https_test PRIVATE -UNDEBUG)
   if(APPLE)
     target_link_libraries(https_test PRIVATE "-framework Foundation")
@@ -2622,9 +2622,9 @@ add_executable(fast_forward_runtime_test runtime/tools/fast_forward_runtime_test
 target_include_directories(fast_forward_runtime_test PRIVATE runtime/src runtime/include)
 target_compile_options(fast_forward_runtime_test PRIVATE -UNDEBUG)
 add_test(NAME fast_forward_runtime COMMAND fast_forward_runtime_test)
-add_test(NAME fast_forward_startup_valid COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_FAST_FORWARD=1 WWHD_MOD_FF_RATE=3 WWHD_MOD_FF_BUTTON=0x20 WWHD_MOD_FF_MUTE=0 $<TARGET_FILE:fast_forward_runtime_test> --startup 1 3 0x20 0)
-add_test(NAME fast_forward_startup_invalid COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_FAST_FORWARD=0 WWHD_MOD_FF_RATE=nan WWHD_MOD_FF_BUTTON=0x8000 WWHD_MOD_FF_MUTE=1 $<TARGET_FILE:fast_forward_runtime_test> --startup 0 2 0x40 1)
-add_test(NAME fast_forward_startup_bounds COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_FAST_FORWARD=0 WWHD_MOD_FF_RATE=5 WWHD_MOD_FF_BUTTON=0xffffffffffffffff WWHD_MOD_FF_MUTE=1 $<TARGET_FILE:fast_forward_runtime_test> --startup 0 2 0x40 1)
+add_test(NAME fast_forward_startup_valid COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_FAST_FORWARD=1 TPHD_MOD_FF_RATE=3 TPHD_MOD_FF_BUTTON=0x20 TPHD_MOD_FF_MUTE=0 $<TARGET_FILE:fast_forward_runtime_test> --startup 1 3 0x20 0)
+add_test(NAME fast_forward_startup_invalid COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_FAST_FORWARD=0 TPHD_MOD_FF_RATE=nan TPHD_MOD_FF_BUTTON=0x8000 TPHD_MOD_FF_MUTE=1 $<TARGET_FILE:fast_forward_runtime_test> --startup 0 2 0x40 1)
+add_test(NAME fast_forward_startup_bounds COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_FAST_FORWARD=0 TPHD_MOD_FF_RATE=5 TPHD_MOD_FF_BUTTON=0xffffffffffffffff TPHD_MOD_FF_MUTE=1 $<TARGET_FILE:fast_forward_runtime_test> --startup 0 2 0x40 1)
 # Quick-use exercises the real runtime hooks with a private-free native-predicate fixture.
 # points: the same replays through the decomp build's port points (wwhd_quick_use, the decompilation's port_hooks.h)
 foreach(map native shifted points)
@@ -2636,17 +2636,17 @@ foreach(map native shifted points)
     target_compile_definitions(quick_use_${map}_test PRIVATE QUICK_USE_SHIFTED_MAP=1)
   else()
     if(map STREQUAL "points")
-      target_compile_definitions(quick_use_${map}_test PRIVATE QUICK_USE_PORT_POINTS=1 WWHD_PORT_POINT_TESTS=1)
+      target_compile_definitions(quick_use_${map}_test PRIVATE QUICK_USE_PORT_POINTS=1 TPHD_PORT_POINT_TESTS=1)
     endif()
     target_sources(quick_use_${map}_test PRIVATE runtime/src/guest_addr_identity.c)
   endif()
-  add_test(NAME quick_use_${map} COMMAND ${CMAKE_COMMAND} -E env --unset=WWHD_MOD_QUICK_USE --unset=WWHD_MOD_QUICK_USE_SPEED $<TARGET_FILE:quick_use_${map}_test>)
+  add_test(NAME quick_use_${map} COMMAND ${CMAKE_COMMAND} -E env --unset=TPHD_MOD_QUICK_USE --unset=TPHD_MOD_QUICK_USE_SPEED $<TARGET_FILE:quick_use_${map}_test>)
   foreach(replay item-switch equip-movement ready-slot-handoff spent-flight animation-speed)
-    add_test(NAME quick_use_${map}_${replay} COMMAND ${CMAKE_COMMAND} -E env --unset=WWHD_MOD_QUICK_USE --unset=WWHD_MOD_QUICK_USE_SPEED $<TARGET_FILE:quick_use_${map}_test> --replay-${replay})
+    add_test(NAME quick_use_${map}_${replay} COMMAND ${CMAKE_COMMAND} -E env --unset=TPHD_MOD_QUICK_USE --unset=TPHD_MOD_QUICK_USE_SPEED $<TARGET_FILE:quick_use_${map}_test> --replay-${replay})
   endforeach()
 endforeach()
 foreach(enabled 0 1)
-  add_test(NAME quick_use_startup_${enabled} COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_QUICK_USE=${enabled} $<TARGET_FILE:quick_use_native_test> --startup ${enabled})
+  add_test(NAME quick_use_startup_${enabled} COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_QUICK_USE=${enabled} $<TARGET_FILE:quick_use_native_test> --startup ${enabled})
 endforeach()
 foreach(env unset 0 1)
   foreach(saved missing 0 1)
@@ -2659,10 +2659,10 @@ foreach(env unset 1 1.25 1.5 invalid)
   endforeach()
 endforeach()
 foreach(speed 1 1.25 1.5)
-  add_test(NAME quick_use_speed_startup_${speed} COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_QUICK_USE_SPEED=${speed} $<TARGET_FILE:quick_use_native_test> --speed-startup ${speed})
+  add_test(NAME quick_use_speed_startup_${speed} COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_QUICK_USE_SPEED=${speed} $<TARGET_FILE:quick_use_native_test> --speed-startup ${speed})
 endforeach()
 foreach(speed nan inf invalid 1.25000001 0 2)
-  add_test(NAME quick_use_speed_invalid_${speed} COMMAND ${CMAKE_COMMAND} -E env WWHD_MOD_QUICK_USE_SPEED=${speed} $<TARGET_FILE:quick_use_native_test> --speed-startup 1)
+  add_test(NAME quick_use_speed_invalid_${speed} COMMAND ${CMAKE_COMMAND} -E env TPHD_MOD_QUICK_USE_SPEED=${speed} $<TARGET_FILE:quick_use_native_test> --speed-startup 1)
 endforeach()
 if(Python3_Interpreter_FOUND)
   add_test(NAME quick_use_regional_sites COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/runtime/tools/quick_use_sites_test.py")
@@ -2676,8 +2676,8 @@ add_executable(guest_audio_output_test runtime/tools/guest_audio_output_test.cpp
 target_include_directories(guest_audio_output_test PRIVATE runtime/src runtime/include)
 target_compile_options(guest_audio_output_test PRIVATE -UNDEBUG)
 target_link_libraries(guest_audio_output_test PRIVATE Threads::Threads)
-if(WWHD_SDL_HOST)
-  target_compile_definitions(guest_audio_output_test PRIVATE WWHD_SDL_HOST=1)
+if(TPHD_SDL_HOST)
+  target_compile_definitions(guest_audio_output_test PRIVATE TPHD_SDL_HOST=1)
   target_link_libraries(guest_audio_output_test PRIVATE SDL3::SDL3)
 else()
   target_link_libraries(guest_audio_output_test PRIVATE "-framework AudioToolbox" "-framework CoreAudio")
@@ -2694,15 +2694,15 @@ add_test(NAME guest_audio_output_invalid_volume COMMAND guest_audio_output_test 
 # Key selection uses only extract_test's authored encrypted disc and made-up keys.
 if(Python3_Interpreter_FOUND AND NOT ANDROID)
   add_test(NAME setup_keys COMMAND ${CMAKE_COMMAND} -E env
-    WWHD_KEY_TEST_EXTRACTOR=$<TARGET_FILE:wwhd-extract>
-    WWHD_KEY_TEST_FIXTURE_BUILDER=$<TARGET_FILE:extract_test>
+    TPHD_KEY_TEST_EXTRACTOR=$<TARGET_FILE:tphd-extract>
+    TPHD_KEY_TEST_FIXTURE_BUILDER=$<TARGET_FILE:extract_test>
     "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/installer/test_setup_keys.py")
 endif()
 
 # Synthetic setup build -> persisted host preference -> guest package enable gate.
 if(Python3_Interpreter_FOUND AND NOT ANDROID)
   add_test(NAME setup_code_mods COMMAND ${CMAKE_COMMAND} -E env
-    WWHD_NO_AUDIO=1 WWHD_SETUP_MOD_PACKAGE_TEST=$<TARGET_FILE:mod_package_test>
+    TPHD_NO_AUDIO=1 TPHD_SETUP_MOD_PACKAGE_TEST=$<TARGET_FILE:mod_package_test>
     "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/installer/test_setup.py"
     CodeModsBuild.test_setup_install_publishes_choice_settings_and_variant)
 endif()
@@ -2713,8 +2713,8 @@ foreach(test audio_producer surround_output)
   target_include_directories(${test}_test PRIVATE runtime/src runtime/include)
   target_compile_options(${test}_test PRIVATE -UNDEBUG -ffunction-sections -fdata-sections)
   target_link_libraries(${test}_test PRIVATE Threads::Threads)
-  if(WWHD_SDL_HOST)
-    target_compile_definitions(${test}_test PRIVATE WWHD_SDL_HOST=1)
+  if(TPHD_SDL_HOST)
+    target_compile_definitions(${test}_test PRIVATE TPHD_SDL_HOST=1)
     target_link_libraries(${test}_test PRIVATE SDL3::SDL3)
   else()
     target_link_libraries(${test}_test PRIVATE "-framework AudioToolbox" "-framework CoreAudio")
@@ -2736,8 +2736,8 @@ add_executable(audio_backend_test runtime/tools/audio_backend_test.cpp runtime/s
 target_include_directories(audio_backend_test PRIVATE runtime/src runtime/include)
 target_compile_options(audio_backend_test PRIVATE -UNDEBUG)
 target_link_libraries(audio_backend_test PRIVATE Threads::Threads)
-if(WWHD_SDL_HOST)
-  target_compile_definitions(audio_backend_test PRIVATE WWHD_SDL_HOST=1)
+if(TPHD_SDL_HOST)
+  target_compile_definitions(audio_backend_test PRIVATE TPHD_SDL_HOST=1)
   target_link_libraries(audio_backend_test PRIVATE SDL3::SDL3)
   add_test(NAME audio_backend_opened_stereo COMMAND audio_backend_test opened-stereo)
 else()
@@ -2793,7 +2793,7 @@ add_test(NAME mod_setup_run COMMAND mod_setup_run_test)
 # asks for administrator rights unless its manifest says otherwise (seen on Windows on ARM64: CTest
 # reported these tests as "permission denied"): they carry the console manifest
 foreach(t catalogue_setup_test setup_test_plan_test mod_setup_run_test)
-  wwhd_windows_resources(${t} "Wind Waker HD test" "${t}.exe" console)
+  tphd_windows_resources(${t} "Twilight Princess HD test" "${t}.exe" console)
 endforeach()
 
 
@@ -2860,12 +2860,12 @@ endif()
 if(NOT ANDROID AND SDL3_FOUND AND Python3_Interpreter_FOUND)
   add_executable(mod_oneclick_flow_test runtime/tools/mod_oneclick_flow_test.cpp
     runtime/third_party/imgui/backends/imgui_impl_sdlrenderer3.cpp runtime/src/mods/code_mods.cpp
-    runtime/src/mods/manager.cpp runtime/src/mods/speedrun.cpp runtime/src/mods/traversal_settings.cpp runtime/src/mods/packages.cpp ${WWHD_NPC_CATALOGUE} runtime/src/mods/guest_png.cpp
+    runtime/src/mods/manager.cpp runtime/src/mods/speedrun.cpp runtime/src/mods/traversal_settings.cpp runtime/src/mods/packages.cpp ${TPHD_NPC_CATALOGUE} runtime/src/mods/guest_png.cpp
     runtime/src/mods/mod_archive.cpp runtime/src/mods/content.cpp runtime/src/mods/cemu_pack.cpp runtime/src/guest_addr_identity.c
-    runtime/src/overlay/extensions.cpp runtime/src/overlay/text_field.cpp runtime/src/mods/required.cpp ${WWHD_BUILD_INFO})
+    runtime/src/overlay/extensions.cpp runtime/src/overlay/text_field.cpp runtime/src/mods/required.cpp ${TPHD_BUILD_INFO})
   target_include_directories(mod_oneclick_flow_test PRIVATE runtime/src runtime/include)
   target_compile_options(mod_oneclick_flow_test PRIVATE -UNDEBUG)
-  target_link_libraries(mod_oneclick_flow_test PRIVATE wwhd_gcmodel imgui SDL3::SDL3 ZLIB::ZLIB Threads::Threads ${CMAKE_DL_LIBS})
+  target_link_libraries(mod_oneclick_flow_test PRIVATE tphd_gcmodel imgui SDL3::SDL3 ZLIB::ZLIB Threads::Threads ${CMAKE_DL_LIBS})
   add_test(NAME mod_oneclick_flow COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/runtime/tools/test_mod_oneclick_flow.py $<TARGET_FILE:mod_oneclick_flow_test>)
 endif()
 
@@ -2873,10 +2873,10 @@ add_test(NAME mod_setup_acceptance COMMAND mod_package_test --setup-acceptance)
 add_test(NAME mod_player_models COMMAND mod_package_test --player-models)
 
 # Experimental mods: flag, list filter, save backup before enabling, retention, staged restore.
-add_executable(mod_experimental_test runtime/tools/mod_experimental_test.cpp runtime/src/mods/manager.cpp runtime/src/mods/speedrun.cpp runtime/src/mods/traversal_settings.cpp runtime/src/mods/packages.cpp ${WWHD_NPC_CATALOGUE} runtime/src/mods/guest_png.cpp runtime/src/mods/mod_archive.cpp runtime/src/mods/content.cpp runtime/src/mods/cemu_pack.cpp runtime/src/guest_addr_identity.c)
+add_executable(mod_experimental_test runtime/tools/mod_experimental_test.cpp runtime/src/mods/manager.cpp runtime/src/mods/speedrun.cpp runtime/src/mods/traversal_settings.cpp runtime/src/mods/packages.cpp ${TPHD_NPC_CATALOGUE} runtime/src/mods/guest_png.cpp runtime/src/mods/mod_archive.cpp runtime/src/mods/content.cpp runtime/src/mods/cemu_pack.cpp runtime/src/guest_addr_identity.c)
 target_include_directories(mod_experimental_test PRIVATE runtime/src runtime/include)
 target_compile_options(mod_experimental_test PRIVATE -UNDEBUG)
-target_link_libraries(mod_experimental_test PRIVATE wwhd_gcmodel ZLIB::ZLIB Threads::Threads ${CMAKE_DL_LIBS})
+target_link_libraries(mod_experimental_test PRIVATE tphd_gcmodel ZLIB::ZLIB Threads::Threads ${CMAKE_DL_LIBS})
 foreach(mode schema store unicode delete manager)
   add_test(NAME mod_experimental_${mode} COMMAND mod_experimental_test ${mode})
 endforeach()
@@ -2936,7 +2936,7 @@ if(WIN32)
   add_test(NAME windows_utf8_paths COMMAND windows_utf8_test)
   if(Python3_Interpreter_FOUND)
     add_test(NAME windows_utf8_python_agreement COMMAND ${CMAKE_COMMAND} -E env
-      WWHD_WINDOWS_UTF8_TEST=$<TARGET_FILE:windows_utf8_test>
+      TPHD_WINDOWS_UTF8_TEST=$<TARGET_FILE:windows_utf8_test>
       ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/installer/test_windows_utf8.py)
   endif()
 endif()
@@ -2959,7 +2959,7 @@ target_include_directories(overlay_toggle_test PRIVATE runtime/src)
 target_compile_options(overlay_toggle_test PRIVATE -UNDEBUG)
 target_link_libraries(overlay_toggle_test PRIVATE imgui)
 add_test(NAME overlay_toggle COMMAND overlay_toggle_test)
-if(WWHD_SDL_HOST)
+if(TPHD_SDL_HOST)
   add_test(NAME overlay_focus_matrix COMMAND input_sdl_test --menu-matrix)
   add_test(NAME sdl_background_controllers COMMAND input_sdl_test --background)
   add_test(NAME sdl_controller_focus COMMAND input_sdl_test --focus)  # issue #406: TV or GamePad window focused
@@ -2967,10 +2967,10 @@ endif()
 
 # Link only the overlay input API and SDL boundary. Dead code elimination drops renderer/game
 # dependencies, allowing real transition and focus regressions to run without game data.
-if(WWHD_SDL_HOST AND UNIX AND NOT ANDROID)
+if(TPHD_SDL_HOST AND UNIX AND NOT ANDROID)
   add_executable(gaming_mode_settings_test runtime/tools/gaming_mode_settings_test.cpp runtime/src/gfx/display_modes.cpp)
   target_include_directories(gaming_mode_settings_test PRIVATE runtime/src runtime/include runtime/third_party/fmt/include ${IMGUI_DIR})
-  target_compile_definitions(gaming_mode_settings_test PRIVATE WWHD_SDL_HOST=1 WWHD_HAS_VULKAN=1 VK_NO_PROTOTYPES WWHD_TEST_GAMESCOPE=1)
+  target_compile_definitions(gaming_mode_settings_test PRIVATE TPHD_SDL_HOST=1 TPHD_HAS_VULKAN=1 VK_NO_PROTOTYPES TPHD_TEST_GAMESCOPE=1)
   target_compile_options(gaming_mode_settings_test PRIVATE -UNDEBUG -ffunction-sections -fdata-sections)
   if(APPLE)
     target_link_options(gaming_mode_settings_test PRIVATE -Wl,-dead_strip)
@@ -2986,7 +2986,7 @@ if(WWHD_SDL_HOST AND UNIX AND NOT ANDROID)
     runtime/src/rumble.cpp runtime/src/fixed_seed.cpp runtime/src/platform/input_sdl.cpp runtime/src/platform/window_focus.cpp runtime/src/platform/mouse_sdl.cpp ${MOTION_SOURCES})
   target_include_directories(overlay_input_integration_test PRIVATE ${IMGUI_DIR} runtime/src runtime/include
     ${CEMU_DIR} ${CEMU_DIR}/Cafe ${CMAKE_SOURCE_DIR}/runtime/third_party/fmt/include)
-  target_compile_definitions(overlay_input_integration_test PRIVATE WWHD_HAS_VULKAN=1 WWHD_SDL_HOST=1 WWHD_TEST_GAMESCOPE=1)
+  target_compile_definitions(overlay_input_integration_test PRIVATE TPHD_HAS_VULKAN=1 TPHD_SDL_HOST=1 TPHD_TEST_GAMESCOPE=1)
   target_compile_options(overlay_input_integration_test PRIVATE -UNDEBUG -ffunction-sections -fdata-sections)
   if(APPLE)
     target_link_options(overlay_input_integration_test PRIVATE -Wl,-dead_strip)
@@ -2995,15 +2995,15 @@ if(WWHD_SDL_HOST AND UNIX AND NOT ANDROID)
   endif()
   target_link_libraries(overlay_input_integration_test PRIVATE imgui SDL3::SDL3 Threads::Threads)
   add_test(NAME shortcut_ui COMMAND overlay_input_integration_test --shortcuts-ui)
-  set_tests_properties(shortcut_ui PROPERTIES ENVIRONMENT "WWHD_NO_AUDIO=1" TIMEOUT 30)
+  set_tests_properties(shortcut_ui PROPERTIES ENVIRONMENT "TPHD_NO_AUDIO=1" TIMEOUT 30)
   add_test(NAME quit_shortcut COMMAND overlay_input_integration_test --quit-shortcut)
-  set_tests_properties(quit_shortcut PROPERTIES ENVIRONMENT "WWHD_NO_AUDIO=1" TIMEOUT 30)
+  set_tests_properties(quit_shortcut PROPERTIES ENVIRONMENT "TPHD_NO_AUDIO=1" TIMEOUT 30)
   add_test(NAME overlay_bindings_for COMMAND overlay_input_integration_test --bindings-for)
-  set_tests_properties(overlay_bindings_for PROPERTIES ENVIRONMENT "WWHD_NO_AUDIO=1" TIMEOUT 30)
+  set_tests_properties(overlay_bindings_for PROPERTIES ENVIRONMENT "TPHD_NO_AUDIO=1" TIMEOUT 30)
   add_test(NAME overlay_window_target COMMAND overlay_input_integration_test --window-target)
-  set_tests_properties(overlay_window_target PROPERTIES ENVIRONMENT "WWHD_OVERLAY_TRACE=1;WWHD_NO_AUDIO=1" TIMEOUT 30)
+  set_tests_properties(overlay_window_target PROPERTIES ENVIRONMENT "TPHD_OVERLAY_TRACE=1;TPHD_NO_AUDIO=1" TIMEOUT 30)
   add_test(NAME overlay_input_integration COMMAND overlay_input_integration_test)
-  set_tests_properties(overlay_input_integration PROPERTIES ENVIRONMENT "WWHD_OVERLAY_TRACE=1;WWHD_NO_AUDIO=1" TIMEOUT 30)
+  set_tests_properties(overlay_input_integration PROPERTIES ENVIRONMENT "TPHD_OVERLAY_TRACE=1;TPHD_NO_AUDIO=1" TIMEOUT 30)
 endif()
 
 if(APPLE)
@@ -3035,7 +3035,7 @@ if(NOT WIN32 AND NOT ANDROID)
   add_executable(full_state_stream_test runtime/tools/full_state_stream_test.cpp runtime/src/fixed_seed.cpp runtime/src/guest_addr_identity.c)
   target_include_directories(full_state_stream_test PRIVATE runtime/src runtime/include)
   target_compile_options(full_state_stream_test PRIVATE -UNDEBUG -ffunction-sections -fdata-sections)
-  target_link_libraries(full_state_stream_test PRIVATE Threads::Threads wwhd_state_codecs)
+  target_link_libraries(full_state_stream_test PRIVATE Threads::Threads tphd_state_codecs)
   if(APPLE)
     target_link_libraries(full_state_stream_test PRIVATE compression)
     target_link_options(full_state_stream_test PRIVATE -Wl,-dead_strip)
@@ -3049,7 +3049,7 @@ if(NOT WIN32 AND NOT ANDROID)
   add_executable(full_state_memory_bench EXCLUDE_FROM_ALL runtime/tools/full_state_memory_bench.cpp runtime/src/fixed_seed.cpp runtime/src/guest_addr_identity.c)
   target_include_directories(full_state_memory_bench PRIVATE runtime/src runtime/include)
   target_compile_options(full_state_memory_bench PRIVATE -ffunction-sections -fdata-sections)
-  target_link_libraries(full_state_memory_bench PRIVATE Threads::Threads wwhd_state_codecs)
+  target_link_libraries(full_state_memory_bench PRIVATE Threads::Threads tphd_state_codecs)
   if(APPLE)
     target_link_options(full_state_memory_bench PRIVATE -Wl,-dead_strip)
     target_link_libraries(full_state_memory_bench PRIVATE compression)
@@ -3077,7 +3077,7 @@ foreach(platform IN ITEMS desktop android)
   add_test(NAME save_path_${platform} COMMAND save_path_${platform}_test)
 endforeach()
 
-if(WWHD_HAS_VULKAN)
+if(TPHD_HAS_VULKAN)
   add_executable(vertex_format_policy_test runtime/tools/vertex_format_policy_test.cpp)
   target_include_directories(vertex_format_policy_test PRIVATE runtime/src
     $<TARGET_PROPERTY:Vulkan::Vulkan,INTERFACE_INCLUDE_DIRECTORIES>)
@@ -3159,7 +3159,7 @@ target_include_directories(story_native_camera_image_test PRIVATE runtime/src)
 target_compile_options(story_native_camera_image_test PRIVATE -UNDEBUG)
 add_test(NAME story_native_camera_image_contract COMMAND story_native_camera_image_test)
 # Mod demos (story_demo.h): JStudio STB writer/parser, demo step compiler and its event image.
-# WWHD_TEST_RETAIL_STB_DIR (a folder of STBs from the player's own game) adds the retail round trip.
+# TPHD_TEST_RETAIL_STB_DIR (a folder of STBs from the player's own game) adds the retail round trip.
 add_executable(demo_stb_test runtime/tools/demo_stb_test.cpp runtime/src/mods/demo_stb.cpp)
 target_include_directories(demo_stb_test PRIVATE runtime/src)
 target_compile_options(demo_stb_test PRIVATE -UNDEBUG)
@@ -3574,7 +3574,7 @@ endforeach()
 target_sources(guest_hooks_test PRIVATE runtime/src/mods/story_native_refresh_dispatch_guard.cpp)
 add_executable(story_native_refresh_dispatch_guard_test runtime/tools/story_native_refresh_dispatch_guard_test.cpp runtime/src/mods/story_native_refresh_dispatch_guard.cpp)
 target_include_directories(story_native_refresh_dispatch_guard_test PRIVATE runtime/include runtime/src)
-target_compile_definitions(story_native_refresh_dispatch_guard_test PRIVATE WWHD_NATIVE_DISPATCH_GUARD_TEST=1)
+target_compile_definitions(story_native_refresh_dispatch_guard_test PRIVATE TPHD_NATIVE_DISPATCH_GUARD_TEST=1)
 target_compile_options(story_native_refresh_dispatch_guard_test PRIVATE -UNDEBUG)
 target_link_libraries(story_native_refresh_dispatch_guard_test PRIVATE Threads::Threads)
 add_test(NAME story_native_refresh_dispatch_guard_contract COMMAND story_native_refresh_dispatch_guard_test)
@@ -3595,7 +3595,7 @@ target_link_libraries(story_native_stage_owner_observer_test PRIVATE Threads::Th
 
 # Opaque dispatch fixture is target-wide; production factory remains private.
 target_sources(story_native_people_model_graph_test PRIVATE runtime/src/mods/story_native_refresh_dispatch_guard.cpp)
-target_compile_definitions(story_native_people_model_graph_test PRIVATE WWHD_NATIVE_DISPATCH_GUARD_TEST=1)
+target_compile_definitions(story_native_people_model_graph_test PRIVATE TPHD_NATIVE_DISPATCH_GUARD_TEST=1)
 
 # Dormant early-cancel native manager transaction; no runtime activation.
 add_executable(story_native_manager_cancel_test
@@ -3631,7 +3631,7 @@ target_link_libraries(story_native_camera_cancel_barrier_test PRIVATE Threads::T
 target_sources(guest_hooks_test PRIVATE runtime/src/mods/story_native_manager_cancel_dispatch_guard.cpp)
 add_executable(story_native_manager_cancel_dispatch_guard_test runtime/tools/story_native_manager_cancel_dispatch_guard_test.cpp runtime/src/mods/story_native_manager_cancel_dispatch_guard.cpp)
 target_include_directories(story_native_manager_cancel_dispatch_guard_test PRIVATE runtime/include runtime/src)
-target_compile_definitions(story_native_manager_cancel_dispatch_guard_test PRIVATE WWHD_NATIVE_CANCEL_DISPATCH_TEST=1)
+target_compile_definitions(story_native_manager_cancel_dispatch_guard_test PRIVATE TPHD_NATIVE_CANCEL_DISPATCH_TEST=1)
 target_compile_options(story_native_manager_cancel_dispatch_guard_test PRIVATE -UNDEBUG)
 add_test(NAME story_native_manager_cancel_dispatch_guard_contract COMMAND story_native_manager_cancel_dispatch_guard_test)
 
@@ -4085,7 +4085,7 @@ target_sources(native_quiescence_test PRIVATE runtime/src/hle/os_time.cpp runtim
 # the identity map's weak defaults (no game code linked in)
 target_sources(native_quiescence_test PRIVATE runtime/src/guest_addr_identity.c)
 
-# Decomp build fast mode, WWHD_DECOMP_FAST_MUTEX: the actual threads.cpp OSMutex code with its lock-free address cache
+# Decomp build fast mode, TPHD_DECOMP_FAST_MUTEX: the actual threads.cpp OSMutex code with its lock-free address cache
 # and the imports' direct host entries (built like native_quiescence_test, which includes threads.cpp the same way)
 add_executable(fast_mutex_test
     runtime/tools/fast_mutex_test.cpp
@@ -4110,7 +4110,7 @@ target_link_libraries(fast_mutex_test PRIVATE Threads::Threads)
 target_sources(fast_mutex_test PRIVATE runtime/src/guest_addr_identity.c)  # (as native_quiescence_test)
 add_test(NAME decomp_fast_mutex COMMAND fast_mutex_test)
 
-# Cafe OS message queues (WWHD_MSGQ_FAST): the actual threads.cpp queue code, normal and decomp fast build, switch off and on
+# Cafe OS message queues (TPHD_MSGQ_FAST): the actual threads.cpp queue code, normal and decomp fast build, switch off and on
 foreach(msgq_variant normal_off normal_on fast_off fast_on)
   add_executable(msgq_test_${msgq_variant}
       runtime/tools/msgq_test.cpp
@@ -4128,10 +4128,10 @@ foreach(msgq_variant normal_off normal_on fast_off fast_on)
       runtime/third_party/fmt/include runtime/third_party/imgui)
   target_compile_options(msgq_test_${msgq_variant} PRIVATE -UNDEBUG -O1 -ffunction-sections -fdata-sections)
   if(msgq_variant MATCHES "^fast")
-    target_compile_definitions(msgq_test_${msgq_variant} PRIVATE WWHD_DECOMP_FAST=1)
+    target_compile_definitions(msgq_test_${msgq_variant} PRIVATE TPHD_DECOMP_FAST=1)
   endif()
   if(msgq_variant MATCHES "_on$")
-    target_compile_definitions(msgq_test_${msgq_variant} PRIVATE WWHD_MSGQ_FAST=1)
+    target_compile_definitions(msgq_test_${msgq_variant} PRIVATE TPHD_MSGQ_FAST=1)
   endif()
   if(APPLE)
     target_link_options(msgq_test_${msgq_variant} PRIVATE -Wl,-dead_strip)
@@ -4260,7 +4260,7 @@ get_target_property(STORY_NATIVE_PRISTINE_OWNER_SOURCES story_native_wait_cross_
 list(FILTER STORY_NATIVE_PRISTINE_OWNER_SOURCES EXCLUDE REGEX "story_native_wait_cross_session_restore_test\\.cpp$")
 add_executable(story_native_wait_pristine_current_owner_test runtime/tools/story_native_wait_pristine_current_owner_test.cpp ${STORY_NATIVE_PRISTINE_OWNER_SOURCES} runtime/src/mods/story_native_wait_pristine_snapshot.cpp)
 target_include_directories(story_native_wait_pristine_current_owner_test PRIVATE runtime/src runtime/include)
-target_compile_definitions(story_native_wait_pristine_current_owner_test PRIVATE WWHD_NATIVE_DISPATCH_GUARD_TEST=1)
+target_compile_definitions(story_native_wait_pristine_current_owner_test PRIVATE TPHD_NATIVE_DISPATCH_GUARD_TEST=1)
 target_compile_options(story_native_wait_pristine_current_owner_test PRIVATE -UNDEBUG)
 target_link_libraries(story_native_wait_pristine_current_owner_test PRIVATE Threads::Threads)
 add_test(NAME story_native_wait_pristine_current_owner_contract COMMAND story_native_wait_pristine_current_owner_test)
@@ -4303,7 +4303,7 @@ list(APPEND STORY_NATIVE_EMPTY_FRONT_SOURCES runtime/src/savestate_native_aggreg
 list(REMOVE_DUPLICATES STORY_NATIVE_EMPTY_FRONT_SOURCES)
 add_executable(story_native_wait_empty_front_restore_test runtime/tools/story_native_wait_empty_front_restore_test.cpp ${STORY_NATIVE_EMPTY_FRONT_SOURCES})
 target_include_directories(story_native_wait_empty_front_restore_test PRIVATE runtime/src runtime/include)
-target_compile_definitions(story_native_wait_empty_front_restore_test PRIVATE WWHD_NATIVE_DISPATCH_GUARD_TEST=1)
+target_compile_definitions(story_native_wait_empty_front_restore_test PRIVATE TPHD_NATIVE_DISPATCH_GUARD_TEST=1)
 target_compile_options(story_native_wait_empty_front_restore_test PRIVATE -UNDEBUG)
 target_link_libraries(story_native_wait_empty_front_restore_test PRIVATE Threads::Threads)
 add_test(NAME story_native_wait_empty_front_restore_contract COMMAND story_native_wait_empty_front_restore_test)

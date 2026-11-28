@@ -55,8 +55,8 @@ extern "C" void f_025EC62C_orig(Cpu* c) { upload(c); }
 extern "C" void f_025ED1BC_orig(Cpu* c) { upload(c); }
 
 int main() {
-    setenv("WWHD_INTERP_FX", "16", 1);
-    setenv("WWHD_INTERP_FX_TRACE", "0", 1);
+    setenv("TPHD_INTERP_FX", "16", 1);
+    setenv("TPHD_INTERP_FX_TRACE", "0", 1);
     constexpr uint32_t p = 0x10000000, size = 0x4000;
     void* mapped = mmap(ppc_ptr(p), size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0);
     assert(mapped == ppc_ptr(p));

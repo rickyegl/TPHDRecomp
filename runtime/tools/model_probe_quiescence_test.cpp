@@ -25,9 +25,9 @@ std::atomic<unsigned> original_calls{},logs{};
 std::mutex gate;std::condition_variable changed;bool block_log=false,in_log=false,release_log=false;
 void option(const char*value){
 #ifdef _WIN32
- assert(_putenv_s("WWHD_PROBE_MODEL",value?value:"")==0);
+ assert(_putenv_s("TPHD_PROBE_MODEL",value?value:"")==0);
 #else
- assert(value?setenv("WWHD_PROBE_MODEL",value,1)==0:unsetenv("WWHD_PROBE_MODEL")==0);
+ assert(value?setenv("TPHD_PROBE_MODEL",value,1)==0:unsetenv("TPHD_PROBE_MODEL")==0);
 #endif
 }
 void map_memory(){

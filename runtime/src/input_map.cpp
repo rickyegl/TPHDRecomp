@@ -176,7 +176,7 @@ const char* reserved_key(int code) {
 static const ShortcutInfo kShortcuts[kShortcutCount] = {
     {"Settings", "Settings", "General", {kVK_Escape}, {kVK_F1}, kPadHome},
     {"Fullscreen", "Full screen", "General",
-#if defined(__APPLE__) && !defined(WWHD_SDL_HOST)
+#if defined(__APPLE__) && !defined(TPHD_SDL_HOST)
      {kVK_ANSI_F, kModSuper}, {kVK_ANSI_F, kModCtrl | kModSuper}},
 #else
      {kVK_F11}, {kVK_Return, kModAlt}},
@@ -1622,8 +1622,8 @@ bool save_file(const std::string& path, const Mapping& m) {
 }
 
 std::string default_path() {
-    // WWHD_CONTROLS=<file> uses another controls file (tests)
-    if (const char* e = getenv("WWHD_CONTROLS"); e && *e) return e;
+    // TPHD_CONTROLS=<file> uses another controls file (tests)
+    if (const char* e = getenv("TPHD_CONTROLS"); e && *e) return e;
     return host::config_dir() + "/controls.json";
 }
 

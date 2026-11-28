@@ -1,5 +1,5 @@
 # The sources whose code can change what a saved pipeline recipe or prepared shader means
-# (cmake/PipelineRuntimeIdentity.cmake hashes them into WWHD_PIPELINE_RUNTIME_ID). A change to any of
+# (cmake/PipelineRuntimeIdentity.cmake hashes them into TPHD_PIPELINE_RUNTIME_ID). A change to any of
 # them makes earlier recipes, head starts and model sweeps unusable; a change anywhere else keeps them.
 #
 # Why these: a Vulkan recipe is (vertex shader identity, pixel shader identity, fixed state, descriptor

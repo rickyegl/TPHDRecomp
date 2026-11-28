@@ -5,14 +5,14 @@
 #pragma once
 #include "../wwhd_guest.h"
 #include "vectors.h"
-#ifndef WWHD_SDK_ASSERT
+#ifndef TPHD_SDK_ASSERT
 #ifdef __cplusplus
-#define WWHD_SDK_ASSERT(x, message) static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) static_assert(x, message)
 #else
-#define WWHD_SDK_ASSERT(x, message) _Static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) _Static_assert(x, message)
 #endif
 #endif
-WWHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
+TPHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
 
 #include "ptmf.h"
 typedef union dr_class {
@@ -21,7 +21,7 @@ typedef union dr_class {
     struct __attribute__((packed)) { u8 _pad_mMode[0x3D4]; u8 mMode; };
     struct __attribute__((packed)) { u8 _pad_mCurrBckIdx[0x3DC]; s32 mCurrBckIdx; };
 } dr_class;
-WWHD_SDK_ASSERT(sizeof(dr_class) == 0x3E8, "dr_class size");
-WWHD_SDK_ASSERT(__builtin_offsetof(dr_class, mpMorf) == 0x3D0, "dr_class.mpMorf");
-WWHD_SDK_ASSERT(__builtin_offsetof(dr_class, mMode) == 0x3D4, "dr_class.mMode");
-WWHD_SDK_ASSERT(__builtin_offsetof(dr_class, mCurrBckIdx) == 0x3DC, "dr_class.mCurrBckIdx");
+TPHD_SDK_ASSERT(sizeof(dr_class) == 0x3E8, "dr_class size");
+TPHD_SDK_ASSERT(__builtin_offsetof(dr_class, mpMorf) == 0x3D0, "dr_class.mpMorf");
+TPHD_SDK_ASSERT(__builtin_offsetof(dr_class, mMode) == 0x3D4, "dr_class.mMode");
+TPHD_SDK_ASSERT(__builtin_offsetof(dr_class, mCurrBckIdx) == 0x3DC, "dr_class.mCurrBckIdx");

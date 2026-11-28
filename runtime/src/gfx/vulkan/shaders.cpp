@@ -19,7 +19,7 @@
 #include "stutter_trace.h"
 #include "mods/cemu_pack.h"
 #include "mods/shader_interface.h"
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 #include "api.h"
 #include "gx2/native_draw.h"
 #endif
@@ -34,7 +34,7 @@
 #include "render_prof.h"
 #include "gx2/gx2_cmd.h"
 #include "Cafe/HW/Latte/Core/FetchShader.h"
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 #include "../../cheapib/cheapib.h"  // cheapib b1: sources of the packed support uniforms
 #endif
 #include "Cafe/HW/Latte/Core/LatteShader.h"
@@ -167,8 +167,8 @@ void initialize_disk_cache() {
     diskInitialized=true;
     auto start=std::chrono::steady_clock::now();
     try {
-        const auto overrideStorage=path_environment_utf8("WWHD_VK_SHADER_CACHE");
-        const auto generalStorage=path_environment_utf8("WWHD_SHADER_CACHE");
+        const auto overrideStorage=path_environment_utf8("TPHD_VK_SHADER_CACHE");
+        const auto generalStorage=path_environment_utf8("TPHD_SHADER_CACHE");
         const char* overridePath=overrideStorage ? overrideStorage->c_str() : nullptr;
         const char* general=generalStorage ? generalStorage->c_str() : nullptr;
         if((overridePath && !strcmp(overridePath,"0")) ||
@@ -199,15 +199,15 @@ void initialize_disk_cache() {
 
 uint64_t program_hash(uint32_t address, uint32_t size, uint64_t frame) {
     // Include size: the same address can refer to different program ranges. Hashed again on a new
-    // frame only if the program's pages were written (WWHD_VK_PROGRAM_HASH_WATCH=0: every frame).
+    // frame only if the program's pages were written (TPHD_VK_PROGRAM_HASH_WATCH=0: every frame).
     static const bool watch = [] {
-        const char* e = std::getenv("WWHD_VK_PROGRAM_HASH_WATCH");
+        const char* e = std::getenv("TPHD_VK_PROGRAM_HASH_WATCH");
         return !e || std::strcmp(e, "0") != 0;
     }();
-    static const bool verify = std::getenv("WWHD_VK_PROGRAM_HASH_VERIFY") != nullptr;
+    static const bool verify = std::getenv("TPHD_VK_PROGRAM_HASH_VERIFY") != nullptr;
     programHashes.watchEnabled = watch;
     programHashes.verify = verify;
-    static const bool report = std::getenv("WWHD_VK_STATS") || std::getenv("WWHD_VK_CPU_ONLY_STATS");
+    static const bool report = std::getenv("TPHD_VK_STATS") || std::getenv("TPHD_VK_CPU_ONLY_STATS");
     static uint64_t reportedFrame = 0;
     if (report && frame != ~uint64_t{0} && frame >= reportedFrame + 600) {
         const auto& st = programHashes.stats;
@@ -240,7 +240,7 @@ uint64_t program_hash(uint32_t address, uint32_t size, uint64_t frame) {
 // and are not in the key; the pipeline key has the attachment formats.
 constexpr size_t kLinkageWords = ::gfx::kShaderLinkageWords;
 // Depth clamp where the device has none (Mali-G52 and other GPUs without the depthClamp feature, or
-// WWHD_VK_FORCE_DEPTH_CLAMP_EMULATION=1): the game draws its shadow maps with far-plane clipping off
+// TPHD_VK_FORCE_DEPTH_CLAMP_EMULATION=1): the game draws its shadow maps with far-plane clipping off
 // (PA_CL_CLIP_CNTL ZCLIP_FAR_DISABLE, which the pipeline turns into depth clamp), so casters in front
 // of a shadow cascade's near plane still land in the map at its nearest depth. Without the feature
 // the pipeline cannot clamp; the vertex shader is translated in a variant that clamps the position's
@@ -394,7 +394,7 @@ uint64_t variant_hash(const uint32_t* regs, bool vertex, const ProgramUse& use, 
     return hash_bytes(words.data(), count * sizeof(uint32_t), linkage ^ 0xC2B2AE3D27D4EB4Full);
 }
 // The key before the narrowing (all 18 units, all 54 samplers, render-target words): kept for
-// the verify mode (WWHD_VK_SHADER_KEY_VERIFY), which checks that the narrow key never gives one
+// the verify mode (TPHD_VK_SHADER_KEY_VERIFY), which checks that the narrow key never gives one
 // shader to two of these keys that translate differently.
 uint64_t legacy_state_hash(const uint32_t* regs, uint64_t hash, bool vertex, bool clip) {
     std::array<uint32_t,105+5*LATTE_NUM_MAX_TEX_UNITS> state;
@@ -539,10 +539,10 @@ void free_decompiler(LatteDecompilerShader* shader) {
     delete shader->strBuf_shaderSource;
     delete shader;
 }
-// WWHD_VK_SHADER_KEY_VERIFY=1 checks every distinct pre-narrowing key once; N > 1 checks one in N.
+// TPHD_VK_SHADER_KEY_VERIFY=1 checks every distinct pre-narrowing key once; N > 1 checks one in N.
 uint32_t key_verify_rate() {
     static const uint32_t rate = [] {
-        const char* value = getenv("WWHD_VK_SHADER_KEY_VERIFY");
+        const char* value = getenv("TPHD_VK_SHADER_KEY_VERIFY");
         if (!value || !*value) return 0u;
         long parsed = strtol(value, nullptr, 10);
         return parsed > 0 ? uint32_t(std::min<long>(parsed, 1 << 20)) : 0u;
@@ -554,20 +554,20 @@ uint32_t key_verify_rate() {
 // shaders otherwise keep only the text's identity (hash + length).
 bool retain_shader_source() {
     static const bool retain = [] {
-        const char* value = getenv("WWHD_VK_SHADER_SOURCE_VERIFY");
-#ifdef WWHD_NATIVE_DRAW
+        const char* value = getenv("TPHD_VK_SHADER_SOURCE_VERIFY");
+#ifdef TPHD_NATIVE_DRAW
         // native draw packets (gx2/native_draw.h): multi-draw batches check the final text for the vertex index;
-        // shader-rewrite batches are rewritten from it (on by default in this build: WWHD_NATIVE_DRAW_BATCH_DEFAULT)
+        // shader-rewrite batches are rewritten from it (on by default in this build: TPHD_NATIVE_DRAW_BATCH_DEFAULT)
         if (native_draw::mdi_requested()) return true;
-#ifndef WWHD_NATIVE_DRAW_BATCH_DEFAULT
-#define WWHD_NATIVE_DRAW_BATCH_DEFAULT 0
+#ifndef TPHD_NATIVE_DRAW_BATCH_DEFAULT
+#define TPHD_NATIVE_DRAW_BATCH_DEFAULT 0
 #endif
         if (native_draw::packets_requested() &&
-            native_draw::switch_value("WWHD_NATIVE_DRAW_BATCH", WWHD_NATIVE_DRAW_BATCH_DEFAULT) != 0)
+            native_draw::switch_value("TPHD_NATIVE_DRAW_BATCH", TPHD_NATIVE_DRAW_BATCH_DEFAULT) != 0)
             return true;
 #endif
         // same-state draw runs (gx2/draw_runs.h, batch_draw.h): the batched variants are rewritten from it
-        if (draw_batch::switch_on("WWHD_VK_BATCH_RUNS")) return true;
+        if (draw_batch::switch_on("TPHD_VK_BATCH_RUNS")) return true;
         return (value && !strcmp(value, "1")) || key_verify_rate() != 0;
     }();
     return retain;
@@ -671,12 +671,12 @@ bool decompile(Shader& shader, const uint32_t* regs, bool vertex, LatteFetchShad
         options.vsOutputSemantics = link.exports;
     }
     // the GPU's MUL/MULADD give 0*anything=0 (rsqrt(0)*0 is NaN otherwise: black letter in the Rito
-    // mail sorting game); Cemu's default too. WWHD_STRICT_MUL=0 turns it off for comparisons
-    static const bool strictMul = !getenv("WWHD_STRICT_MUL") || strcmp(getenv("WWHD_STRICT_MUL"), "0");
+    // mail sorting game); Cemu's default too. TPHD_STRICT_MUL=0 turns it off for comparisons
+    static const bool strictMul = !getenv("TPHD_STRICT_MUL") || strcmp(getenv("TPHD_STRICT_MUL"), "0");
     options.strictMul = strictMul;
     // pixel colours without NaN / infinity (LatteDecompiler.h): the thunderstorm's flash at sea blacked out
-    // the 3D picture for a few frames. WWHD_NAN_GUARD=0: as the shader computes them
-    static const bool nanGuard = !getenv("WWHD_NAN_GUARD") || strcmp(getenv("WWHD_NAN_GUARD"), "0");
+    // the 3D picture for a few frames. TPHD_NAN_GUARD=0: as the shader computes them
+    static const bool nanGuard = !getenv("TPHD_NAN_GUARD") || strcmp(getenv("TPHD_NAN_GUARD"), "0");
     options.finiteColorOutputs = nanGuard;
     uint64_t packBase=0;
     if(mods::cemu::has_shaders()) {
@@ -833,7 +833,7 @@ bool translate_owned(Shader& shader, const uint32_t* regs, bool vertex,
             throw;
         }
     };
-    const char* option = std::getenv("WWHD_VK_ASYNC_TRANSLATION");
+    const char* option = std::getenv("TPHD_VK_ASYNC_TRANSLATION");
     if (option && !std::strcmp(option, "0")) work();
     else {
         auto done = submit_shader_translation(work);
@@ -966,7 +966,7 @@ LatteFetchShader* get_fetch_shader(const uint32_t* regs, uint64_t* keyOut, uint6
     ++stats.fetchLookups;
     if (keyOut) *keyOut = 0;
     static const bool memo = [] {
-        const char* e = std::getenv("WWHD_VK_FETCH_MEMO");
+        const char* e = std::getenv("TPHD_VK_FETCH_MEMO");
         return e && !std::strcmp(e, "1");
     }();
     const bool cacheLast = memo && frame != ~uint64_t{0};
@@ -1105,7 +1105,7 @@ Shader* translate(const uint32_t* regs, bool vertex, LatteFetchShader* fetch, ui
                           R.vertexDiagnostics.shader_salt();
     ++stats.stateHashLookups;
     static const bool memoEnabled = [] {
-        const char* value = getenv("WWHD_VK_SHADER_STATE_MEMO");
+        const char* value = getenv("TPHD_VK_SHADER_STATE_MEMO");
         return value && !strcmp(value,"1");
     }();
     uint64_t linkage;
@@ -1154,10 +1154,10 @@ Shader* translate(const uint32_t* regs, bool vertex, LatteFetchShader* fetch, ui
         fprintf(stderr, "[vulkan] shader %08X: %s\n", address, shader->error.c_str());
         return remember(shader);
     }
-    // (TEST ONLY, WWHD_TEST_PS_LOD0=1: every pixel program's biased texture reads at explicit level 0, so pictures
+    // (TEST ONLY, TPHD_TEST_PS_LOD0=1: every pixel program's biased texture reads at explicit level 0, so pictures
     // can be compared without the GPU's automatic level choice: checks of batched draws)
     if (!vertex) [[unlikely]] {
-        static const bool lod0 = [] { const char* e = getenv("WWHD_TEST_PS_LOD0"); return e && *e == '1'; }();
+        static const bool lod0 = [] { const char* e = getenv("TPHD_TEST_PS_LOD0"); return e && *e == '1'; }();
         if (lod0) {
             static const std::regex read(R"(\btexture\((\w+), (vec[234]\((?:[^()]|\([^()]*\))*\)),\s*uf_tex\d+LodBias\))");
             shader->glsl = std::regex_replace(shader->glsl, read, "textureLod($1, $2, 0.0)");
@@ -1257,9 +1257,9 @@ Shader* translate(const uint32_t* regs, bool vertex, LatteFetchShader* fetch, ui
     // Exact GLSL+metadata aliases above still share the same Shader object.
     // Computed from the full text, so the recorded identity is unchanged.
     shader->pipelineId = portable_output_identity(*shader);
-    // debug: WWHD_VK_DUMP_SHADERS=DIR writes each translated shader's GLSL to DIR/<vs|ps>_<pipelineId>.glsl
-    // (the ids WWHD_VK_TRACE_DRAWS logs)
-    if (static const char* dumpDir = getenv("WWHD_VK_DUMP_SHADERS"); dumpDir && *dumpDir && !shader->glsl.empty()) {
+    // debug: TPHD_VK_DUMP_SHADERS=DIR writes each translated shader's GLSL to DIR/<vs|ps>_<pipelineId>.glsl
+    // (the ids TPHD_VK_TRACE_DRAWS logs)
+    if (static const char* dumpDir = getenv("TPHD_VK_DUMP_SHADERS"); dumpDir && *dumpDir && !shader->glsl.empty()) {
         char name[64];
         snprintf(name, sizeof name, "/%s_%016llx.glsl", vertex ? "vs" : "ps", (unsigned long long)shader->pipelineId);
         if (FILE* f = fopen((std::string(dumpDir) + name).c_str(), "w")) { fputs(shader->glsl.c_str(), f); fclose(f); }
@@ -1407,7 +1407,7 @@ void pack_uniforms_into(const uint32_t* regs, const Shader& shader,
     // Reused capacity may contain another shader's payload. Define every byte,
     // including gaps, padding, and remapped blocks with missing guest addresses.
     std::fill(data.begin(), data.end(), uint8_t{0});
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     CHEAPIB_B1_SRC_ARM(data.data(), 1)
 #endif
     if (!shader.dec) return;
@@ -1430,7 +1430,7 @@ void pack_uniforms_into(const uint32_t* regs, const Shader& shader,
     if (offsets.offset_remapped >= 0) {
         for (const auto& entry : shader.dec->list_remappedUniformEntries_register) {
             copy(offsets.offset_remapped + entry.mappedIndexOffset, regs + aluBase + entry.indexOffset / 4, 16);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
             CHEAPIB_B1_REG(data.data(), uint32_t(offsets.offset_remapped + entry.mappedIndexOffset), aluBase + entry.indexOffset / 4, 4)
 #endif
             if (entry.indexOffset <= 4096-64)
@@ -1448,7 +1448,7 @@ void pack_uniforms_into(const uint32_t* regs, const Shader& shader,
                 const void* src = submitted && entry.indexOffset + 16 <= blockSize
                     ? static_cast<const void*>(submitted + entry.indexOffset) : ppc_ptr(address + entry.indexOffset);
                 copy(offsets.offset_remapped + entry.mappedIndexOffset, src, 16);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
                 CHEAPIB_B1_SRC(data.data(), uint32_t(offsets.offset_remapped + entry.mappedIndexOffset), src)  // (guest-memory reads: not noted)
                 if (!(submitted && entry.indexOffset + 16 <= blockSize)) CHEAPIB_B1_GUEST(2, address, uint32_t(blockSize))
 #endif
@@ -1460,7 +1460,7 @@ void pack_uniforms_into(const uint32_t* regs, const Shader& shader,
     }
     if (offsets.offset_uniformRegister >= 0) {
         copy(offsets.offset_uniformRegister, regs + aluBase, size_t(offsets.count_uniformRegister) * 16);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         if (::cheapib::g_b1_capturing)  // (per 16-byte register, so each is judged on its own)
             for (int i = 0; i < offsets.count_uniformRegister; i++)
                 ::cheapib::b1_src_reg(data.data(), uint32_t(offsets.offset_uniformRegister + 16 * i), aluBase + 4 * i, 4);
@@ -1508,7 +1508,7 @@ std::vector<uint8_t> pack_uniforms(const uint32_t* regs, const Shader& shader,
 }
 
 void reset_shader_memoization() {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     j3d_cache_clear();  // (its entries hold program hashes and shaders)
 #endif
     stateMemo.reset();
@@ -1546,7 +1546,7 @@ uint64_t vertex_program_hash(const uint32_t* regs, uint64_t frame) {
     if (!address || !size || size > 0x100000 || uint64_t(address) + size > 0x100000000ull) return 0;
     return program_hash(address, size, frame);
 }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 uint64_t pixel_program_hash(const uint32_t* regs, uint64_t frame) {
     const uint32_t address = regs[mmSQ_PGM_START_PS] << 8, size = regs[mmSQ_PGM_START_PS + 1] << 3;
     if (!address || !size || size > 0x100000 || uint64_t(address) + size > 0x100000000ull) return 0;

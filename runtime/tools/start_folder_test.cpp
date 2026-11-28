@@ -1,6 +1,6 @@
 // platform/start_folder.h (issue #266): the game started outside its data folder finds that folder from
 // its own location (bin/ in the data folder, a code-mod build, the macOS app's launcher) and keeps
-// --data-dir, WWHD_INSTALL_DIR and relative WWHD_ path settings meaning what they meant.
+// --data-dir, TPHD_INSTALL_DIR and relative TPHD_ path settings meaning what they meant.
 #include "platform/start_folder.h"
 
 #include <cassert>
@@ -34,9 +34,9 @@ int main() {
     // a source build (build/wwhd): no data folder, the working folder stays
     assert(start_folder::find(root / "elsewhere", "", "").empty());
     assert(start_folder::find(fs::path(), "", "").empty());
-    // a code-mod build runs with WWHD_INSTALL_DIR=<data>
+    // a code-mod build runs with TPHD_INSTALL_DIR=<data>
     assert(start_folder::find(data / "code-builds" / "0123456789abcdef" / "bin", "", data.string()) == data);
-    // a WWHD_INSTALL_DIR that is no data folder is not used
+    // a TPHD_INSTALL_DIR that is no data folder is not used
     assert(start_folder::find(root / "elsewhere", "", (root / "elsewhere").string()).empty());
     // --data-dir wins
     assert(start_folder::find(data / "bin", (root / "elsewhere").string(), "") == root / "elsewhere");
@@ -66,17 +66,17 @@ int main() {
     assert(start_folder::needs_change(root / "elsewhere", data));
     assert(!start_folder::needs_change(root / "elsewhere", fs::path()));
 
-    // relative WWHD_ path settings keep meaning the start folder; plain values stay
-    assert(start_folder::path_setting("WWHD_SHADER_CACHE", "build/testcache.bin"));
-    assert(start_folder::path_setting("WWHD_STATE_DIR", "states"));
-    assert(start_folder::path_setting("WWHD_LOG_FILE", "run.log"));
-    assert(!start_folder::path_setting("WWHD_LOG_FILE", "1"));
-    assert(!start_folder::path_setting("WWHD_SHADER_CACHE", "0"));
-    assert(!start_folder::path_setting("WWHD_SHADER_CACHE", (root / "cache.bin").string()));
-    assert(!start_folder::path_setting("WWHD_RENDERER_RUNTIME", "metal"));
-    assert(!start_folder::path_setting("WWHD_VK_FASTPATH", "x/y"));
+    // relative TPHD_ path settings keep meaning the start folder; plain values stay
+    assert(start_folder::path_setting("TPHD_SHADER_CACHE", "build/testcache.bin"));
+    assert(start_folder::path_setting("TPHD_STATE_DIR", "states"));
+    assert(start_folder::path_setting("TPHD_LOG_FILE", "run.log"));
+    assert(!start_folder::path_setting("TPHD_LOG_FILE", "1"));
+    assert(!start_folder::path_setting("TPHD_SHADER_CACHE", "0"));
+    assert(!start_folder::path_setting("TPHD_SHADER_CACHE", (root / "cache.bin").string()));
+    assert(!start_folder::path_setting("TPHD_RENDERER_RUNTIME", "metal"));
+    assert(!start_folder::path_setting("TPHD_VK_FASTPATH", "x/y"));
     assert(!start_folder::path_setting("HOME_DIR", "x"));
-    assert(!start_folder::path_setting("WWHD_STATE_DIR", ""));
+    assert(!start_folder::path_setting("TPHD_STATE_DIR", ""));
     assert(fs::path(start_folder::absolute_from(root / "elsewhere", "build/testcache.bin")) ==
            root / "elsewhere" / "build" / "testcache.bin");
     const std::string absolute = (root / "x.bin").string();

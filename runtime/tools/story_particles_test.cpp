@@ -56,9 +56,9 @@ void unchanged(Cpu&c,bool expected){Cpu before=c;std::array<uint8_t,64> frame;st
 }
 int main(int argc,char**argv){
 #ifdef _WIN32
- _putenv_s("WWHD_PARTICLE_TRACE","1");
+ _putenv_s("TPHD_PARTICLE_TRACE","1");
 #else
- setenv("WWHD_PARTICLE_TRACE","1",1);
+ setenv("TPHD_PARTICLE_TRACE","1",1);
 #endif
  map(Play,0x20000);map(0x10470000,0x30000);map(0x60010000,0x21000);ready();
  P::Effect effect=P::Effect::Dust;assert(P::from_name("door-debris",effect)&&effect==P::Effect::DoorDebris);assert(!P::from_name("dust",effect)&&!P::from_name("81B2",effect)&&!P::from_name("unknown",effect));assert(P::name(P::Effect::DoorDebris)=="door-debris"&&P::name(P::Effect::Dust).empty());

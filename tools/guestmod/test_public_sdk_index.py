@@ -27,7 +27,7 @@ class PublicDeclarations(unittest.TestCase):
           /* 0x4 */ be<f32> speed;
           /* 0x8 */ Unknown compound;
           /* 0xC */ gptr<Other> owner;
-        }; WWHD_SIZE(Actor, 0x10);"""
+        }; TPHD_SIZE(Actor, 0x10);"""
         output = layout(text, 'Actor')
         self.assertIn('f32 speed', output)
         self.assertIn('u32 owner', output)
@@ -41,7 +41,7 @@ class PublicDeclarations(unittest.TestCase):
           /* 0x328 */ csXyz shape_angle;
           /* 0x330 */ cXyz scale;
           /* 0x33C */ Unknown opaque;
-        }; WWHD_SIZE(Actor, 0x3AC);"""
+        }; TPHD_SIZE(Actor, 0x3AC);"""
         output = layout(text, 'Actor')
         for kind, field, offset in [('actor_place', 'current', '314'),
                                     ('csXyz', 'shape_angle', '328'), ('cXyz', 'scale', '330')]:
@@ -49,11 +49,11 @@ class PublicDeclarations(unittest.TestCase):
             self.assertIn('__builtin_offsetof(Actor, ' + field + ') == 0x' + offset, output)
         self.assertNotIn('Unknown', output)
         with self.assertRaisesRegex(ValueError, 'aggregate extent'):
-            layout('struct A { /* 0x4 */ cXyz pos; }; WWHD_SIZE(A, 0x8);', 'A')
+            layout('struct A { /* 0x4 */ cXyz pos; }; TPHD_SIZE(A, 0x8);', 'A')
 
     def test_vector_declarations_fail_closed(self):
-        source = ('struct cXyz { be<f32> x, y, z; }; WWHD_SIZE(cXyz, 0xC);'
-                  'struct csXyz { be<s16> x, y, z; }; WWHD_SIZE(csXyz, 0x6);')
+        source = ('struct cXyz { be<f32> x, y, z; }; TPHD_SIZE(cXyz, 0xC);'
+                  'struct csXyz { be<s16> x, y, z; }; TPHD_SIZE(csXyz, 0x6);')
         output = vectors(source)
         self.assertIn('typedef struct cXyz { f32 x, y, z; }', output)
         self.assertIn('__builtin_offsetof(csXyz, y) == 2', output)
@@ -77,9 +77,9 @@ class PublicDeclarations(unittest.TestCase):
                 'st8(dComIfGp_ea() + 0x514C, 0); /* offEnableNextStage */'),
         }
         output = '\n'.join(play_declarations(sources.__getitem__))
-        self.assertIn('WWHD_GAME_FUNC(0x025200D4, u8*, wwhd_play_get, (void))', output)
-        self.assertIn('WWHD_PLAY_ENABLE_NEXT_STAGE_OFFSET WWHD_GAME_INFO_OFFSET(0x514C)', output)
-        self.assertNotIn('WWHD_PLAY_LAYER_', output)
+        self.assertIn('TPHD_GAME_FUNC(0x025200D4, u8*, wwhd_play_get, (void))', output)
+        self.assertIn('TPHD_PLAY_ENABLE_NEXT_STAGE_OFFSET TPHD_GAME_INFO_OFFSET(0x514C)', output)
+        self.assertNotIn('TPHD_PLAY_LAYER_', output)
         for source in sources:
             changed = dict(sources)
             changed[source] = ''
@@ -93,11 +93,11 @@ class PublicDeclarations(unittest.TestCase):
     def test_ptmf_layout_and_selected_actor_fields(self):
         source = """struct ProcFunc_l {
             /* 0x0 */ be<s16> d; /* 0x2 */ be<s16> i; /* 0x4 */ be<u32> f;
-        }; WWHD_SIZE(ProcFunc_l, 8);"""
+        }; TPHD_SIZE(ProcFunc_l, 8);"""
         output = layout(source, 'ProcFunc_l', {'d', 'i', 'f'})
         self.assertIn('sizeof(ProcFunc_l) == 8', output)
         self.assertIn('__builtin_offsetof(ProcFunc_l, f) == 0x4', output)
-        actor = 'struct A { /* 0x4 */ gptr<Model> mpMorf; /* 0x8 */ u32 other; }; WWHD_SIZE(A, 0xC);'
+        actor = 'struct A { /* 0x4 */ gptr<Model> mpMorf; /* 0x8 */ u32 other; }; TPHD_SIZE(A, 0xC);'
         output = layout(actor, 'A', {'mpMorf'})
         self.assertIn('u32 mpMorf', output)
         self.assertNotIn('other', output)
@@ -110,13 +110,13 @@ class PublicDeclarations(unittest.TestCase):
                   'm3624 = gabi::call<u32>(0x025E1EFC /* mDoAud_tact_getBeat */);'
                   'gabi::call(0x025E1E94 /* mDoAud_tact_reset */);')
         chime = ('/* 0x3B4 */ gptr<mDoExt_McaMorf> mpMorf;'
-                 'WWHD_OFFSET(Act_c, mpMorf, 0x3B4);')
+                 'TPHD_OFFSET(Act_c, mpMorf, 0x3B4);')
         def generate(player_source=player, chime_source=chime):
             return semantic_declarations(lambda source: player_source if 'player' in source else chime_source, 'public')
         output = generate()
         self.assertIn('s32, wwhd_tact_judge, (s32 index, s32 direction)', output)
         self.assertIn('void, wwhd_tact_reset, (void)', output)
-        self.assertIn('WWHD_OFFSET_daObjGong_Act_c_mpMorf 0x3B4', output)
+        self.assertIn('TPHD_OFFSET_daObjGong_Act_c_mpMorf 0x3B4', output)
         for original in ['0x025E1F34', '0x025E1EFC', '0x025E1E94', '(s32)mProcVar3']:
             with self.assertRaisesRegex(ValueError, 'public song'):
                 generate(player.replace(original, 'changed'))
@@ -142,7 +142,7 @@ class PublicDeclarations(unittest.TestCase):
     def test_animation_aggregate_extent_and_unknown_fields(self):
         source = ('struct Animation { /* 0x90 */ gptr<Model> mpModel;'
                   '/* 0x98 */ J3DFrameCtrl mFrameCtrl; /* 0xA8 */ Unknown opaque; };'
-                  'WWHD_SIZE(Animation, 0xC8);')
+                  'TPHD_SIZE(Animation, 0xC8);')
         output = layout(source, 'Animation', {'mpModel', 'mFrameCtrl'})
         self.assertIn('J3DFrameCtrl mFrameCtrl', output)
         self.assertNotIn('opaque', output)
@@ -190,7 +190,7 @@ class PublicDeclarations(unittest.TestCase):
         text, skipped = bindings(index)
         self.assertFalse(skipped)
         self.assertIn('wwhd_gpr_pair, wwhd_pair_02000000, (void* arg0)', text)
-        self.assertIn('WWHD_RESULT_R3', text)
+        self.assertIn('TPHD_RESULT_R3', text)
 
     def test_member_declaration(self):
         match = DECL.search('\ns32 Actor::execute() {')
@@ -204,9 +204,9 @@ class PublicDeclarations(unittest.TestCase):
                                {'name': '&Actor::draw', 'address': 0x02000008}],
                  'unresolved_declarations': []}
         text = symbols_header(index)
-        self.assertIn('WWHD_ADDR_execute_02000000 0x02000000', text)
-        self.assertNotIn('#define WWHD_ADDR_execute ', text)
-        self.assertIn('#define WWHD_ADDR_Actor__draw ', text)
+        self.assertIn('TPHD_ADDR_execute_02000000 0x02000000', text)
+        self.assertNotIn('#define TPHD_ADDR_execute ', text)
+        self.assertIn('#define TPHD_ADDR_Actor__draw ', text)
 
     def test_member_verification_retains_name(self):
         match = VERIFY.search('VERIFY(0x02000000, &Actor::execute);')
@@ -221,7 +221,7 @@ class PublicDeclarations(unittest.TestCase):
             (root / 'wwhd_src/d').mkdir(parents=True)
             (root / 'wwhd_src/d/d_save.cpp').write_text(save)
             (root / 'wwhd_src/d/d_com_inf_game.cpp').write_text(game)
-            self.assertIn('#define WWHD_OFFSET_save_event 0x624', save_view(root, 'public'))
+            self.assertIn('#define TPHD_OFFSET_save_event 0x624', save_view(root, 'public'))
             for changed in (game + 'isEventBit_l(savep() + 0x648, flag);\n',
                             game.replace('101F84DC', '101F84E0')):
                 (root / 'wwhd_src/d/d_com_inf_game.cpp').write_text(changed)

@@ -28,7 +28,7 @@ constexpr bool keyboard_and_mouse(Front front) { return front == Front::TV || fr
 Front front(SDL_Window* tv, SDL_Window* gamepad);
 // Windows: the window system's foreground window is this one (its HWND); false elsewhere.
 bool os_foreground(SDL_Window* window);
-#ifdef WWHD_TEST_WINDOW_FOCUS
+#ifdef TPHD_TEST_WINDOW_FOCUS
 // input_sdl_test: stands for the window system's foreground window (Windows' GetForegroundWindow) on any
 // platform, with SDL's keyboard focus left as it is (it can stay empty on Windows: issue #406)
 void test_set_os_foreground(SDL_Window* window);

@@ -19,7 +19,7 @@ class Guard {
  std::function<bool()> verify_;
  explicit Guard(std::function<bool()>);
  friend std::optional<Guard> guestmods::acquire_native_manager_cancel_dispatch(story_native_event_depth::Tracker&,Cpu*,std::shared_ptr<const threads::NativeQuiescence>);
-#ifdef WWHD_NATIVE_CANCEL_DISPATCH_TEST
+#ifdef TPHD_NATIVE_CANCEL_DISPATCH_TEST
  friend struct Fixture;
 #endif
 public:

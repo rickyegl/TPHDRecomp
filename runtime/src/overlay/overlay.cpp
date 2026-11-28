@@ -11,7 +11,7 @@
 #include "overlay.h"
 #include "imgui_internal.h"
 #include "pointer.h"
-#ifdef WWHD_SDL_HOST
+#ifdef TPHD_SDL_HOST
 #include "window_target.h"
 #endif
 #include "gfx/shader_prebuild.h"
@@ -80,7 +80,7 @@
 #ifdef __ANDROID__
 #include "../gfx/vulkan/android_driver.h"
 #endif
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 #include "../gfx/vulkan/settings.h"
 namespace gfxvk { bool buffer_cache_enabled(); unsigned submission_pool_slots(); }  // buffer_cache.h, submission_pool.h
 #endif
@@ -129,10 +129,10 @@ namespace gfxvk { bool buffer_cache_enabled(); unsigned submission_pool_slots();
 #include "mobile_ui.h"
 #include "../report_header.h"
 #include "../dynres.h"
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 #include "../cheapib/render_replay.h"  // Frame rate: "Faster rendering" (decomp build, fast mode)
 #endif
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
 #include "gfx/vulkan/smooth_defaults.h"
 #endif
 
@@ -152,12 +152,12 @@ std::atomic<float> g_density{1.0f};
 std::atomic<float> g_android_dpi{160.0f};
 std::atomic<int> g_ui_size{0};
 std::atomic<double> g_last_frame{0};      // frame() ran (alive(): the game's text prompt can show)
-const bool g_no_host = getenv("WWHD_NO_HOST_INPUT") != nullptr;  // test runs ignore the user's input
-// ... except keys a test posts itself (WWHD_TEST_POST_KEYS, gfx/input.mm; the hidden test window never
+const bool g_no_host = getenv("TPHD_NO_HOST_INPUT") != nullptr;  // test runs ignore the user's input
+// ... except keys a test posts itself (TPHD_TEST_POST_KEYS, gfx/input.mm; the hidden test window never
 // has the user's keyboard)
-const bool g_no_host_keys = g_no_host && !getenv("WWHD_TEST_POST_KEYS");
-// ... and the mouse events a test posts (WWHD_TEST_POST_MOUSE, gfx/overlay_appkit.mm: only those reach here then)
-const bool g_no_host_mouse = g_no_host && !getenv("WWHD_TEST_POST_MOUSE");
+const bool g_no_host_keys = g_no_host && !getenv("TPHD_TEST_POST_KEYS");
+// ... and the mouse events a test posts (TPHD_TEST_POST_MOUSE, gfx/overlay_appkit.mm: only those reach here then)
+const bool g_no_host_mouse = g_no_host && !getenv("TPHD_TEST_POST_MOUSE");
 bool g_pad_b_used = false;  // B answered a dialog this frame: it does not also close the menu
 // a dialog (or a list) is open in Settings: Esc and Android's Back close it, not the menu (popup.h)
 std::atomic<bool> g_dialog_open{false};
@@ -465,7 +465,7 @@ struct TestSwitch {
 };
 TestSwitch parse_test() {
     TestSwitch t;
-    const char* e = getenv("WWHD_TEST_OVERLAY");
+    const char* e = getenv("TPHD_TEST_OVERLAY");
     if (!e || !*e) { t.done = true; return t; }
     std::string s = e;
     if (size_t at = s.find('@'); at != std::string::npos) {
@@ -474,7 +474,7 @@ TestSwitch parse_test() {
     }
     std::string what = s, tab;
     if (size_t c = s.find(':'); c != std::string::npos) { what = s.substr(0, c); tab = s.substr(c + 1); }
-    // quit: open the menu and choose Quit Game (its confirmation stays up unless WWHD_TEST_QUIT_ANSWER answers)
+    // quit: open the menu and choose Quit Game (its confirmation stays up unless TPHD_TEST_QUIT_ANSWER answers)
     t.quit = what == "quit";
     t.open = what == "open" || t.quit;
     t.perf = what == "perf";
@@ -484,14 +484,14 @@ TestSwitch parse_test() {
 }
 
 // ---------------------------------------------------------------- controller
-// debug: WWHD_TEST_PAD=320-400:B+LeftStickRight:0.8+LeftStickUp:0.4 holds host controller inputs
+// debug: TPHD_TEST_PAD=320-400:B+LeftStickRight:0.8+LeftStickUp:0.4 holds host controller inputs
 // (controls.json names, value 1 unless given) during TV frames 320..400. They reach only the
 // Controls tab's live display and the game's text prompt (not the menu navigation, capture or the game).
 void test_pad(float* v) {
     struct Hold { uint64_t from, to; int pad; float value; };
     static const std::vector<Hold> holds = [] {
         std::vector<Hold> out;
-        const char* e = getenv("WWHD_TEST_PAD");
+        const char* e = getenv("TPHD_TEST_PAD");
         while (e && *e) {
             unsigned long long a, b;
             int n;
@@ -504,7 +504,7 @@ void test_pad(float* v) {
                 if (size_t c = item.find(':'); c != std::string::npos) { id = item.substr(0, c); value = (float)atof(item.c_str() + c + 1); }
                 int p = input_map::pad_from_id(id);
                 if (p > 0) out.push_back({a, b, p, value});
-                else LOG("[overlay] WWHD_TEST_PAD: unknown controller input %s", id.c_str());
+                else LOG("[overlay] TPHD_TEST_PAD: unknown controller input %s", id.c_str());
                 e += len;
                 if (*e != '+') break;
                 e++;
@@ -523,8 +523,8 @@ void read_controller() {
     std::copy(std::begin(U.values), std::end(U.values), std::begin(U.prev));
     if (g_no_host) {
         std::fill(std::begin(U.values), std::end(U.values), 0.0f);
-#ifndef WWHD_SDL_HOST
-        if (getenv("WWHD_TEST_PAD")) { test_pad(U.values); poll_controller_shortcuts(U.values); }
+#ifndef TPHD_SDL_HOST
+        if (getenv("TPHD_TEST_PAD")) { test_pad(U.values); poll_controller_shortcuts(U.values); }
 #endif
         return;
     }
@@ -536,7 +536,7 @@ void read_controller() {
         keyboard_gate.filter(U.values, text_entry::field_active());
     }
     using namespace input_map;
-#ifndef WWHD_SDL_HOST
+#ifndef TPHD_SDL_HOST
     // The AppKit host still supplies controller state on its render path.
     poll_controller_shortcuts(U.values);
 #endif
@@ -715,7 +715,7 @@ void tab_saves() {
         bool fs;
         if (check("Full save states (large, contain game data, don't share) - for debugging", full, &fs, !ss::full_states_forced()))
             ss::set_full_states(fs);
-        help(ss::full_states_forced() ? "Set by WWHD_FULL_SAVE_STATES or a test variable for this start."
+        help(ss::full_states_forced() ? "Set by TPHD_FULL_SAVE_STATES or a test variable for this start."
                                       : "Saves the whole running game instead (about 300 MB per slot), exactly as it is. "
                                         "These files contain game code and data: never attach them to a bug report.");
         int savePath=int(ss::save_path());
@@ -888,7 +888,7 @@ std::string performance_report() {
     h.fps = framegen::requested() ? "60 fps (generated)" : interp::mode() == 1 ? std::to_string(interp::fps()) + " fps interpolation" : "30 fps";
     if (interp::mode() == 1) h.keepGameSpeed = interp::paced_interpolation();  // at that rate
     h.scale = hostui::res_scale();
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     if (render::vulkan()) {
         h.bufferCache = gfxvk::buffer_cache_enabled();
         h.submissionPool = int(gfxvk::submission_pool_slots());
@@ -995,7 +995,7 @@ void tab_graphics() {
              "their own), while the HUD stays where it is. Costs much less than frame interpolation, so it\n"
              "holds 60 where the processor cannot draw 60 frames. Moving edges can look less exact than\n"
              "real frames. Not with fast forward or stereo 3D (the real 30 frames are shown then).");
-        if (genFixed) note("Set by WWHD_FRAMEGEN for this start.");
+        if (genFixed) note("Set by TPHD_FRAMEGEN for this start.");
     }
     // the display's refresh rate, and what the chosen rate draws on it (interp::output_fps)
     if (const int hz = interp::display_hz(); hz > 0) {
@@ -1015,7 +1015,7 @@ void tab_graphics() {
     }
     if (m == 1) {
         bool paced;
-        if (check("Keep game speed (recommended)", interp::paced_interpolation(), &paced, !getenv("WWHD_INTERP_PACED")))
+        if (check("Keep game speed (recommended)", interp::paced_interpolation(), &paced, !getenv("TPHD_INTERP_PACED")))
             post_changed([paced] { interp::set_paced_interpolation(paced); });
         help("When the computer cannot draw all frames, skip in-between frames instead of slowing the\n"
              "whole game down. The performance overlay shows how many are drawn.\n"
@@ -1027,11 +1027,11 @@ void tab_graphics() {
             note("Off: if this computer cannot reach %d fps, the whole game slows down (the performance\n"
                  "overlay then shows fewer than 30 logic steps/s). Turn it on to keep the game's speed.", interp::fps());
     }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     // decomp build, fast mode: cheap in-between frames + c2 as one set (cheapib/render_replay.h; saved, read at start)
     {
         static bool renderReplay = cheapib::render_replay::chosen();
-        const bool fixed = getenv("WWHD_RENDER_REPLAY") != nullptr;
+        const bool fixed = getenv("TPHD_RENDER_REPLAY") != nullptr;
         bool on;
         if (check("Faster rendering (replays unchanged draws)", renderReplay, &on, !fixed)) {
             renderReplay = on;
@@ -1043,13 +1043,13 @@ void tab_graphics() {
              "phone at 120 fps about a quarter less render time, up to a tenth more frames, fewer late frames).\n"
              "Needs the Vulkan renderer and \"Record graphics on a second thread\" (Advanced; on by default\n"
              "on phones).");
-        if (fixed) note("Set by WWHD_RENDER_REPLAY for this start.");
+        if (fixed) note("Set by TPHD_RENDER_REPLAY for this start.");
         else if (renderReplay != cheapib::render_replay::chosen()) note("Restart the game to apply.");
         else if (const char* why = cheapib::render_replay::inactive_reason()) note("%s", why);
     }
 #endif
 #ifdef __ANDROID__
-    // the heat guard exists on Android only (platform/perf_hint.cpp); WWHD_HEAT_GUARD wins and is not saved
+    // the heat guard exists on Android only (platform/perf_hint.cpp); TPHD_HEAT_GUARD wins and is not saved
     {
         const int hg = heat_guard::choice.load();
         const bool editable = !heat_guard::env_override();
@@ -1103,13 +1103,13 @@ void tab_graphics() {
         if (dynres::on()) note("%s", dynres::status().c_str());
     }
 
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     if (game_id::kWwLayers && render::g_backend->api == render::Api::Vulkan) {
         heading("Grass draw distance");
         static const int dists[] = {0, 4000, 3000, 2000};
         static const char* const gnames[] = {"All (original)##grass", "Far##grass", "Medium##grass", "Near##grass"};
         const int gd = render::grass_distance();
-        const bool editable = !getenv("WWHD_GRASS_DISTANCE");
+        const bool editable = !getenv("TPHD_GRASS_DISTANCE");
         for (int i = 0; i < 4; i++) {
             if (i) ImGui::SameLine();
             const int d = dists[i];
@@ -1140,7 +1140,7 @@ void tab_graphics() {
     }
     }
 
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     if (game_id::kWwLayers && render::g_backend->api == render::Api::Vulkan) {
         heading("Stereoscopic 3D (experimental)");
         const char* modes[] = {"Off", "Half SBS", "Full SBS", "Top and bottom (TAB)"};
@@ -1158,7 +1158,7 @@ void tab_graphics() {
         help("Separate geometry rendering for each eye. Half SBS and TAB are anamorphic; Full SBS preserves each eye's pixels. Experimental: scene and effect validation is in progress.");
     }
 #endif
-#if defined(WWHD_HAS_VULKAN) && defined(WWHD_HDR_OUTPUT)
+#if defined(TPHD_HAS_VULKAN) && defined(TPHD_HDR_OUTPUT)
     if(render::vulkan()) {
         heading("HDR output");
         note("HDR expands the game's SDR picture; it cannot recover clipped lighting. Highlight expansion controls the HDR effect. For an SDR comparison, use Gamma 2.2, exposure 0 and highlight expansion 0. SDR screenshots remain SDR.");
@@ -1294,9 +1294,9 @@ void tab_graphics() {
             }
             help(tips[i]);
         }
-        if (env) note("WWHD_BG_SHADERS=%s is set for this start and takes precedence.", bgshaders::env_override());
+        if (env) note("TPHD_BG_SHADERS=%s is set for this start and takes precedence.", bgshaders::env_override());
     }
-#if defined(WWHD_HAS_VULKAN) && !defined(__ANDROID__)
+#if defined(TPHD_HAS_VULKAN) && !defined(__ANDROID__)
     if (render::vulkan()) {
         heading("GPU (Vulkan)");
         const bool env = gfxvk::device_from_env();
@@ -1317,12 +1317,12 @@ void tab_graphics() {
 #ifndef _WIN32
         if (ImGui::Button("Restart now##gpu")) hostui::post([] { render::restart(); });
 #endif
-        if (env) note("WWHD_VK_DEVICE=%s takes precedence for this start.", getenv("WWHD_VK_DEVICE"));
+        if (env) note("TPHD_VK_DEVICE=%s takes precedence for this start.", getenv("TPHD_VK_DEVICE"));
         if (!gfxvk::device_fallback.empty()) note("%s", gfxvk::device_fallback.c_str());
     }
 #endif
     heading("Presentation (Vulkan)");
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     {
         const bool vk = render::vulkan(), env = gfxvk::present_mode_from_env();
         static const char* const names[] = {"Vsync (smooth)", "Low latency", "Off (may tear)"};
@@ -1339,7 +1339,7 @@ void tab_graphics() {
             else help(tips[i]);
         }
         if (!vk) note("Used by the Vulkan renderer only (Metal always presents with vsync).");
-        else if (env) note("WWHD_VK_PRESENT_MODE=%s is set for this start and takes precedence.", getenv("WWHD_VK_PRESENT_MODE"));
+        else if (env) note("TPHD_VK_PRESENT_MODE=%s is set for this start and takes precedence.", getenv("TPHD_VK_PRESENT_MODE"));
         else {
             std::string missing;
             for (int i = 1; i < gfxvk::kPresentModes; i++)
@@ -1368,7 +1368,7 @@ void tab_graphics() {
         rprof::set_requested(v);  // applied at the next frame
         hostui::post([v] { hostui::set(rprof::kSettingKey, v ? "1" : "0"); });
     }
-    if (rprof::env_override()) note("WWHD_PROFILE=%s is set for this start and takes precedence.", rprof::env_override());
+    if (rprof::env_override()) note("TPHD_PROFILE=%s is set for this start and takes precedence.", rprof::env_override());
     else help("Adds timings, uploads and draw classes to Copy performance report. Takes effect at once; the first "
               "report is ready a few seconds later. Costs a little speed, so leave it off unless you send a "
               "performance report. Off by default.");
@@ -1386,21 +1386,21 @@ void tab_graphics() {
         }
         help("Where the renderer spends its time over the last few seconds, as text for a bug report");
     }
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     heading("Advanced");
     // Vulkan commands recorded and submitted on a worker thread (gfx/vulkan/record_worker.h)
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     // (on for phones and the Steam Deck, gfx/vulkan/smooth_defaults.h)
     static const bool recordWorkerDefault = gfxvk::smooth_defaults::record_worker();
 #else
     constexpr bool recordWorkerDefault = false;  // gfx/vulkan/record_worker.h record_worker_default()
 #endif
     static bool recordWorker = [] { std::string value; return hostui::get("vkRecordWorker", value) ? value == "1" : recordWorkerDefault; }();
-    if (check("Record graphics on a second thread", recordWorker, &v, !getenv("WWHD_VK_RECORD_WORKER"))) {
+    if (check("Record graphics on a second thread", recordWorker, &v, !getenv("TPHD_VK_RECORD_WORKER"))) {
         recordWorker = v;
         hostui::post([v] { hostui::set("vkRecordWorker", v ? "1" : "0"); });
     }
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     help(recordWorkerDefault
          ? "Applies after restarting the game. Hands the graphics work to a second CPU thread, which raises the "
            "frame rate on this device. Uses a little more CPU and battery. On by default here."
@@ -1410,7 +1410,7 @@ void tab_graphics() {
     // Smooth frame pacing (gfx/vulkan/smooth_defaults.h, display_timing.h): phones and the Steam Deck
     if (gfxvk::smooth_defaults::device()) {
         static bool smoothPacing = [] { std::string value; return !hostui::get("vkSmoothPacing", value) || value != "0"; }();
-        if (check("Smooth frame pacing", smoothPacing, &v, !getenv("WWHD_VK_DISPLAY_PACING"))) {
+        if (check("Smooth frame pacing", smoothPacing, &v, !getenv("TPHD_VK_DISPLAY_PACING"))) {
             smoothPacing = v;
             hostui::post([v] { hostui::set("vkSmoothPacing", v ? "1" : "0"); });
         }
@@ -1424,7 +1424,7 @@ void tab_graphics() {
          "make frame times less even (more short hitches). Uses a little more CPU and battery. Off by default.");
 #endif
     static bool forceVertexFallback = [] { std::string value; return hostui::get("vkVertexFallback", value) && value == "1"; }();
-    if (check("Force RGB vertex fallback", forceVertexFallback, &v, !getenv("WWHD_VK_VERTEX_FALLBACK"))) {
+    if (check("Force RGB vertex fallback", forceVertexFallback, &v, !getenv("TPHD_VK_VERTEX_FALLBACK"))) {
         forceVertexFallback = v;
         hostui::post([v] { hostui::set("vkVertexFallback", v ? "1" : "0"); });
     }
@@ -1432,12 +1432,12 @@ void tab_graphics() {
     // issue #207 driver troubleshooting (gfx/vulkan/vertex_format_policy.h VertexDiagnostics)
     struct Diagnostic { const char* label; const char* key; const char* env; const char* tip; };
     static const Diagnostic diagnostics[] = {
-        {"Convert vertices on the CPU", "vkCpuVertices", "WWHD_VK_CPU_VERTICES",
+        {"Convert vertices on the CPU", "vkCpuVertices", "TPHD_VK_CPU_VERTICES",
          "Applies after restarting the game. Byte swap and format conversion of the game's vertices run on the "
          "CPU instead of the vertex shader (slower; for driver troubleshooting)."},
-        {"Full precision in shaders", "vkFullPrecision", "WWHD_VK_FULL_PRECISION",
+        {"Full precision in shaders", "vkFullPrecision", "TPHD_VK_FULL_PRECISION",
          "Applies after restarting the game. Removes reduced-precision hints from every shader (driver troubleshooting)."},
-        {"No vertex reuse", "vkNoVertexReuse", "WWHD_VK_NO_VERTEX_REUSE",
+        {"No vertex reuse", "vkNoVertexReuse", "TPHD_VK_NO_VERTEX_REUSE",
          "Applies after restarting the game. Copies and binds every vertex buffer in full for every draw "
          "(slower; for driver troubleshooting)."},
     };
@@ -1449,7 +1449,7 @@ void tab_graphics() {
     }
     static int cpuMode = [] { std::string value; hostui::get("vkCpuVertices", value);
         return value == "1" ? 1 : value == "0" ? 2 : 0; }();
-    ImGui::BeginDisabled(getenv("WWHD_VK_CPU_VERTICES") != nullptr);
+    ImGui::BeginDisabled(getenv("TPHD_VK_CPU_VERTICES") != nullptr);
     if (ImGui::Combo("Convert vertices on the CPU", &cpuMode, "Automatic\0On (all)\0Off\0")) {
         const std::string value = cpuMode == 1 ? "1" : cpuMode == 2 ? "0" : "auto";
         hostui::post([value] { hostui::set("vkCpuVertices", value); });
@@ -1461,7 +1461,7 @@ void tab_graphics() {
             const char* names[] = {"", "none", "swap16", "swap32", "snorm", "scaled", "3comp", "unaligned", "integer", "unorm", "all"};
             for (int i = 0; i < 11; ++i) if (value == names[i]) return i;
             return 0; }();
-        ImGui::BeginDisabled(cpuMode != 0 || getenv("WWHD_VK_CPU_VERTICES") || getenv("WWHD_VK_CPU_VERTEX_CLASSES"));
+        ImGui::BeginDisabled(cpuMode != 0 || getenv("TPHD_VK_CPU_VERTICES") || getenv("TPHD_VK_CPU_VERTEX_CLASSES"));
         if (ImGui::Combo("CPU conversion class", &cpuClass,
             "Driver default\0None\0Swap16\0Swap32\0SNORM\0Scaled integers\0Three components\0Unaligned offset\0Integer\0UNORM\0All\0")) {
             const char* names[] = {"", "none", "swap16", "swap32", "snorm", "scaled", "3comp", "unaligned", "integer", "unorm", "all"};
@@ -1501,7 +1501,7 @@ void tab_graphics() {
     help("Adds your save file (with every name replaced by \"Link\") and your Picto Box photos to the shared log, so a "
          "problem with a save can be reproduced. Off unless you tick it.");
 #endif
-    // read once at start-up (main.cpp start_log_file); WWHD_LOG_FILE decides when set
+    // read once at start-up (main.cpp start_log_file); TPHD_LOG_FILE decides when set
     static bool logFile = [] { std::string v;
 #ifdef __ANDROID__
         return !hostui::get("logFile", v) || v != "0";
@@ -1509,7 +1509,7 @@ void tab_graphics() {
         return hostui::get("logFile", v) && v == "1";
 #endif
     }();
-    if (check("Write a log file", logFile, &v, !getenv("WWHD_LOG_FILE"))) {
+    if (check("Write a log file", logFile, &v, !getenv("TPHD_LOG_FILE"))) {
         logFile = v;
         hostui::post([v] { hostui::set("logFile", v ? "1" : "0"); });
     }
@@ -1517,8 +1517,8 @@ void tab_graphics() {
     help("Logging is on by default. Share the current and previous run after reproducing a bug. "
          "User paths are removed; each log stops at 64 MiB. Changes apply on the next start.");
 #else
-    help("From the next start: captures/wwhd.log in the game's data folder (the previous run's is kept as "
-         "wwhd-previous.log), with your user paths removed. Turn it on before reproducing a bug and attach "
+    help("From the next start: captures/tphd.log in the game's data folder (the previous run's is kept as "
+         "tphd-previous.log), with your user paths removed. Turn it on before reproducing a bug and attach "
          "the file to the bug report.");
 #endif
 }
@@ -1855,7 +1855,7 @@ void code_mod_dialog() {
     // Explicit test acceptance drives the same offer/rebuild path in an isolated,
     // input-free run. The normal native-code trust check still runs first.
     static bool test_accepted=false;
-    if(g_no_host&&getenv("WWHD_TEST_CODE_MOD_REBUILD")&&!test_accepted&&!status.building&&!status.ready) {
+    if(g_no_host&&getenv("TPHD_TEST_CODE_MOD_REBUILD")&&!test_accepted&&!status.building&&!status.ready) {
         test_accepted=true;mods::code::begin();
     }
 #ifdef __ANDROID__
@@ -2025,8 +2025,8 @@ void builtin_options(const std::string& id) {
         if (ImGui::Combo("Letterbox while targeting", &mode, "On\0Off with enemies\0Always off\0"))
             hostui::post([mode] { game_settings::set_targeting_letterbox_mode(mode); });
         help("Always off also removes bars while holding target without an enemy. Cutscenes and scripted cameras keep their bars.");
-        if (const char* value = std::getenv("WWHD_TARGET_LETTERBOX_MODE"))
-            note("WWHD_TARGET_LETTERBOX_MODE=%s overrides the saved choice at startup.", value);
+        if (const char* value = std::getenv("TPHD_TARGET_LETTERBOX_MODE"))
+            note("TPHD_TARGET_LETTERBOX_MODE=%s overrides the saved choice at startup.", value);
     } else if (id == "direct-camera") {
         float speed = mods::camera_speed();
         if (ImGui::SliderFloat("Camera speed", &speed, .5f, 2.f, "%.2fx"))
@@ -2040,7 +2040,7 @@ void builtin_options(const std::string& id) {
             hostui::post([cycling] { mods::set_lock_on_cycling(cycling); hostui::set("mod.lock-on.cycling", cycling ? "1" : "0"); mods::packages::remember_option("lock-on.cycling", cycling); });
         help("Range 1 keeps the original enemy targeting distance. Press R3 while locked on "
              "to cycle enemy targets. Disabling this mod restores original targeting behavior.");
-        for (const char* env : {"WWHD_MOD_LOCK_ON_RANGE", "WWHD_MOD_LOCK_ON_CYCLING"})
+        for (const char* env : {"TPHD_MOD_LOCK_ON_RANGE", "TPHD_MOD_LOCK_ON_CYCLING"})
             if (const char* override = std::getenv(env))
                 note("%s=%s overrides the saved option at startup.", env, override);
     } else if (id == "jump-anywhere") {
@@ -2072,7 +2072,7 @@ void builtin_options(const std::string& id) {
         if (ImGui::Checkbox("Walk-through doors open with A", &by_a))
             hostui::post([by_a] { mods::set_walk_doors_by_a(by_a); hostui::set("mod.quick-doors.by-a", by_a ? "1" : "0"); mods::packages::remember_option("quick-doors.by-a", by_a); });
         help("The doors wait for A on their Open prompt, then open the walk-through way.");
-        for (const char* env : {"WWHD_MOD_DOOR_MODE", "WWHD_MOD_WALK_DOORS_A"})
+        for (const char* env : {"TPHD_MOD_DOOR_MODE", "TPHD_MOD_WALK_DOORS_A"})
             if (const char* override = std::getenv(env))
                 note("%s=%s overrides the saved option at startup.", env, override);
     } else if (id == "leaf-rise") {
@@ -2086,8 +2086,8 @@ void builtin_options(const std::string& id) {
         }
         help("100% lifts Link about his own height per wave. Holding the leaf's button waves on every 0.3 s. "
              "The glide uses magic as usual, so the magic meter is still the limit. Idea from the GreenNaugahyde Android fork.");
-        if (const char* override = std::getenv("WWHD_MOD_LEAF_HEIGHT"))
-            note("WWHD_MOD_LEAF_HEIGHT=%s overrides the saved height at startup.", override);
+        if (const char* override = std::getenv("TPHD_MOD_LEAF_HEIGHT"))
+            note("TPHD_MOD_LEAF_HEIGHT=%s overrides the saved height at startup.", override);
     } else if (id == "quick-use") {
         ImGui::TextUnformatted("Quick-use animation speed");
         for (float speed : {1.f, 1.25f, 1.5f}) {
@@ -2099,8 +2099,8 @@ void builtin_options(const std::string& id) {
         help("Only accelerates supported upper-body equip and boomerang wind-up for enemy-locked quick use. "
              "Does not bypass native readiness or ammo, or change projectile speed or flight/return. "
              "Default: vanilla 1x, with quick use off.");
-        if (const char* override = std::getenv("WWHD_MOD_QUICK_USE_SPEED"))
-            note("WWHD_MOD_QUICK_USE_SPEED=%s overrides the saved speed at startup.", override);
+        if (const char* override = std::getenv("TPHD_MOD_QUICK_USE_SPEED"))
+            note("TPHD_MOD_QUICK_USE_SPEED=%s overrides the saved speed at startup.", override);
     } else if (id == "fast-forward") {
         for (unsigned rate : {2u, 3u, 4u}) {
             if (rate != 2) flow::next(flow::check(rate == 2 ? "2x" : rate == 3 ? "3x" : "4x"));
@@ -2160,8 +2160,8 @@ void builtin_options(const std::string& id) {
         modsui::same_line_if_fits("Roll, then hold A");
         if (radio("Roll, then hold A", mods::move_speed_button() == mods::kMoveButtonRollA))
             hostui::post([] { mods::set_move_speed_button(mods::kMoveButtonRollA); hostui::set("mod.move-speed.button", std::to_string(mods::kMoveButtonRollA)); mods::packages::remember_option("move-speed.button", mods::kMoveButtonRollA); });
-        if (const char* override = std::getenv("WWHD_MOD_MOVE_BUTTON"))
-            note("WWHD_MOD_MOVE_BUTTON=%s overrides the saved button at startup.", override);
+        if (const char* override = std::getenv("TPHD_MOD_MOVE_BUTTON"))
+            note("TPHD_MOD_MOVE_BUTTON=%s overrides the saved button at startup.", override);
         help("A multiplier of 1 leaves that state alone. Boost time is how long a full bar lasts; "
              "0 has no limit, and the bar refills whenever you are not boosting. Cooldown is the "
              "bar's refill time (0 for immediate refill). With no limit, or with Show boost bar off, "
@@ -2283,7 +2283,7 @@ modsui::Host& mods_host() {
         h.android = true;
         h.copy_document = [](const std::string& uri) { return host::android::copy_picked_document(uri, mods::archive::kArchiveLimit); };
 #endif
-        h.test = g_no_host && getenv("WWHD_MOD_MANAGER_DIR");
+        h.test = g_no_host && getenv("TPHD_MOD_MANAGER_DIR");
         h.file_picker = ext::features().file_picker;
         h.code_mods = ext::features().code_mods;
         h.mod_downloads = ext::features().mod_downloads;
@@ -2629,7 +2629,7 @@ void controller_setup_frame() {
 }
 
 // The first-start question (controls plan P8; touch_style.h ask_first_start): "Use the new touch controls?",
-// once, over the game's first pictures on a touch device. Test aid on the Mac: WWHD_TEST_TOUCH_QUESTION=1 asks it
+// once, over the game's first pictures on a touch device. Test aid on the Mac: TPHD_TEST_TOUCH_QUESTION=1 asks it
 // there (never answered by the test: an answer is saved) and takes a screenshot of it.
 std::atomic<bool> g_touch_question{false}, g_question_opened_menu{false};
 void touch_question_check(bool open) {
@@ -2637,11 +2637,11 @@ void touch_question_check(bool open) {
     if (decided || render::frame_count() < 120) return;  // (the game's first pictures are up)
     decided = true;
 #ifdef __ANDROID__
-    // test runs (WWHD_NO_HOST_INPUT, e.g. tools/android/bench_phone.py) read no settings.ini, so the question
+    // test runs (TPHD_NO_HOST_INPUT, e.g. tools/android/bench_phone.py) read no settings.ini, so the question
     // would open Settings over every run; they skip it unless the test asks for it
-    const bool touch = !getenv("WWHD_NO_HOST_INPUT") || getenv("WWHD_TEST_TOUCH_QUESTION");
+    const bool touch = !getenv("TPHD_NO_HOST_INPUT") || getenv("TPHD_TEST_TOUCH_QUESTION");
 #else
-    const bool touch = getenv("WWHD_TEST_TOUCH_QUESTION") != nullptr;
+    const bool touch = getenv("TPHD_TEST_TOUCH_QUESTION") != nullptr;
 #endif
     if (!touch_style::ask_first_start(touch, gfx::g_touch_controls.load(), touch_options::style_saved(), touch_options::first_start_asked()))
         return;
@@ -2658,7 +2658,7 @@ void touch_question_frame() {
     const touch_question::Answer answer = touch_question::frame(back);
     if (back) g_pad_b_used = true;
     static int test_frames = 0;
-    if (getenv("WWHD_TEST_TOUCH_QUESTION") && ++test_frames == 30) screenshot::request();
+    if (getenv("TPHD_TEST_TOUCH_QUESTION") && ++test_frames == 30) screenshot::request();
     if (answer == touch_question::kNone) return;
     const bool flexible = answer == touch_question::kNew;
     hostui::post([flexible] { touch_options::answer_first_start(flexible); });
@@ -2718,7 +2718,7 @@ void remote_pad_section() {
     help("The GamePad app on an iPhone on this Wi-Fi network shows the GamePad screen and plays its sound; "
          "the controller attached to the phone, its touch screen and its gyro (Gyro: Device gyro) play the "
          "game. The first time, the phone pairs with a code shown here.");
-    if (remote_pad::env_forced()) note("WWHD_REMOTE_PAD keeps it on.");
+    if (remote_pad::env_forced()) note("TPHD_REMOTE_PAD keeps it on.");
     const remote_pad::Status st = remote_pad::status();
     if (st.connected) {
         std::string what = st.video ? "the GamePad screen" : "no picture";
@@ -3438,7 +3438,7 @@ void choose_language(int language, int region) {
 }
 
 void tab_about() {
-    const char* env = getenv("WWHD_LANGUAGE");
+    const char* env = getenv("TPHD_LANGUAGE");
     const bool env_set = env && *env;
     char* end = nullptr;
     const long env_value = env_set ? strtol(env, &end, 10) : 1;
@@ -3494,7 +3494,7 @@ void tab_about() {
     const bool from_source = U.language_region != game_lang::kNoRegion &&
                              game_lang::source_pack(U.language, U.language_region) != nullptr;
     if (env_set) {
-        note("WWHD_LANGUAGE=%s is set for this start and takes precedence.", env);
+        note("TPHD_LANGUAGE=%s is set for this start and takes precedence.", env);
         if (!game_lang::is_available(env_language))
             warn("%s is not on this disc: the game runs in %s.", game_lang::name(env_language),
                  game_lang::name(game_lang::usable(env_language)));
@@ -3629,8 +3629,8 @@ void tab_audio() {
     if (ImGui::Button("Default##volume")) hostui::post([] { audio::set_master_volume(1.0f); });
     help("Master volume for the game's sound and mod audio. Applies immediately and is remembered for the next start.");
     if (audio::master_volume_from_env())
-        note("WWHD_AUDIO_VOLUME=%s is set for this start and takes precedence; changes here are not saved.",
-             getenv("WWHD_AUDIO_VOLUME"));
+        note("TPHD_AUDIO_VOLUME=%s is set for this start and takes precedence; changes here are not saved.",
+             getenv("TPHD_AUDIO_VOLUME"));
     bool pad_sounds = audio::gamepad_sounds();
     if (ImGui::Checkbox("GamePad sounds through main speakers", &pad_sounds))
         hostui::post([pad_sounds] { audio::set_gamepad_sounds(pad_sounds); });
@@ -3672,7 +3672,7 @@ void tab_audio() {
 
 // The bottom row of the Settings window (every tab): Quit Game, and on Android Close Settings before it.
 // Quit Game asks first (quit_dialog.h); Quit then ends the game through the host (hostui::quit).
-bool g_test_quit = false;  // WWHD_TEST_OVERLAY=quit: choose Quit Game once the menu is up
+bool g_test_quit = false;  // TPHD_TEST_OVERLAY=quit: choose Quit Game once the menu is up
 void quit_row(bool& open) {
 #ifdef __ANDROID__
     bool close = false;
@@ -3696,7 +3696,7 @@ void quit_row(bool& open) {
         ask = true;
         LOG("[quit] test: Settings > Quit Game chosen");
     }
-    // test runs: WWHD_TEST_QUIT_ANSWER=quit|cancel answers 1.5 s after the question shows (as on macOS)
+    // test runs: TPHD_TEST_QUIT_ANSWER=quit|cancel answers 1.5 s after the question shows (as on macOS)
     static const quitprompt::Answer test = quitprompt::test_answer([](const char* n) -> const char* { return getenv(n); });
     static double asked = -1;
     if (ask) asked = ImGui::GetTime();
@@ -3916,7 +3916,7 @@ static bool select_hold_shortcut(const input_map::Mapping& m) {
     return !g_capturing_keys.load();
 }
 void poll_controller_shortcuts(const float* values) {
-    if (g_no_host && !getenv("WWHD_TEST_PAD")) return;
+    if (g_no_host && !getenv("TPHD_TEST_PAD")) return;
     PadValues pad;
     std::copy(values, values + input_map::kPadCount, pad.begin());
     static ReleaseGate capture_gate;
@@ -3950,7 +3950,7 @@ void poll_controller_shortcuts(const float* values) {
 void hold_select_for_settings(uint64_t device, float* game) {
     static std::mutex mu;
     static std::map<uint64_t, SelectForGame> states;
-    if (g_no_host && !getenv("WWHD_TEST_PAD")) return;
+    if (g_no_host && !getenv("TPHD_TEST_PAD")) return;
     // while a Select hold could open Settings (the conditions of poll_controller_shortcuts)
     const bool active = select_hold_shortcut(input_map::current()) && !is_open() &&
         controller_may_open_settings(input::window_focused(), input::background_controllers());
@@ -3960,7 +3960,7 @@ void hold_select_for_settings(uint64_t device, float* game) {
 bool shortcut_took_input() { return g_shortcut_took.exchange(false); }
 
 void set_open(bool open, OpenReason reason, KeyOrigin origin) {
-#ifdef WWHD_SDL_HOST
+#ifdef TPHD_SDL_HOST
     if (open && window_target::selected.load() == window_target::Window::None) return;
 #endif
     if (g_open.exchange(open) == open) return;
@@ -4019,10 +4019,10 @@ void focus_lost() {
 bool key(int code, bool down, bool repeat, int mods, KeyOrigin origin) {
     if (g_no_host_keys) return false;
 #ifdef __ANDROID__
-    if (!getenv("WWHD_ANDROID_KEYBOARD") && !captures()) return false;
+    if (!getenv("TPHD_ANDROID_KEYBOARD") && !captures()) return false;
 #endif
 #ifdef __ANDROID__
-    const int action = getenv("WWHD_ANDROID_KEYBOARD") ? input_map::shortcut_for_key(input_map::current(), code, mods) : -1;
+    const int action = getenv("TPHD_ANDROID_KEYBOARD") ? input_map::shortcut_for_key(input_map::current(), code, mods) : -1;
 #else
     const int action = input_map::shortcut_for_key(input_map::current(), code, mods);
 #endif
@@ -4175,26 +4175,26 @@ ImDrawData* frame(float pw, float ph, void (*renderer_init)()) {
         std::string v;
         if (hostui::get("perfOverlay", v))
             g_perf = int(v == "1" ? PerfOverlay::Full : v == "2" ? PerfOverlay::Minimal : PerfOverlay::Off);
-        // the saved controller choice (WWHD_PRO_CONTROLLER wins); it also hides or shows the GamePad screen
-        if (!getenv("WWHD_PRO_CONTROLLER") && hostui::get("proController", v))
+        // the saved controller choice (TPHD_PRO_CONTROLLER wins); it also hides or shows the GamePad screen
+        if (!getenv("TPHD_PRO_CONTROLLER") && hostui::get("proController", v))
             hostui::post([pro = v == "1"] { hostui::set_pro_controller(pro); });
-        // the iPhone GamePad: its paired phones, and on if it was (WWHD_REMOTE_PAD starts it anyway)
+        // the iPhone GamePad: its paired phones, and on if it was (TPHD_REMOTE_PAD starts it anyway)
         remote_pad::load_paired(hostui::get("remotePadPhones", v) ? v : std::string());  // (also when none is saved)
         if (remote_pad::host_supported() && hostui::get("remotePad", v) && v == "1") remote_pad::set_enabled(true);
-        // the saved rumble choice (WWHD_RUMBLE wins)
+        // the saved rumble choice (TPHD_RUMBLE wins)
         if (!rumble::env_override() && hostui::get("rumble", v)) rumble::set_enabled(v != "0");
 #ifdef __ANDROID__
         if (!phone_rumble::env_override() && hostui::get("phoneRumble", v)) phone_rumble::choice = phone_rumble::parse(v.c_str());
 #endif
-        // the saved aspect ratio (WWHD_ASPECT wins; issue #108: it was not remembered)
+        // the saved aspect ratio (TPHD_ASPECT wins; issue #108: it was not remembered)
         if(hostui::get("gameplayFovScale",v))aspect::set_fov_scale(strtof(v.c_str(),nullptr));
-        // the saved dynamic resolution (WWHD_DYNRES_MIN wins)
+        // the saved dynamic resolution (TPHD_DYNRES_MIN wins)
         if (!dynres::min_from_env() && hostui::get("dynResMin", v)) dynres::set_min(strtof(v.c_str(), nullptr));
-        if (!getenv("WWHD_ASPECT") && hostui::get("aspectMode", v)) {
+        if (!getenv("TPHD_ASPECT") && hostui::get("aspectMode", v)) {
             const int m = atoi(v.c_str());
             if (aspect::is_preset(m)) aspect::set_mode(m);
         }
-        // the saved gyro settings (WWHD_GYRO overrides the source)
+        // the saved gyro settings (TPHD_GYRO overrides the source)
         hostui::post([] { load_gyro(); });
     }
     if (!test.done && render::frame_count() + 1 >= test.at) {
@@ -4204,19 +4204,19 @@ ImDrawData* frame(float pw, float ph, void (*renderer_init)()) {
         if (test.quit) g_test_quit = true;
         if (test.perf) g_perf = int(PerfOverlay::Full);
         if (test.perf_minimal) g_perf = int(PerfOverlay::Minimal);
-        LOG("[overlay] test switch: %s", getenv("WWHD_TEST_OVERLAY"));
+        LOG("[overlay] test switch: %s", getenv("TPHD_TEST_OVERLAY"));
     }
-    // WWHD_TEST_OVERLAY_CLOSE=<TV frame>: the menu closed again (a test that opened it goes on playing)
-    static uint64_t test_close = getenv("WWHD_TEST_OVERLAY_CLOSE") ? strtoull(getenv("WWHD_TEST_OVERLAY_CLOSE"), nullptr, 10) : 0;
+    // TPHD_TEST_OVERLAY_CLOSE=<TV frame>: the menu closed again (a test that opened it goes on playing)
+    static uint64_t test_close = getenv("TPHD_TEST_OVERLAY_CLOSE") ? strtoull(getenv("TPHD_TEST_OVERLAY_CLOSE"), nullptr, 10) : 0;
     if (test_close && render::frame_count() + 1 >= test_close) {
         test_close = 0;
         set_open(false);
         LOG("[overlay] test switch: closed");
     }
-#ifdef WWHD_HAS_VULKAN
-    // debug: WWHD_TEST_PRESENT_MODE=mailbox@330 picks Graphics > Presentation at TV frame 330, as the
+#ifdef TPHD_HAS_VULKAN
+    // debug: TPHD_TEST_PRESENT_MODE=mailbox@330 picks Graphics > Presentation at TV frame 330, as the
     // radio button does (the swapchains are recreated)
-    static const char* tpm = getenv("WWHD_TEST_PRESENT_MODE");
+    static const char* tpm = getenv("TPHD_TEST_PRESENT_MODE");
     if (tpm) {
         const char* at = strchr(tpm, '@');
         if (render::frame_count() + 1 >= (at ? strtoull(at + 1, nullptr, 10) : 1)) {
@@ -4228,9 +4228,9 @@ ImDrawData* frame(float pw, float ph, void (*renderer_init)()) {
         }
     }
 #endif
-    // debug: WWHD_TEST_PROFILING=1@600 (or 0@N) sets Graphics > Detailed performance profiling at TV
+    // debug: TPHD_TEST_PROFILING=1@600 (or 0@N) sets Graphics > Detailed performance profiling at TV
     // frame N, as the checkbox does (saved too)
-    static const char* tprof = getenv("WWHD_TEST_PROFILING");
+    static const char* tprof = getenv("TPHD_TEST_PROFILING");
     if (tprof) {
         const char* at = strchr(tprof, '@');
         if (render::frame_count() + 1 >= (at ? strtoull(at + 1, nullptr, 10) : 1)) {
@@ -4241,9 +4241,9 @@ ImDrawData* frame(float pw, float ph, void (*renderer_init)()) {
             tprof = nullptr;
         }
     }
-    // debug: WWHD_TEST_BG_SHADERS=fast@600 (or 0@N) sets Graphics > Shader compile at TV frame N, as the
+    // debug: TPHD_TEST_BG_SHADERS=fast@600 (or 0@N) sets Graphics > Shader compile at TV frame N, as the
     // radio buttons do (saved too)
-    static const char* tbg = getenv("WWHD_TEST_BG_SHADERS");
+    static const char* tbg = getenv("TPHD_TEST_BG_SHADERS");
     if (tbg) {
         const char* at = strchr(tbg, '@');
         if (render::frame_count() + 1 >= (at ? strtoull(at + 1, nullptr, 10) : 1)) {
@@ -4284,13 +4284,13 @@ ImDrawData* frame(float pw, float ph, void (*renderer_init)()) {
     }
     perf::set_demand(perf, open && shown_builtin() == kGraphics, perfMode == PerfOverlay::Full);
     // Headless report QA uses the same formatter as the clipboard button; no clipboard mutation.
-    // WWHD_TEST_PERF_REPORT=file (at WWHD_TEST_PERF_REPORT_AT presented frames, default 300), or
+    // TPHD_TEST_PERF_REPORT=file (at TPHD_TEST_PERF_REPORT_AT presented frames, default 300), or
     // file@frames,file@frames,... for several reports in one run
     struct TestReport { std::string path; uint64_t at; bool written; };
     static std::vector<TestReport> testReports = [] {
         std::vector<TestReport> list;
-        const char* e = getenv("WWHD_TEST_PERF_REPORT");
-        const char* a = getenv("WWHD_TEST_PERF_REPORT_AT");
+        const char* e = getenv("TPHD_TEST_PERF_REPORT");
+        const char* a = getenv("TPHD_TEST_PERF_REPORT_AT");
         const uint64_t defaultAt = a ? strtoull(a, nullptr, 10) : 300;
         for (std::string rest = e ? e : ""; !rest.empty();) {
             const size_t comma = rest.find(',');
@@ -4325,7 +4325,7 @@ ImDrawData* frame(float pw, float ph, void (*renderer_init)()) {
             if (!line.empty()) toast = std::move(line);
         }
     const bool stereoPointer=stereo::frame.mode!=stereo::Off && g_stereo_pointer_visible.load()
-#ifdef WWHD_SDL_HOST
+#ifdef TPHD_SDL_HOST
         && window_target::selected.load()==window_target::Window::TV
 #endif
         ;
@@ -4440,7 +4440,7 @@ ImDrawData* frame(float pw, float ph, void (*renderer_init)()) {
     if (text) {
         float pad[input_map::kPadCount];
         std::copy(std::begin(U.values), std::end(U.values), pad);
-        if (g_no_host) test_pad(pad);  // WWHD_TEST_PAD drives the on-screen keyboard in test runs
+        if (g_no_host) test_pad(pad);  // TPHD_TEST_PAD drives the on-screen keyboard in test runs
         if (text_entry::draw(pad)) {
             // answered: the button that confirmed stays from the game until released (release_gate.h)
             for (auto& k : g_held_keys) k = false;
@@ -4464,8 +4464,8 @@ ImDrawData* frame(float pw, float ph, void (*renderer_init)()) {
         ImGui::End();
     }
     g_layer_mouse = !open && layer && io.WantCaptureMouse;
-    // test aid: WWHD_TEST_LOG_HOVER=1 logs the window under the pointer when it changes, and each click
-    static const bool log_hover = getenv("WWHD_TEST_LOG_HOVER") != nullptr;
+    // test aid: TPHD_TEST_LOG_HOVER=1 logs the window under the pointer when it changes, and each click
+    static const bool log_hover = getenv("TPHD_TEST_LOG_HOVER") != nullptr;
     if (log_hover) {
         static std::string last;
         const ImGuiWindow* hw = ImGui::GetCurrentContext()->HoveredWindow;

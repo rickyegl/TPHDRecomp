@@ -38,7 +38,7 @@
 #include "gfx/renderer.h"
 #include "gfx/shader_prebuild.h"
 #include "gfx/gamepad_backdrop_options.h"
-#if defined(__APPLE__) && defined(WWHD_HAS_METAL)
+#if defined(__APPLE__) && defined(TPHD_HAS_METAL)
 #include "gfx/player_question.h"
 #endif
 #include "overlay/hostui.h"
@@ -53,7 +53,7 @@
 #include "build_info.h"
 #include "pipeline_runtime_identity.h"
 extern "C" unsigned g_mod_hook_count;  // mods/guest_mods.cpp: set by a game-code build with code-mod support
-#ifdef WWHD_DECOMP
+#ifdef TPHD_DECOMP
 #include "decomp/decomp.h"
 #endif
 #include "crashrec.h"
@@ -79,7 +79,7 @@ extern "C" unsigned g_mod_hook_count;  // mods/guest_mods.cpp: set by a game-cod
 #include "overlay/randomizer_tab.h"
 #include "editor/editor_game.h"
 #include "editor/mcp_game.h"
-#if defined(WWHD_SDL_HOST) && !defined(__ANDROID__)
+#if defined(TPHD_SDL_HOST) && !defined(__ANDROID__)
 #include <SDL3/SDL_messagebox.h>
 #endif
 #ifdef __ANDROID__
@@ -88,14 +88,14 @@ extern "C" unsigned g_mod_hook_count;  // mods/guest_mods.cpp: set by a game-cod
 namespace interp { void set_mode(int); }
 #endif
 
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 namespace gfxvk { int renderer_smoke_test(); int warm_headstart_shaders(); }
 #ifdef __ANDROID__
 namespace gfxvk { int android_display_smoke_test(); }
 namespace gx2 { void shutdown_vulkan_caches(); }
 #endif
 #endif
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
 int gfx_headstart_warm();  // gfx/shader_headstart.mm
 #endif
 
@@ -117,13 +117,13 @@ static void crash_log_raw(int fd, const char* s, size_t n) {
 }
 static void crash_out(int fd, const char* s, size_t n) { crash_context::redact(fd, {s,n}, crash_raw); }
 static void crash_log_only(int fd, const char* s, size_t n) { crash_context::redact(fd, {s,n}, crash_log_raw); }
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 extern "C" void wwhd_compile_journal_on_crash() __attribute__((weak));  // gfx/vulkan/compile_journal.cpp
 #endif
 
 static void crash_handler(int sig, siginfo_t* si, void* uctx) {
     // a crash while compiling a shader or pipeline: noted so the next start leaves it out (compile_journal.h)
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     if (wwhd_compile_journal_on_crash) wwhd_compile_journal_on_crash();
 #endif
     uintptr_t a = (uintptr_t)si->si_addr;
@@ -297,10 +297,10 @@ static void init_data_imports() {
 // on the SDL host, a native alert on the macOS app (AppKit host, gfx/player_question.mm); elsewhere,
 // and in test runs, each question takes its safe answer.
 static int ask_player(const std::string& title, const std::string& text, const std::vector<std::string>& buttons) {
-#if defined(__APPLE__) && defined(WWHD_HAS_METAL) && !defined(WWHD_SDL_HOST)
+#if defined(__APPLE__) && defined(TPHD_HAS_METAL) && !defined(TPHD_SDL_HOST)
     return gfx::ask_player_alert(title, text, buttons);
-#elif defined(WWHD_SDL_HOST) && !defined(__ANDROID__)
-    const char* hidden = getenv("WWHD_HIDDEN_WINDOWS");
+#elif defined(TPHD_SDL_HOST) && !defined(__ANDROID__)
+    const char* hidden = getenv("TPHD_HIDDEN_WINDOWS");
     if (hidden && *hidden && strcmp(hidden, "0") != 0) return -1;
     std::vector<SDL_MessageBoxButtonData> data;
     for (size_t i = 0; i < buttons.size(); i++)
@@ -327,9 +327,9 @@ static void apply_portable_mode() {
         setenv(k, v.c_str(), 0);
 #endif
     };
-    set("WWHD_STATE_DIR", u + "/states");
+    set("TPHD_STATE_DIR", u + "/states");
 #ifdef __APPLE__
-    set("WWHD_DISPLAY_SETTINGS", u + "/display.plist");
+    set("TPHD_DISPLAY_SETTINGS", u + "/display.plist");
 #endif
 }
 
@@ -349,7 +349,7 @@ static void default_vulkan_cpu_paths() {
 
 // captures/wwhd.log: the whole log of this run (the previous run's is kept as wwhd-previous.log), so
 // players can attach it to an issue; on Windows the console output of the game is otherwise lost.
-// User paths are redacted as in crash logs. WWHD_LOG_FILE=<path> writes elsewhere, =0 turns it off
+// User paths are redacted as in crash logs. TPHD_LOG_FILE=<path> writes elsewhere, =0 turns it off
 // (Android: on by default). The file stops at 64 MiB.
 static int g_log_fd = -1;
 static size_t g_log_bytes = 0;
@@ -389,14 +389,14 @@ static void index_game_functions() {
 }
 
 // Android defaults on; elsewhere the player turns on Graphics > "Write a log file" (logFile=1),
-// or WWHD_LOG_FILE is set: 1 = the default file, a path = that file, 0 = off.
+// or TPHD_LOG_FILE is set: 1 = the default file, a path = that file, 0 = off.
 static void start_log_file(bool error = false) {
-    const char* e = getenv("WWHD_LOG_FILE");
+    const char* e = getenv("TPHD_LOG_FILE");
     if (error) e = "1"; // preserve diagnostics even when continuous logging is disabled
     if (e && !strcmp(e, "0")) return;
     const bool chosen = e && *e && strcmp(e, "1");  // a path
     std::string saved;
-    const char* overlay_trace = getenv("WWHD_OVERLAY_TRACE");
+    const char* overlay_trace = getenv("TPHD_OVERLAY_TRACE");
     const bool tracing_overlay = overlay_trace && !strcmp(overlay_trace,"1");
     const bool hasSaved = hostui::get("logFile", saved);
 #ifdef __ANDROID__
@@ -405,12 +405,12 @@ static void start_log_file(bool error = false) {
     const bool enabledBySetting = hasSaved && saved == "1";
 #endif
     if (!(e && *e) && !tracing_overlay && !enabledBySetting) return;
-    std::string path = chosen ? e : "captures/wwhd.log";
+    std::string path = chosen ? e : "captures/tphd.log";
     std::error_code ec;
     if (!chosen) {
         std::filesystem::create_directories("captures", ec);
-        std::filesystem::remove("captures/wwhd-previous.log", ec);
-        std::filesystem::rename(path, "captures/wwhd-previous.log", ec);
+        std::filesystem::remove("captures/tphd-previous.log", ec);
+        std::filesystem::rename(path, "captures/tphd-previous.log", ec);
     }
 #ifdef _WIN32
     g_log_fd = _open(path.c_str(), _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY, _S_IREAD | _S_IWRITE);
@@ -425,7 +425,7 @@ static void start_log_file(bool error = false) {
 
 // Started outside its data folder (bin/wwhd.exe from another folder, issue #266): the game works in the
 // data folder found from its own location, exactly as when setup's launcher starts it there
-// (platform/start_folder.h). Relative paths in the arguments and in WWHD_ settings keep meaning the
+// (platform/start_folder.h). Relative paths in the arguments and in TPHD_ settings keep meaning the
 // folder it was started in. The line for the log (after the version line): empty when nothing changed.
 #ifndef _WIN32
 extern char** environ;
@@ -436,7 +436,7 @@ static void enter_data_folder(int argc, char** argv) {
     std::string chosen;
     for (int i = 1; i + 1 < argc; i++)
         if (!strcmp(argv[i], "--data-dir")) chosen = argv[i + 1];
-    const char* install = getenv("WWHD_INSTALL_DIR");
+    const char* install = getenv("TPHD_INSTALL_DIR");
     std::error_code ec;
     const fs::path here = fs::current_path(ec);
     if (ec) return;
@@ -501,15 +501,15 @@ int main(int argc, char** argv) {
     for (int i = 1; i + 1 < argc; ++i) {
         if (!strcmp(argv[i], "--user-dir")) {
 #ifdef _WIN32
-            _putenv_s("WWHD_USER_DIR", argv[++i]);
+            _putenv_s("TPHD_USER_DIR", argv[++i]);
 #else
-            setenv("WWHD_USER_DIR", argv[++i], 1);
+            setenv("TPHD_USER_DIR", argv[++i], 1);
 #endif
         } else if (!strcmp(argv[i], "--shader-prebuild-root")) shader_prebuild_root = argv[++i];
         else if (!strcmp(argv[i], "--shader-prebuild-result")) shaderprebuild::resultPath = argv[++i];
         else if (!strcmp(argv[i], "--shader-prebuild-library")) shaderprebuild::runtimeLibrary = argv[++i];
     }
-#ifdef WWHD_DECOMP
+#ifdef TPHD_DECOMP
     // the decomp version: never swapped for the normal game's code-mod build (g_mod_hook_count: its own code-mod support)
     mods::code::startup(argc, argv, true, g_mod_hook_count != 0);
 #else
@@ -532,19 +532,19 @@ int main(int argc, char** argv) {
         setenv("XDG_CONFIG_HOME", (std::string(dir) + "/config").c_str(), 1);
         // draw batching (the default everywhere since; kept explicit) and the CPU paths
         // (default_vulkan_cpu_paths) are on; env.txt can turn any off
-        setenv("WWHD_VK_DRAW_BATCH", "2048", 0);
+        setenv("TPHD_VK_DRAW_BATCH", "2048", 0);
         // 60 fps (frame interpolation) is on unless chosen otherwise (settings.ini, read when the
         // renderer starts); platform/perf_hint.cpp pauses it where the phone cannot keep up
-        if (!getenv("WWHD_INTERP") && !getenv("WWHD_TRUE60")) interp::set_mode(1);
+        if (!getenv("TPHD_INTERP") && !getenv("TPHD_TRUE60")) interp::set_mode(1);
         // setup's models step (ModelPrepareActivity, tools/android/android_models.py): the game's output (its
-        // WWHD-PROGRESS lines) goes to WWHD_STDOUT_FILE, which setup reads as the desktop setup reads a game's
+        // WWHD-PROGRESS lines) goes to TPHD_STDOUT_FILE, which setup reads as the desktop setup reads a game's
         // output; env.txt then adds options but never replaces one the step set
-        const char* sweep = getenv("WWHD_DSWEEP");
-        if (const char* out = getenv("WWHD_STDOUT_FILE"); out && *out) {
+        const char* sweep = getenv("TPHD_DSWEEP");
+        if (const char* out = getenv("TPHD_STDOUT_FILE"); out && *out) {
             if (freopen(out, "a", stdout)) setvbuf(stdout, nullptr, _IOLBF, 0);
             else fprintf(stderr, "cannot write %s\n", out);
         }
-        // env.txt there: one NAME=value per line (the WWHD_ options of the README); # comments
+        // env.txt there: one NAME=value per line (the TPHD_ options of the README); # comments
         if (FILE* f = fopen("env.txt", "r")) {
             char line[512];
             while (fgets(line, sizeof line, f)) {
@@ -563,7 +563,7 @@ int main(int argc, char** argv) {
         }
         // the models step's own working folder: an attempt's log and crash reports stay out of the player's
         // captures/ (a model that stops the game is expected there, not a crash to report)
-        if (const char* cwd = getenv("WWHD_CWD"); cwd && *cwd && chdir(cwd) != 0)
+        if (const char* cwd = getenv("TPHD_CWD"); cwd && *cwd && chdir(cwd) != 0)
             fprintf(stderr, "cannot enter %s\n", cwd);
     }
 #endif
@@ -573,7 +573,7 @@ int main(int argc, char** argv) {
     std::string randomizer_files;  // --randomizer-files
     bool install_story_notebook = false;
     bool start_mcp = false;
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     bool renderer_smoke = false;
 #ifdef __ANDROID__
     bool display_smoke = false;
@@ -589,29 +589,29 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--install-story-notebook")) install_story_notebook = true;  // setup's step (mods/required.h)
         else if (!strcmp(argv[i], "--editor")) editor::set_launch_mode(true);  // the world editor (docs/mod-editor.md)
         else if (!strcmp(argv[i], "--mcp")) start_mcp = true;  // with --editor: Claude / MCP access on at start
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
         else if (!strcmp(argv[i], "--renderer-smoke")) renderer_smoke = true;
 #ifdef __ANDROID__
-        else if (!strcmp(argv[i], "--shared-general-smoke")) setenv("WWHD_VK_SHARED_GENERAL", "1", 1);
-        else if (!strcmp(argv[i], "--isolated-secondary-smoke")) setenv("WWHD_VK_ISOLATED_SECONDARY", "1", 1);
+        else if (!strcmp(argv[i], "--shared-general-smoke")) setenv("TPHD_VK_SHARED_GENERAL", "1", 1);
+        else if (!strcmp(argv[i], "--isolated-secondary-smoke")) setenv("TPHD_VK_ISOLATED_SECONDARY", "1", 1);
         else if (!strcmp(argv[i], "--display-smoke")) {
             renderer_smoke = true; display_smoke = true;
-            setenv("WWHD_VK_GPU_TIMESTAMPS", "1", 0); // optional, game-free measurements
-            setenv("WWHD_VK_STATS", "1", 0); // attribute acquire/present/submission delays
+            setenv("TPHD_VK_GPU_TIMESTAMPS", "1", 0); // optional, game-free measurements
+            setenv("TPHD_VK_STATS", "1", 0); // attribute acquire/present/submission delays
         }
 #endif
 #endif
     }
-    // test aids (phone runs: no console, no arguments over adb): WWHD_TEST_STDERR=<path> writes stderr to that file
-    // (the Vulkan warm's and the model sweep's lines); WWHD_TEST_WARM_SHADERS=1 is --warm-shaders
-    if (const char* e = getenv("WWHD_TEST_STDERR"); e && *e && freopen(e, "a", stderr)) setvbuf(stderr, nullptr, _IOLBF, 0);
-    if (const char* e = getenv("WWHD_TEST_WARM_SHADERS"); e && !strcmp(e, "1")) warm_shaders = true;
-    // (the Vulkan backend's pipeline cache: WWHD_VK_WARM_PRUNE rebuilds it only in this mode)
+    // test aids (phone runs: no console, no arguments over adb): TPHD_TEST_STDERR=<path> writes stderr to that file
+    // (the Vulkan warm's and the model sweep's lines); TPHD_TEST_WARM_SHADERS=1 is --warm-shaders
+    if (const char* e = getenv("TPHD_TEST_STDERR"); e && *e && freopen(e, "a", stderr)) setvbuf(stderr, nullptr, _IOLBF, 0);
+    if (const char* e = getenv("TPHD_TEST_WARM_SHADERS"); e && !strcmp(e, "1")) warm_shaders = true;
+    // (the Vulkan backend's pipeline cache: TPHD_VK_WARM_PRUNE rebuilds it only in this mode)
     if (warm_shaders) {
 #ifdef _WIN32
-        _putenv_s("WWHD_WARMING_SHADERS", "1");
+        _putenv_s("TPHD_WARMING_SHADERS", "1");
 #else
-        setenv("WWHD_WARMING_SHADERS", "1", 1);
+        setenv("TPHD_WARMING_SHADERS", "1", 1);
 #endif
     }
     crash_context::initialize();
@@ -625,12 +625,12 @@ int main(int argc, char** argv) {
     install_crash_handler();
     start_log_file();
     {
-        // Settings > Graphics > Detailed performance profiling (render_prof.h; WWHD_PROFILE wins)
+        // Settings > Graphics > Detailed performance profiling (render_prof.h; TPHD_PROFILE wins)
         std::string saved;
         rprof::start(hostui::get(rprof::kSettingKey, saved) && saved == "1");
         gfx::gamepad_backdrop::load_options();
         // Settings > Graphics > Shader compile: off (default) / fast (background_shaders.h;
-        // WWHD_BG_SHADERS wins)
+        // TPHD_BG_SHADERS wins)
         bgshaders::start(bgshaders::parse_level(hostui::get(bgshaders::kSettingKey, saved) ? saved.c_str() : nullptr));
     }
     exception_report::sink.store(+[](const char* message) noexcept {
@@ -638,10 +638,10 @@ int main(int argc, char** argv) {
         std::call_once(error_log, [] { if (g_log_fd < 0) start_log_file(true); });
         LOG("[runtime error] %s", message);
     }, std::memory_order_release);
-    if (const char* mode = getenv("WWHD_TEST_RUNTIME_ERROR")) {
+    if (const char* mode = getenv("TPHD_TEST_RUNTIME_ERROR")) {
         if (!strcmp(mode, "fatal")) fatal("synthetic fatal message");
         synthetic_game_frame(nullptr, +[](Cpu*) {
-            const char* mode = getenv("WWHD_TEST_RUNTIME_ERROR");
+            const char* mode = getenv("TPHD_TEST_RUNTIME_ERROR");
             if (!strcmp(mode, "explicit")) exception_report::raise("synthetic explicit message");
             if (!strcmp(mode, "library")) throw std::out_of_range("synthetic library message");
             throw 42;
@@ -659,10 +659,10 @@ int main(int argc, char** argv) {
         ss::notice(hint);
     }
 #endif
-    // test aid: WWHD_TEST_HOST_CRASH=1 crashes inside a system library (strlen of a bad pointer), so
+    // test aid: TPHD_TEST_HOST_CRASH=1 crashes inside a system library (strlen of a bad pointer), so
     // the crash log's module names can be checked (CTest crash_log_module, runtime/tools/crash_log_test.cmake)
-    if (getenv("WWHD_TEST_HOST_CRASH")) {
-        LOG("[boot] WWHD_TEST_HOST_CRASH: crashing on purpose in the C library");
+    if (getenv("TPHD_TEST_HOST_CRASH")) {
+        LOG("[boot] TPHD_TEST_HOST_CRASH: crashing on purpose in the C library");
         size_t (*volatile len)(const char*) = strlen;
 #ifndef _WIN32
         // the C library's own strlen: zig links its own copy into the executable (Linux releases)
@@ -670,10 +670,10 @@ int main(int argc, char** argv) {
 #endif
         LOG("%zu", len((const char*)(uintptr_t)16));
     }
-    // Metal, Vulkan or a registered platform backend: --renderer=, WWHD_RENDERER_RUNTIME, Graphics > Renderer
+    // Metal, Vulkan or a registered platform backend: --renderer=, TPHD_RENDERER_RUNTIME, Graphics > Renderer
     // (gfx/renderer.h, gfx/renderer_ext.h)
     render::choose(argc, argv);
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     if(renderer_smoke) {
         // GPU self-test of the Vulkan renderer (no game files): always Vulkan, no fallback
         int result = 1;
@@ -697,7 +697,7 @@ int main(int argc, char** argv) {
         return result;
     }
 #endif
-#ifdef WWHD_DECOMP
+#ifdef TPHD_DECOMP
     // the decomp version plays only the game as it is (decomp_mods.cpp): a seed chosen on the Randomizer page needs the
     // normal game (setup starts that one for it); started anyway, it says so and plays the unrandomized game
     if (const std::string seed = decomp::mods::randomizer_conflict(); !seed.empty()) {
@@ -712,10 +712,10 @@ int main(int argc, char** argv) {
     if (randomizer::compiled_seed()) {
         // An in-app seed plays its changed files over the installed game (setup --randomize); a seed
         // installed as a whole output folder is the game folder itself.
-        // (the install folder: a code-mod build's WWHD_INSTALL_DIR, the macOS app's data folder it starts in,
+        // (the install folder: a code-mod build's TPHD_INSTALL_DIR, the macOS app's data folder it starts in,
         // or the folder holding the game)
         std::vector<std::filesystem::path> installs;
-        if (const char* install = std::getenv("WWHD_INSTALL_DIR")) installs.emplace_back(install);
+        if (const char* install = std::getenv("TPHD_INSTALL_DIR")) installs.emplace_back(install);
         std::error_code ec;
         installs.push_back(std::filesystem::current_path(ec));
         installs.push_back(std::filesystem::absolute(config::game_dir, ec).parent_path());
@@ -764,7 +764,7 @@ int main(int argc, char** argv) {
 #ifdef __ANDROID__
     constexpr const char* mod_recovery = "To recover from a failed launch, return to setup, turn code mods off and rebuild. Then disable the problematic mod in Settings > Mods before turning code mods on again.";
 #else
-    constexpr const char* mod_recovery = "To recover, launch with WWHD_CODE_MODS=0, disable the problematic mod in Settings > Mods, then restart.";
+    constexpr const char* mod_recovery = "To recover, launch with TPHD_CODE_MODS=0, disable the problematic mod in Settings > Mods, then restart.";
 #endif
     // --save with the install's own folder is how every launcher starts the game: that is the default
     // folder, not an override. Decided on the folder as given, before a randomized game or a save
@@ -775,7 +775,7 @@ int main(int argc, char** argv) {
         std::error_code ec;
         std::vector<std::filesystem::path> installs{std::filesystem::path(host::exe_dir()).parent_path(),
                                                     std::filesystem::current_path(ec)};
-        if (const char* install = std::getenv("WWHD_INSTALL_DIR")) installs.emplace_back(install);
+        if (const char* install = std::getenv("TPHD_INSTALL_DIR")) installs.emplace_back(install);
         save_override = !save_folder::install_default(config::save_dir, installs);
     }
 #endif
@@ -827,7 +827,7 @@ int main(int argc, char** argv) {
         save_paths.protected_roots=save_policy.protected_roots;
         ss::set_save_profile(save_profile,save_paths);
 #ifdef __ANDROID__
-        if(!warm_shaders&&!getenv("WWHD_DSWEEP")&&host::android::save_profile_preparation_available())
+        if(!warm_shaders&&!getenv("TPHD_DSWEEP")&&host::android::save_profile_preparation_available())
             host::android::prepare_game_save(std::filesystem::absolute(config::save_dir).string());
 #endif
     } catch(const std::exception& e) {
@@ -857,7 +857,7 @@ int main(int argc, char** argv) {
     // game code with mod hooks while the code-mod setting is off: guest code mods stay unloaded, the port's own
     // hooked services (story mods, the editor's live edits) still run; without hooks guestmods::init says so
     if (guestmods::hooks_built() && !mods::code::enabled())
-        LOG("[code mods] off (setting or WWHD_CODE_MODS): guest code mods are not loaded; the port's own services keep their hooks");
+        LOG("[code mods] off (setting or TPHD_CODE_MODS): guest code mods are not loaded; the port's own services keep their hooks");
     try { mods::packages::initialize(); }
     catch(const std::exception& e) { fatal("Cannot start mods: %s\n%s",e.what(),mod_recovery); }
     // GameCube player models: the save files' choices (mod manager) to the runtime, live (mods/player_models.h)
@@ -921,7 +921,7 @@ int main(int argc, char** argv) {
         _exit(ok ? 0 : 1);
     }
     if (mods::packages::has_code_mod_support() && mods::required::check_local()) mods::packages::refresh_guest_startup();
-    // the world editor's inspector: only with --editor (or WWHD_EDITOR=1), so a normal start copies no manifest
+    // the world editor's inspector: only with --editor (or TPHD_EDITOR=1), so a normal start copies no manifest
     // into an editor session; set_launch_mode ran in the argument loop above, before any package loads
     if (editor::enabled()) guestmods::set_package_observer(editor::register_package);
     try { guestmods::init(); }  // trusted manager packages, before guest threads start
@@ -939,20 +939,20 @@ int main(int argc, char** argv) {
         story_world_arrival::register_overlay();
         LOG("[world_island] arrival notices %s", story_world_arrival::registered() ? "on" : "unavailable (the overlay started already)");
     }
-#ifdef WWHD_DECOMP
+#ifdef TPHD_DECOMP
     decomp::init();  // decomp build: which functions run decompiled (runtime/src/decomp), after the mods
 #endif
     init_data_imports();
     mem_setup_heaps(m.data_end);
     threads::init(m);
 #ifdef _WIN32
-    hw_watch::start();  // debug: WWHD_HW_WATCH=ADDR (platform/hw_watch_win.cpp)
+    hw_watch::start();  // debug: TPHD_HW_WATCH=ADDR (platform/hw_watch_win.cpp)
 #endif
 
-    // argv as the system gives it (code/cos.xml argstr: the rpx name only), plus WWHD_GUEST_ARGS or else game_id::kDefaultGuestArgs (space-
+    // argv as the system gives it (code/cos.xml argstr: the rpx name only), plus TPHD_GUEST_ARGS or else game_id::kDefaultGuestArgs (space-
     // separated, e.g. TP's --develop / --nodevelop)
     std::vector<std::string> guest_args{game_id::kRpx};
-    if (const char* e = getenv("WWHD_GUEST_ARGS") ? getenv("WWHD_GUEST_ARGS") : game_id::kDefaultGuestArgs) {
+    if (const char* e = getenv("TPHD_GUEST_ARGS") ? getenv("TPHD_GUEST_ARGS") : game_id::kDefaultGuestArgs) {
         std::string a;
         for (const char* p = e;; p++) {
             if (*p && *p != ' ') { a += *p; continue; }
@@ -1001,10 +1001,10 @@ int main(int argc, char** argv) {
     if (warm_shaders || pending_shader_warm) {
         int warm_result = 1;
         // compile the shader head start once (fills the macOS Metal shader cache), then quit
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
         if (render::active() == render::Api::Metal) warm_result = gfx_headstart_warm();
 #endif
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
         if (render::active() == render::Api::Vulkan) warm_result = gfxvk::warm_headstart_shaders();
 #endif
         if (pending_shader_warm && !shaderprebuild::finish_pending(warm_result == 0)) warm_result = 1;

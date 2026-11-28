@@ -14,22 +14,22 @@
 // thread once per TV present (frame()); option changes go back to the main thread (hostui::post).
 //
 // Test switches:
-//   WWHD_TEST_OVERLAY=open[:<tab>][@<frame>]   open the overlay (tab: saves, graphics, display, audio, mods,
+//   TPHD_TEST_OVERLAY=open[:<tab>][@<frame>]   open the overlay (tab: saves, graphics, display, audio, mods,
 //                                              controls, about, or an added tab's id) at TV frame <frame>
 //                                              (default 1)
-//   WWHD_TEST_MOD_DISABLE/WWHD_TEST_MOD_REMOVE=<id>  normal package actions in headless runs
-//   WWHD_TEST_CATALOGUE_INSTALL=<id>         refresh and install through the normal catalogue UI worker
+//   TPHD_TEST_MOD_DISABLE/TPHD_TEST_MOD_REMOVE=<id>  normal package actions in headless runs
+//   TPHD_TEST_CATALOGUE_INSTALL=<id>         refresh and install through the normal catalogue UI worker
 //                                              (headless tests only; open the Mods tab separately)
-//   WWHD_TEST_MOD_SETUP=<id>               drive required setup steps with normal APIs/trust
-//   WWHD_TEST_GAME_SOURCES=<absolute JSON>  game-ID -> local path; setup diagnostics require
+//   TPHD_TEST_MOD_SETUP=<id>               drive required setup steps with normal APIs/trust
+//   TPHD_TEST_GAME_SOURCES=<absolute JSON>  game-ID -> local path; setup diagnostics require
 //                                              NO_HOST_INPUT and explicit MOD_MANAGER_DIR too
-//   WWHD_TEST_OVERLAY=perf                     only the performance overlay
-//   WWHD_TEST_OVERLAY=perf-minimal             only the minimal performance overlay (one line)
-//   WWHD_TEST_PERF_REPORT=<file>                export the clipboard report in a headless test
-//   WWHD_TEST_PERF_REPORT_AT=<frame>            export at this presented frame (default 300)
-//   WWHD_TEST_PERF_REPORT=<file>@<frame>,...    several reports, each at its presented frame
-//   WWHD_TEST_PROFILING=1@<frame> (or 0@)       set Graphics > Detailed performance profiling at a TV frame
-//   WWHD_TEST_BG_SHADERS=fast@<frame> (or 0@)   set Graphics > Shader compile at a TV frame
+//   TPHD_TEST_OVERLAY=perf                     only the performance overlay
+//   TPHD_TEST_OVERLAY=perf-minimal             only the minimal performance overlay (one line)
+//   TPHD_TEST_PERF_REPORT=<file>                export the clipboard report in a headless test
+//   TPHD_TEST_PERF_REPORT_AT=<frame>            export at this presented frame (default 300)
+//   TPHD_TEST_PERF_REPORT=<file>@<frame>,...    several reports, each at its presented frame
+//   TPHD_TEST_PROFILING=1@<frame> (or 0@)       set Graphics > Detailed performance profiling at a TV frame
+//   TPHD_TEST_BG_SHADERS=fast@<frame> (or 0@)   set Graphics > Shader compile at a TV frame
 #pragma once
 #include <cstdint>
 #include <string>
@@ -99,8 +99,8 @@ bool wants_text();
 bool mouse_move(float nx, float ny, bool touch = false);
 bool pointer_shortcut(int code, bool down); // physical mouse buttons/wheel, before game mouse handling
 bool mouse_button(int button, bool down, bool touch = false);  // 0 left, 1 right, 2 middle
-// Test aid for scripted hidden runs (the world editor's WWHD_TEST_EDITOR_DRAG): the pointer at (nx, ny) in 0..1
-// of the picture and the left button, as if the host had sent them (also with WWHD_NO_HOST_INPUT).
+// Test aid for scripted hidden runs (the world editor's TPHD_TEST_EDITOR_DRAG): the pointer at (nx, ny) in 0..1
+// of the picture and the left button, as if the host had sent them (also with TPHD_NO_HOST_INPUT).
 void test_pointer(float nx, float ny, bool down);
 void set_stereo_pointer_visible(bool visible); // host: pointer is inside the TV window
 bool mouse_wheel(float dx, float dy);      // in lines, +y = away from the user

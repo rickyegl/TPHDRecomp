@@ -3,7 +3,7 @@
 #include "vertex_format_policy.h"
 #include "loader.h"
 #include "barrier_state.h"
-#ifdef WWHD_SDL_HOST
+#ifdef TPHD_SDL_HOST
 #include <SDL3/SDL.h>
 #endif
 #include <atomic>
@@ -66,7 +66,7 @@ struct Surface {
 struct SurfaceDesc { uint32_t addr=0,mipAddr=0,width=0,height=0,slices=1,pitch=0,mips=1,format=0,dim=1,tileMode=0,swizzle=0; bool isDepth=false;
                      gfx::SizeRequest sizeRequest; /* from the drawing pass (Surface::sizeClaim) */ };
 struct Screen {
-#ifdef WWHD_SDL_HOST
+#ifdef TPHD_SDL_HOST
  std::atomic<SDL_Window*> window{nullptr};
 #else
  void* window=nullptr; // CAMetalLayer of the AppKit view (display.mm)
@@ -187,7 +187,7 @@ struct Renderer {
  const char* renderingReason="not initialized";
  bool portabilitySubset=false,imageViewSwizzle=true,imageViewReinterpretation=true;
  PFN_vkSetHdrMetadataEXT setHdrMetadata=nullptr; // VK_EXT_hdr_metadata, when the device offers it
- bool attachmentViewUsage=false; // attachment views name their usage (issue #144: Intel; WWHD_VK_ATTACHMENT_VIEW_USAGE)
+ bool attachmentViewUsage=false; // attachment views name their usage (issue #144: Intel; TPHD_VK_ATTACHMENT_VIEW_USAGE)
  bool imageView2DOn3DImage=true; // 2D views of volume slices (render targets); core Vulkan 1.1, optional in the portability subset
  bool samplerMipLodBias=true,separateStencilMaskRef=true,constantAlphaColorBlendFactors=true,vertexAttributeAccessBeyondStride=true,samplerMirrorClampToEdge=false;
  VkPhysicalDeviceProperties properties{}; VkQueue queue=VK_NULL_HANDLE; uint32_t queueFamily=0;
@@ -224,7 +224,7 @@ struct Renderer {
  // Upload arena memory is HOST_CACHED|HOST_COHERENT (every block so far): CPU reads of it are as fast as
  // heap reads (Apple silicon/MoltenVK, many UMA drivers). uploadReadsDirect: the snapshot reuse caches
  // and the native index scan may read mapped upload slices instead of keeping CPU copies (auto: when
- // uploadCached; WWHD_VK_UPLOAD_READS=shadow|direct forces a mode). Set by allocate_upload.
+ // uploadCached; TPHD_VK_UPLOAD_READS=shadow|direct forces a mode). Set by allocate_upload.
  bool uploadCached=false,uploadReadsDirect=false;
  std::vector<std::function<void()>> completions;
  std::vector<Buffer> garbageBuffers;
@@ -251,7 +251,7 @@ struct Renderer {
   bool retainedUnsubmitted=false;
   DeferredCommands* deferredOwner=nullptr;
   uint64_t serial=0; // Submission order on the single graphics queue.
-  uint64_t recordedFrame=0; // R.frame when sealed: frames in flight (WWHD_VK_STATS)
+  uint64_t recordedFrame=0; // R.frame when sealed: frames in flight (TPHD_VK_STATS)
   uint64_t recordWorkerSerial=0; // CPU acknowledgment before ANY fence query or pool reuse.
   std::vector<UploadBlock> uploadBlocks;
   std::vector<std::function<void()>> completions;
@@ -260,7 +260,7 @@ struct Renderer {
   std::vector<RetiredImage> garbageImages;
   std::vector<bufcache::Region> garbageCacheRegions;
  };
- // The submission ring (submission_pool.h): sized at device creation, WWHD_VK_SUBMISSION_POOL.
+ // The submission ring (submission_pool.h): sized at device creation, TPHD_VK_SUBMISSION_POOL.
  std::deque<Submission> submissions=std::deque<Submission>(4);
  size_t activeSubmission=0;
  Screen tv,drc;
@@ -312,10 +312,10 @@ Buffer create_buffer(VkDeviceSize size,VkBufferUsageFlags usage,VkMemoryProperty
 // host-visible TRANSFER_DST buffer the CPU reads back, host-cached where available
 Buffer create_readback_buffer(VkDeviceSize size);
 UploadSlice allocate_upload(VkDeviceSize size,VkDeviceSize alignment);
-// WWHD_VK_WARM_PRUNE=1 during the setup's preparation (--warm-shaders): the driver cache is rebuilt from the recipes
+// TPHD_VK_WARM_PRUNE=1 during the setup's preparation (--warm-shaders): the driver cache is rebuilt from the recipes
 bool warm_prune_enabled();
 // A slice of the current submission's upload arena only if it fits in a block it already has (no new block);
-// an empty slice otherwise. Texture staging (surfaces.cpp upload_surface, WWHD_VK_TEXTURE_STAGING).
+// an empty slice otherwise. Texture staging (surfaces.cpp upload_surface, TPHD_VK_TEXTURE_STAGING).
 UploadSlice allocate_upload_no_grow(VkDeviceSize size,VkDeviceSize alignment);
 // Renderer smoke tests exercise the production snapshot helper with host data.
 UploadSlice vertex_window_smoke_snapshot(uint32_t binding,uint32_t address,
@@ -345,13 +345,13 @@ void create_surface_image(Surface*,bool forRendering,VkExtent3D explicitExtent =
                           uint32_t sharedQueueFamily = VK_QUEUE_FAMILY_IGNORED);
 void reset_ao_private_cache();
 void destroy_surface_image(Surface*);
-// once per frame (swap): the texture budget's sweep (WWHD_VK_TEXTURE_BUDGET)
+// once per frame (swap): the texture budget's sweep (TPHD_VK_TEXTURE_BUDGET)
 void texture_budget_step();
 // low memory (platform/memory_trim.h): releases the CPU textures not looked up within `idle` frames; bytes released
 uint64_t trim_textures(uint64_t idle, uint64_t& released);
 // releases one texture's image as the budget does (smoke test); its next lookup makes it again
 void release_texture_image(Surface* s);
-// texture staging (surfaces.cpp): -1 as WWHD_VK_TEXTURE_STAGING says, 0 own buffers, 1 the upload arena (smoke test)
+// texture staging (surfaces.cpp): -1 as TPHD_VK_TEXTURE_STAGING says, 0 own buffers, 1 the upload arena (smoke test)
 extern int g_texture_staging_override;
 VkImageView layer_view(Surface*,uint32_t slice);
 VkImageView make_sampled_view(Surface*,uint32_t key); // a sampled view by its key (surfaces.cpp sampled_texture_view)
@@ -367,7 +367,7 @@ Surface* sampled_texture(const uint32_t*,bool,uint32_t maxLevels=16);
 void upload_surface(Surface*);
 void resample(Surface*,Surface*,uint32_t slices,float uMax=1,float vMax=1,uint32_t dstW=0,uint32_t dstH=0);
 // scaled depth copies: blitted where the device can, else drawn (surfaces.cpp, issue #72);
-// WWHD_VK_DEPTH_COPY=draw / =none override this for tests
+// TPHD_VK_DEPTH_COPY=draw / =none override this for tests
 enum class DepthCopyOverride { None, Draw, Unsupported };
 extern DepthCopyOverride g_depthCopyOverride;
 float res_scale();void set_res_scale(float);void latch_res_scale();
@@ -382,15 +382,15 @@ uint64_t next_write_seq();
 extern uint64_t g_surface_epoch;
 // bumped whenever a surface cache gains, loses or swaps surfaces (texture invalidation's footprint index)
 extern uint64_t g_surface_set_gen;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 // surfaces.cpp: bumped with g_surface_epoch wherever a surface's image, size or place in the cache changes (made,
 // image destroyed or replaced, rescaled, restored, eye size, CPU copy, save-state reset); not by content uploads and
 // GPU writes. The J3D material cache (draw.cpp) holds its entries while it is unchanged.
 extern uint64_t g_surface_struct_gen;
 #endif
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 }  // namespace gfxvk
-namespace cheapib { extern bool g_b1_capturing; void b1_note_written(void* surface); void b1_note_alloc(uint64_t buffer, uint64_t offset, uint64_t size, void* mapped); }  // (cheapib b1: replayed calls mark them again; WWHD_CHEAPIB_B1_CHECK's upload list)
+namespace cheapib { extern bool g_b1_capturing; void b1_note_written(void* surface); void b1_note_alloc(uint64_t buffer, uint64_t offset, uint64_t size, void* mapped); }  // (cheapib b1: replayed calls mark them again; TPHD_CHEAPIB_B1_CHECK's upload list)
 namespace gfxvk {
 #define CHEAPIB_NOTE_WRITTEN(s) if (cheapib::g_b1_capturing) cheapib::b1_note_written(s);
 #else
@@ -404,7 +404,7 @@ inline void mark_draw_target_written(Surface* s){CHEAPIB_NOTE_WRITTEN(s) if(!s->
 
 namespace gfxvk { void reset_feedback_images(); } // Call before device teardown, then drain retirements.
 
-#ifdef WWHD_SDL_HOST
+#ifdef TPHD_SDL_HOST
 namespace gfxvk { SDL_Window* ensure_gamepad_window(bool create = true); bool gamepad_window_available(); }
 #endif
 namespace gfxvk {

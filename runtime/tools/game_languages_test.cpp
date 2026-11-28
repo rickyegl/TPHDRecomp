@@ -34,9 +34,9 @@ int main(int argc, char** argv) {
     config::game_dir = (root / "").string();  // a trailing separator
     assert(fs::path(game_lang::sources_dir()) == root.parent_path() / "game-lang");
 #ifdef _WIN32
-    _putenv_s("WWHD_LANG_DIR", "elsewhere");
+    _putenv_s("TPHD_LANG_DIR", "elsewhere");
 #else
-    setenv("WWHD_LANG_DIR", "elsewhere", 1);
+    setenv("TPHD_LANG_DIR", "elsewhere", 1);
 #endif
     assert(game_lang::sources_dir() == "elsewhere");
     assert(game_lang::region_from_code("EU") == game_lang::kEurope && game_lang::region_from_code("Japan") == game_lang::kJapan);

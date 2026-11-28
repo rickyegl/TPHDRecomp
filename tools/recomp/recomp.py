@@ -7,7 +7,7 @@ The rpx is identified by its SHA-256 (tools/recomp/builds.py). Functions are nam
 *canonical* (USA) address, so the runtime refers to the same f_XXXXXXXX whichever build of the game
 it was translated from; the dispatch table maps this build's real addresses to them.
 
---mod-hooks (or WWHD_RECOMP_MOD_HOOKS=1): every function body starts with a check of its byte in
+--mod-hooks (or TPHD_RECOMP_MOD_HOOKS=1): every function body starts with a check of its byte in
 g_mod_hook_flags (runtime/src/mods/guest_mods.cpp), so guest mods (docs/mod-sdk-v2.md) can hook or
 replace any game function at runtime without rebuilding the game code.
 
@@ -16,7 +16,7 @@ PowerPC EABI. Keep all guest register writes across function returns and calls, 
 GPRs/FPRs and CR bits. Disables the CR liveness and leaf/nonleaf register-local passes, without
 adding mod hooks or changing RPX identification. Vanilla builds retain their normal optimizations.
 
---decomp-hooks FILE: the code for the decomp build (CMake WWHD_DECOMP=ON, docs/decomp-build.md); it also
+--decomp-hooks FILE: the code for the decomp build (CMake TPHD_DECOMP=ON, docs/decomp-build.md); it also
 routes the roots in tools/recomp/decomp_hostrt_hooks.txt (the port-owned guest runtime) to their host
 replacements (runtime/src/hostrt), which only the decomp build has. FILE
 (written by tools/decomp_build/gen.py) lists the decompiled functions; each becomes a hook (f_X calls
@@ -27,7 +27,7 @@ listed in g_recomp_decomp_kept (table.c), so the runtime keeps it recompiled. FI
 OUTDIR/decomp_hooks.txt (CMakeLists.txt checks that the build's list matches). USA build only (the
 decompiled code uses the USA build's addresses).
 
---ppc-nan-propagation (or WWHD_RECOMP_PPC_NAN=1): verification builds only, off for the game port. The
+--ppc-nan-propagation (or TPHD_RECOMP_PPC_NAN=1): verification builds only, off for the game port. The
 arithmetic float instructions (fadd fsub fmul fdiv fmadd fmsub fnmadd fnmsub, their single forms and the
 paired-single ps_add ps_sub ps_mul ps_div ps_madd ps_msub ps_nmadd ps_nmsub ps_muls0/1 ps_madds0/1
 ps_sum0/1) return the NaN the PowerPC returns: frA, else frB, else frC (fmadd family: A, B, C), quieted,
@@ -36,15 +36,15 @@ OUTDIR and included by funcs.h). Without it the host compiler's operand order de
 survives. Off, the output is byte for byte what it was before the option existed.
 
 Code-quality passes (each on by default; the variable set to 0 when generating turns it off):
-  WWHD_RECOMP_CRLIVE       condition-register liveness: compares store only the CR bits read later (crlive.py)
-  WWHD_RECOMP_LEAF         leaf functions keep guest registers and CR bits in C locals (leaflocal.py)
-  WWHD_RECOMP_NONLEAF      functions with calls keep guest registers in C locals between calls (leaflocal.py)
-  WWHD_RECOMP_GQR          paired-single loads/stores through GQRs the game never writes skip the GQR check
-  WWHD_RECOMP_RAWSTORE     an stfs of a register still holding an lfs value stores the loaded word (rawstore.py)
-WWHD_RECOMP_PLAIN=1 turns them all off: the output is then the same as without these passes (the
+  TPHD_RECOMP_CRLIVE       condition-register liveness: compares store only the CR bits read later (crlive.py)
+  TPHD_RECOMP_LEAF         leaf functions keep guest registers and CR bits in C locals (leaflocal.py)
+  TPHD_RECOMP_NONLEAF      functions with calls keep guest registers in C locals between calls (leaflocal.py)
+  TPHD_RECOMP_GQR          paired-single loads/stores through GQRs the game never writes skip the GQR check
+  TPHD_RECOMP_RAWSTORE     an stfs of a register still holding an lfs value stores the loaded word (rawstore.py)
+TPHD_RECOMP_PLAIN=1 turns them all off: the output is then the same as without these passes (the
 plain c->r[N] form that tools/verify reads).
-Checking builds (set to 1): WWHD_RECOMP_CR_CHECK (a dropped CR bit that is read aborts),
-WWHD_RECOMP_LEAF_POISON (scratch registers get garbage at returns).
+Checking builds (set to 1): TPHD_RECOMP_CR_CHECK (a dropped CR bit that is read aborts),
+TPHD_RECOMP_LEAF_POISON (scratch registers get garbage at returns).
 
 Output:
   OUTDIR/funcs.h         prototypes of every recompiled function and import
@@ -99,20 +99,20 @@ class _Output(io.StringIO):
         return super().__exit__(*exc)
 
 
-# condition-register liveness (crlive.py): on unless WWHD_RECOMP_CRLIVE=0; WWHD_RECOMP_CR_CHECK=1
+# condition-register liveness (crlive.py): on unless TPHD_RECOMP_CRLIVE=0; TPHD_RECOMP_CR_CHECK=1
 # generates a checking build that poisons the dropped bits and aborts if one is ever read
-CRLIVE = ppc2c.pass_on("WWHD_RECOMP_CRLIVE")
-CR_CHECK = os.environ.get("WWHD_RECOMP_CR_CHECK", "0") == "1"
-# leaf functions keep guest registers in locals (leaflocal.py): on unless WWHD_RECOMP_LEAF=0
-LEAF = ppc2c.pass_on("WWHD_RECOMP_LEAF")
+CRLIVE = ppc2c.pass_on("TPHD_RECOMP_CRLIVE")
+CR_CHECK = os.environ.get("TPHD_RECOMP_CR_CHECK", "0") == "1"
+# leaf functions keep guest registers in locals (leaflocal.py): on unless TPHD_RECOMP_LEAF=0
+LEAF = ppc2c.pass_on("TPHD_RECOMP_LEAF")
 # functions with calls keep guest registers in locals too (leaflocal.transform_nonleaf): on unless
-# WWHD_RECOMP_NONLEAF=0
-NONLEAF = ppc2c.pass_on("WWHD_RECOMP_NONLEAF")
+# TPHD_RECOMP_NONLEAF=0
+NONLEAF = ppc2c.pass_on("TPHD_RECOMP_NONLEAF")
 # paired-single loads and stores through GQRs the game never writes skip the GQR check
-# (static_float_gqrs): on unless WWHD_RECOMP_GQR=0
-GQR_STATIC = ppc2c.pass_on("WWHD_RECOMP_GQR")
-# lfs -> stfs copies store the loaded word, bit-identical (rawstore.py): on unless WWHD_RECOMP_RAWSTORE=0
-RAWSTORE = ppc2c.pass_on("WWHD_RECOMP_RAWSTORE")
+# (static_float_gqrs): on unless TPHD_RECOMP_GQR=0
+GQR_STATIC = ppc2c.pass_on("TPHD_RECOMP_GQR")
+# lfs -> stfs copies store the loaded word, bit-identical (rawstore.py): on unless TPHD_RECOMP_RAWSTORE=0
+RAWSTORE = ppc2c.pass_on("TPHD_RECOMP_RAWSTORE")
 
 
 def unknown_build_message(path):
@@ -700,7 +700,7 @@ class Recompiler:
             f.write("runtime reference stubs: %d\n" % getattr(self, "runtime_ref_stubs", 0))
             if ppc2c.NAN_PROPAGATION:
                 f.write("PowerPC NaN propagation: on (verification build, ppc_nan.h)\n")
-            # only with the passes on: with them off (WWHD_RECOMP_PLAIN=1) every output file is the same
+            # only with the passes on: with them off (TPHD_RECOMP_PLAIN=1) every output file is the same
             # as without them
             if getattr(self.build, "randomizer", False):
                 f.write("randomizer compatibility: %s; RPX %s\n" %
@@ -728,13 +728,13 @@ if __name__ == "__main__":
     ap.add_argument("--insns-per-file", type=int, default=30000)
     ap.add_argument("--build", help="which build the rpx is, when it should not be identified by "
                                     "its SHA-256 (%s)" % ", ".join(b.name for b in game_builds.all_builds()))
-    ap.add_argument("--mod-hooks", action="store_true", default=os.environ.get("WWHD_RECOMP_MOD_HOOKS") == "1")
+    ap.add_argument("--mod-hooks", action="store_true", default=os.environ.get("TPHD_RECOMP_MOD_HOOKS") == "1")
     ap.add_argument("--randomizer", action="store_true", help="validate and translate a compatible randomized RPX (USA, EU or JP)")
     ap.add_argument("--expected-rpx-sha256", help="randomizer: require the exact RPX checked by setup")
     ap.add_argument("--preserve-registers", action="store_true",
                     help="experimental patched RPX: preserve scratch GPR/FPR/CR writes across guest calls")
     ap.add_argument("--decomp-hooks", help="the decomp build's function list (tools/decomp_build/gen.py)")
-    ap.add_argument("--ppc-nan-propagation", action="store_true", default=os.environ.get("WWHD_RECOMP_PPC_NAN") == "1",
+    ap.add_argument("--ppc-nan-propagation", action="store_true", default=os.environ.get("TPHD_RECOMP_PPC_NAN") == "1",
                     help="verification builds: float instructions return the NaN operand the PowerPC would (ppc_nan.h)")
     a = ap.parse_args()
     ppc2c.NAN_PROPAGATION = a.ppc_nan_propagation

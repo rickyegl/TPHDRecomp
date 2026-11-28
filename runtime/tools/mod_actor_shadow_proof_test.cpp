@@ -37,9 +37,9 @@ assert(mmap(mem::ptr(Arena),0x1000,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOU
 #endif
 st32(Packet+0xC,Vtable);st32(Vtable+0x2C,Target);st32(Info,2);
 mod_actor_shadow_proof::configure(original,call);auto owner=[](uint32_t){return std::string();};auto replace=[](uint32_t address,PpcFunc function){hooks[address]=function;};
-env("WWHD_MOD_ACTOR_SHADOW_PROOF","0");assert(!mod_actor_shadow_proof::install(owner,replace)&&hooks.empty());
-env("WWHD_MOD_ACTOR_SHADOW_PROOF","1");env("WWHD_MOD_ACTOR_SHADOW_DRAW_FUNCTIONS","ffffffff");assert(!mod_actor_shadow_proof::install(owner,replace)&&hooks.empty());
-env("WWHD_MOD_ACTOR_SHADOW_DRAW_FUNCTIONS","027f2000");assert(mod_actor_shadow_proof::install(owner,replace)&&hooks.size()==5);
+env("TPHD_MOD_ACTOR_SHADOW_PROOF","0");assert(!mod_actor_shadow_proof::install(owner,replace)&&hooks.empty());
+env("TPHD_MOD_ACTOR_SHADOW_PROOF","1");env("TPHD_MOD_ACTOR_SHADOW_DRAW_FUNCTIONS","ffffffff");assert(!mod_actor_shadow_proof::install(owner,replace)&&hooks.empty());
+env("TPHD_MOD_ACTOR_SHADOW_DRAW_FUNCTIONS","027f2000");assert(mod_actor_shadow_proof::install(owner,replace)&&hooks.size()==5);
 Cpu cpu{};cpu.r[4]=Packet;mod_actor_shadow_proof::begin_model(123);hooks.at(0x027F0C14)(&cpu);mod_actor_shadow_proof::end_model();
 cpu.r[3]=Packet;hooks.at(Target)(&cpu);assert(cpu.r[3]==42&&geometry_reports==0);
 test_cascade=true;cpu.r[4]=Info;hooks.at(0x02737D54)(&cpu);assert(geometry_reports==1);

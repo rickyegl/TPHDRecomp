@@ -77,10 +77,10 @@ void set_env(const char* key,const std::string& value) {
 }
 }
 int main(int argc,char** argv) {
-    assert(argc==3);assert(getenv("WWHD_NO_AUDIO")&&getenv("WWHD_NO_HOST_INPUT"));
-    assert(getenv("WWHD_MOD_MANAGER_DIR")&&getenv("WWHD_TEST_MOD_SETUP")&&getenv("WWHD_TEST_GAME_SOURCES"));
+    assert(argc==3);assert(getenv("TPHD_NO_AUDIO")&&getenv("TPHD_NO_HOST_INPUT"));
+    assert(getenv("TPHD_MOD_MANAGER_DIR")&&getenv("TPHD_TEST_MOD_SETUP")&&getenv("TPHD_TEST_GAME_SOURCES"));
     using namespace mods::packages;using namespace overlay::setupflow;namespace ui=overlay::modsui;
-    fs::path root=fs::absolute(argv[1]);std::string mode=argv[2],id=getenv("WWHD_TEST_MOD_SETUP");
+    fs::path root=fs::absolute(argv[1]);std::string mode=argv[2],id=getenv("TPHD_TEST_MOD_SETUP");
     bool resumed=fs::weakly_canonical(fs::absolute(argv[0])).parent_path()==fs::weakly_canonical(root/"code-builds/synthetic/bin");
     // exp-*: an experimental mod (the review warns; switching it on backs up the saves once, first)
     // exp-backup-fails: the backups folder can't be created; exp-backup-nospace: not enough free space for a backup
@@ -100,7 +100,7 @@ int main(int argc,char** argv) {
     }
     bool cancel_mode=mode=="cancel"||mode=="cancel-rebuild",canceled=false;
     bool restart=mode=="restart"||mode=="cancel-rebuild";set_code_mod_support(!restart||resumed);initialize();
-    auto plan=overlay::diagnostic::read_setup_plan(true,getenv("WWHD_MOD_MANAGER_DIR"),getenv("WWHD_TEST_MOD_SETUP"),getenv("WWHD_TEST_GAME_SOURCES"));
+    auto plan=overlay::diagnostic::read_setup_plan(true,getenv("TPHD_MOD_MANAGER_DIR"),getenv("TPHD_TEST_MOD_SETUP"),getenv("TPHD_TEST_GAME_SOURCES"));
     assert(plan.id==id&&plan.error.empty());
     if(!resumed) {
         if(!catalogue) {  // already downloaded (switched on from the list); the catalogue mode downloads it
@@ -127,19 +127,19 @@ int main(int argc,char** argv) {
         for(int i=0;mode=="cancel"&&!cancel_released&&i<5000;++i)std::this_thread::sleep_for(std::chrono::milliseconds(2));
         auto module=root/"synthetic.module";std::ofstream(module)<<"synthetic guest cache";return GuestBuilt{module.string(),65536};
     });
-    // the display: a desktop window, or a phone (WWHD_TEST_DISPLAY=WxH) for the captures
+    // the display: a desktop window, or a phone (TPHD_TEST_DISPLAY=WxH) for the captures
     int width=960,height=640;
-    if(const char* d=getenv("WWHD_TEST_DISPLAY"))sscanf(d,"%dx%d",&width,&height);
+    if(const char* d=getenv("TPHD_TEST_DISPLAY"))sscanf(d,"%dx%d",&width,&height);
     else if(ids)height=2400;  // tall enough that nothing in a view scrolls out of the sweep
     SDL_Surface* surface=SDL_CreateSurface(width,height,SDL_PIXELFORMAT_RGBA32);assert(surface);
     SDL_Renderer* renderer=SDL_CreateSoftwareRenderer(surface);assert(renderer);
     ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.DisplaySize=ImVec2(float(width),float(height));io.DeltaTime=1.f/60;
     io.ConfigFlags=ImGuiConfigFlags_NavEnableKeyboard|ImGuiConfigFlags_NavEnableGamepad;io.BackendFlags|=ImGuiBackendFlags_HasGamepad;
-    // the overlay's font where the test machine has it (WWHD_TEST_FONT=<ttf>), for captures that look like the game
-    if(const char* font=getenv("WWHD_TEST_FONT"))if(fs::is_regular_file(font)){io.Fonts->AddFontFromFileTTF(font,17.0f);ImGui::GetStyle().FontSizeBase=17.0f;}
-    // WWHD_TEST_ANDROID_STYLE=1: the overlay's Android touch style and near-full-screen Settings window (with
-    // WWHD_TEST_DISPLAY at the logical size a phone gets from mobile_ui::scale, e.g. UI size Large)
-    const bool android_style=getenv("WWHD_TEST_ANDROID_STYLE")!=nullptr;
+    // the overlay's font where the test machine has it (TPHD_TEST_FONT=<ttf>), for captures that look like the game
+    if(const char* font=getenv("TPHD_TEST_FONT"))if(fs::is_regular_file(font)){io.Fonts->AddFontFromFileTTF(font,17.0f);ImGui::GetStyle().FontSizeBase=17.0f;}
+    // TPHD_TEST_ANDROID_STYLE=1: the overlay's Android touch style and near-full-screen Settings window (with
+    // TPHD_TEST_DISPLAY at the logical size a phone gets from mobile_ui::scale, e.g. UI size Large)
+    const bool android_style=getenv("TPHD_TEST_ANDROID_STYLE")!=nullptr;
     if(android_style){auto& st=ImGui::GetStyle();st.FramePadding=ImVec2(10,16);st.ItemInnerSpacing=ImVec2(10,8);st.ScrollbarSize=49;st.GrabMinSize=49;}
     // ids, tabs: tabs a port adds (overlay/extensions.h) behave as built-in ones; these two stand for them
     // (sub-tabs with L / R as Mods has, a text field, widgets with one label in two places)
@@ -183,16 +183,16 @@ int main(int argc,char** argv) {
         mods::saves::store().configure(root/"save",backup_blocked?root/"blocked"/"save-backups":fs::path());
         hostui::set("mod.showExperimental","1");  // the list shows experimental mods
     }
-    if(catalogue||update)set_env("WWHD_MOD_CATALOGUE",(root/"index.json").string());
-    else set_env("WWHD_MOD_CATALOGUE",(root/"no-index.json").string());  // the list from the manager only
+    if(catalogue||update)set_env("TPHD_MOD_CATALOGUE",(root/"index.json").string());
+    else set_env("TPHD_MOD_CATALOGUE",(root/"no-index.json").string());  // the list from the manager only
     int confirmations=0;bool accepted=resumed,saw_progress=false,saw_failure=false,retried=false,corrected=false,saw_done=false;
     int pad_pressed=0,review_since=0;bool switched=resumed,blue_seen=false;ImRect blue_last;int failure_frames=0;
     std::set<std::string> captured;
     auto capture=[&](const std::string& label) {
         if(!captured.insert(label).second)return;
-        fs::path dir=getenv("WWHD_TEST_CAPTURE_DIR")?fs::path(getenv("WWHD_TEST_CAPTURE_DIR")):root/"captures";
+        fs::path dir=getenv("TPHD_TEST_CAPTURE_DIR")?fs::path(getenv("TPHD_TEST_CAPTURE_DIR")):root/"captures";
         fs::create_directories(dir);
-        auto name=std::string(getenv("WWHD_TEST_CAPTURE_PREFIX")?getenv("WWHD_TEST_CAPTURE_PREFIX"):"")+label+".bmp";
+        auto name=std::string(getenv("TPHD_TEST_CAPTURE_PREFIX")?getenv("TPHD_TEST_CAPTURE_PREFIX"):"")+label+".bmp";
         assert(SDL_SaveBMP(surface,(dir/name).string().c_str()));
     };
     // ids: every view of the tab, with every section open, hovered all over: Dear ImGui reports two items with
@@ -467,8 +467,8 @@ int main(int argc,char** argv) {
         if(broken)assert(saw_failure&&retried);
         if(restart)assert(resumed);
     }
-    // the screens after the end, for the report (only with WWHD_TEST_CAPTURE_DIR)
-    if(getenv("WWHD_TEST_CAPTURE_DIR")&&(mode=="normal"||mode=="catalogue")) {
+    // the screens after the end, for the report (only with TPHD_TEST_CAPTURE_DIR)
+    if(getenv("TPHD_TEST_CAPTURE_DIR")&&(mode=="normal"||mode=="catalogue")) {
         auto draw_frames=[&](int count,const std::string& target) {
             if(!target.empty())clicker.click(target);
             for(int i=0;i<count;i++) {

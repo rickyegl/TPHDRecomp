@@ -59,9 +59,9 @@ int main() {
     const auto directory=std::filesystem::temp_directory_path()/std::filesystem::path("wwhd-synthetic-state-test-"+std::to_string(process_id));
     assert(!std::filesystem::exists(directory));std::filesystem::create_directory(directory);
 #ifdef _WIN32
-    assert(_putenv_s("WWHD_STATE_DIR",directory.string().c_str())==0);
+    assert(_putenv_s("TPHD_STATE_DIR",directory.string().c_str())==0);
 #else
-    assert(setenv("WWHD_STATE_DIR",directory.string().c_str(),1)==0);
+    assert(setenv("TPHD_STATE_DIR",directory.string().c_str(),1)==0);
 #endif
     struct Cleanup {std::filesystem::path path;~Cleanup(){std::filesystem::remove_all(path);}} cleanup{directory};
     constexpr uint32_t base=0x10000000;

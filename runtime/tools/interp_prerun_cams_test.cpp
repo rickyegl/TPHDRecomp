@@ -18,7 +18,7 @@ int main() {
     assert(b.take(false, 0x47C6CE10, true) == Kind::First);
     assert(b.take(true, 0x47C6C2D8, true) == Kind::More);
 
-    // Switch off (WWHD_INTERP_CULL_ALL_CAMS=0): only the first camera, the old behaviour.
+    // Switch off (TPHD_INTERP_CULL_ALL_CAMS=0): only the first camera, the old behaviour.
     Cams c;
     assert(c.take(false, 0x47C6CE10, false) == Kind::First);
     assert(c.take(true, 0x47C6C2D8, false) == Kind::None);

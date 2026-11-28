@@ -27,7 +27,7 @@ namespace test_aids {  // test_aids.cpp (debug dumps)
 void after_execute(uint32_t proc, uint32_t fn, bool is_link);
 void before_execute_link(uint32_t proc);
 bool dumping();
-bool digesting();  // WWHD_PROC_DIGEST (comparisons of two builds)
+bool digesting();  // TPHD_PROC_DIGEST (comparisons of two builds)
 void proc_digest(uint32_t proc);
 }
 
@@ -61,11 +61,11 @@ bool is_camera(uint32_t proc) {
     return m >= 0x10000000 && m < 0x50000000 && ld32(m + 8) == kCameraExecute;
 }
 
-// WWHD_LINK_TRACE=path: one line per Link execute: pass, logic step, time, full pass (always 1 now),
+// TPHD_LINK_TRACE=path: one line per Link execute: pass, logic step, time, full pass (always 1 now),
 // dt (always 1), procedure, pos, speedF, speed, angles, animation frame and rate, normal speed.
 // The mods' runtime tests read this format.
 FILE* g_trace = [] {
-    const char* p = getenv("WWHD_LINK_TRACE");
+    const char* p = getenv("TPHD_LINK_TRACE");
     return p ? fopen(p, "w") : nullptr;
 }();
 void trace_link(uint32_t proc) {
@@ -79,10 +79,10 @@ void trace_link(uint32_t proc) {
     static int n = 0;
     if (++n % 60 == 0) fflush(g_trace);
 }
-// WWHD_CAM_TRACE=path: one line per camera execute: pass, logic step, full pass (1), dt (1), follow
+// TPHD_CAM_TRACE=path: one line per camera execute: pass, logic step, full pass (1), dt (1), follow
 // camera used, eye xyz, center xyz, fovy; then a line of counters and follow-camera work words
 FILE* g_cam_trace = [] {
-    const char* p = getenv("WWHD_CAM_TRACE");
+    const char* p = getenv("TPHD_CAM_TRACE");
     return p ? fopen(p, "w") : nullptr;
 }();
 void trace_camera(uint32_t proc) {
@@ -99,12 +99,12 @@ void trace_camera(uint32_t proc) {
     if (++n % 60 == 0) fflush(g_cam_trace);
 }
 
-// debug: WWHD_WATCH_LINK=off (or WWHD_WATCH_ADDR=addr) logs which process execute/draw changes the
+// debug: TPHD_WATCH_LINK=off (or TPHD_WATCH_ADDR=addr) logs which process execute/draw changes the
 // word at Link+off
 uint32_t watch_addr() {
-    static const long abs_a = getenv("WWHD_WATCH_ADDR") ? strtol(getenv("WWHD_WATCH_ADDR"), nullptr, 16) : -1;
+    static const long abs_a = getenv("TPHD_WATCH_ADDR") ? strtol(getenv("TPHD_WATCH_ADDR"), nullptr, 16) : -1;
     if (abs_a >= 0) return (uint32_t)abs_a;
-    static const long off = getenv("WWHD_WATCH_LINK") ? strtol(getenv("WWHD_WATCH_LINK"), nullptr, 16) : -1;
+    static const long off = getenv("TPHD_WATCH_LINK") ? strtol(getenv("TPHD_WATCH_LINK"), nullptr, 16) : -1;
     return off >= 0 && g_link ? g_link + (uint32_t)off : 0;
 }
 void watch_link(const char* what, uint32_t proc, uint32_t before) {
@@ -119,8 +119,8 @@ uint32_t watch_val() {
     uint32_t wa = watch_addr();
     return wa ? ld32(wa) : 0;
 }
-// debug: WWHD_RND_EXEC=path logs each process execute that draws random numbers
-FILE* g_rx = getenv("WWHD_RND_EXEC") ? fopen(getenv("WWHD_RND_EXEC"), "w") : nullptr;
+// debug: TPHD_RND_EXEC=path logs each process execute that draws random numbers
+FILE* g_rx = getenv("TPHD_RND_EXEC") ? fopen(getenv("TPHD_RND_EXEC"), "w") : nullptr;
 void rx_log(uint32_t proc, uint32_t s0) {
     if (g_rx && ld32(kRndSeeds) != s0)
         fprintf(g_rx, "%llu %d %08X %08X %08X\n", (unsigned long long)interp::logic_steps(), (int)interp::hold_pass(), proc, actor_execute_fn(proc), s0);
@@ -230,9 +230,9 @@ extern "C" void hook_025028B8(Cpu* c) {
 // cCt_execCounter (g_Counter.mTimer++). With frame interpolation the draw runs on every pass, so
 // on in-between passes the condition is made false (site before the `cmpwi r3, 0` that tests the
 // pause check's result, 025B00B0), and the else branch's dVibration_c::Pause is skipped.
-// debug: WWHD_WORLD_EVERY_PASS=1 restores the old behaviour.
+// debug: TPHD_WORLD_EVERY_PASS=1 restores the old behaviour.
 static bool hold_world() {
-    static const bool every = getenv("WWHD_WORLD_EVERY_PASS") != nullptr;
+    static const bool every = getenv("TPHD_WORLD_EVERY_PASS") != nullptr;
     return interp::enabled() && interp::hold_pass() && !every;
 }
 extern "C" void site_025B00B0(Cpu* c) {
@@ -248,7 +248,7 @@ extern "C" void hook_025CB6D4(Cpu* c) {
 // still draw it), so HUD timing and its random numbers are those of the 30 fps game; the Pirate's
 // Charm ring while Tetra calls starts from here every 20 updates (issue #262).
 extern "C" void hook_02593B10(Cpu* c) {
-    static const bool every = getenv("WWHD_HUD_EVERY_PASS") != nullptr;  // debug: old behaviour
+    static const bool every = getenv("TPHD_HUD_EVERY_PASS") != nullptr;  // debug: old behaviour
     if (interp::hold_pass() && !every) return;
     f_02593B10_orig(c);
 }

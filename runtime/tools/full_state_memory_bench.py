@@ -76,7 +76,7 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix="wwhd-synthetic-state-bench-") as directory:
             (Path(directory) / ".synthetic-full-state-bench").touch()
-            env = dict(os.environ, WWHD_STATE_DIR=directory, WWHD_NO_AUDIO="1", WWHD_HEADLESS="1")
+            env = dict(os.environ, TPHD_STATE_DIR=directory, TPHD_NO_AUDIO="1", TPHD_HEADLESS="1")
             for repeat in range(args.repeats):
                 for mode in ("save", "load"):
                     before = idle_snapshot()

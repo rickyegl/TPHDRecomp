@@ -26,7 +26,7 @@
 //
 // Safe: only those reads change, and only to what the reading thread itself wrote. Nothing is written
 // to the shared object, the setters run unchanged, and the private copies live in host scratch memory
-// (not part of save states). WWHD_FOG_PIN=0 turns it off.
+// (not part of save states). TPHD_FOG_PIN=0 turns it off.
 #include <cstdlib>
 #include <cstring>
 
@@ -35,7 +35,7 @@
 
 namespace {
 bool pin_on() {
-    static const bool on = [] { const char* e = getenv("WWHD_FOG_PIN"); return !e || atoi(e) != 0; }();
+    static const bool on = [] { const char* e = getenv("TPHD_FOG_PIN"); return !e || atoi(e) != 0; }();
     return on;
 }
 // what this thread's fog setter last wrote into a fog object
@@ -91,7 +91,7 @@ extern "C" void site_027FDF78(Cpu* c) {
     c->r[31] = copy;
 }
 
-#ifdef WWHD_DECOMP
+#ifdef TPHD_DECOMP
 #include <atomic>
 // decomp build, fast mode (tools/decomp_build/fast_hooks.py): the decompiled 0255F668 and 027FDA54 call the two
 // steps above directly, without the instruction sites: fog_pin_record = site_0255F7F8 with the converted colour,
@@ -107,7 +107,7 @@ extern "C" void fog_pin_record(uint32_t object, uint32_t r, uint32_t g, uint32_t
     t_fog.end = ld32(env + 0xFD4);
 }
 
-// WWHD_FOG_PIN_STATS=1 (test, ds/hooktest.sh): logs how often the copy was reached and what it read (shared object,
+// TPHD_FOG_PIN_STATS=1 (test, ds/hooktest.sh): logs how often the copy was reached and what it read (shared object,
 // this thread's record, the shadow pass's normal fog) at each power of two of calls
 namespace {
 struct PinStats {
@@ -115,7 +115,7 @@ struct PinStats {
 };
 PinStats g_pin_stats;
 bool pin_stats_on() {
-    static const bool on = [] { const char* e = getenv("WWHD_FOG_PIN_STATS"); return e && atoi(e) != 0; }();
+    static const bool on = [] { const char* e = getenv("TPHD_FOG_PIN_STATS"); return e && atoi(e) != 0; }();
     return on;
 }
 uint32_t pin_count(uint32_t r, std::atomic<uint64_t>& kind) {
@@ -166,4 +166,4 @@ uint32_t fog_pin_impl(uint32_t object, int& kind) {
     return copy;
 }
 }  // namespace
-#endif  // WWHD_DECOMP
+#endif  // TPHD_DECOMP

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Decomp build, fast mode only (cmake WWHD_DECOMP_FAST_LIBM; OFF: nothing here is compiled): native ports of GHS libm
+// Decomp build, fast mode only (cmake TPHD_DECOMP_FAST_LIBM; OFF: nothing here is compiled): native ports of GHS libm
 // functions, called from gmem_call through hostrt_fast_direct (hostrt_fast.cpp) instead of their recompiled originals.
 //
 // A port is the original's instruction sequence with its out-of-line helpers inlined (GHS's f31/LR save and restore
@@ -10,7 +10,7 @@
 // port next to the original on every one of the 2^32 single-precision inputs (with randomised other registers and
 // f1.ps1) and compares every GPR, both lanes of every FPR, CR, LR, CTR, XER, FPSCR, the import calls and the guest
 // stack around the call. A function without such a clean proof gets no port (its original stays, hostrt_fast.cpp).
-#ifdef WWHD_DECOMP_FAST_LIBM
+#ifdef TPHD_DECOMP_FAST_LIBM
 #include "hostrt_impl.h"
 
 extern "C" void imp_coreinit___gh_set_errno(Cpu* c);

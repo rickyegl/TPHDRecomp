@@ -89,16 +89,16 @@ def main():
             sticks += ",650-655:-1:0"
             presses += ",700-705:8000,800-805:4000,900-905:4000"
             captures += ",660,760,960"
-    env = dict(os.environ, WWHD_USER_DIR=str(user), WWHD_CONTROLS=str(controls),
-               WWHD_STATE_DIR=str(user / "states"), WWHD_DISPLAY_SETTINGS=str(user / "display.json"),
-               WWHD_HIDDEN_WINDOWS="1", WWHD_NO_AUDIO="1", WWHD_NO_HOST_INPUT="1", WWHD_NO_GAMEPAD="1",
-               WWHD_RENDERER_RUNTIME=args.renderer, WWHD_INTERP="0", WWHD_LANGUAGE="1",
-               WWHD_ASPECT="16:9",
-               WWHD_INTERP_PACED="0", WWHD_DISPLAY_HZ="0", WWHD_DRC_MODE="off",
-               WWHD_SHADER_CACHE=str(args.work / "shader-cache.bin"),
-               WWHD_VK_SHADER_CACHE=str(args.work / "vk-cache"),
-               WWHD_SIM_SCREEN=args.size, WWHD_DUMP_FRAMES=captures, WWHD_DUMP_PRESENT="1",
-               WWHD_PRESS=presses, WWHD_STICK=sticks, WWHD_LOG_BUTTONS="1", WWHD_TEST_FILE_QUIT_TRACE="1")
+    env = dict(os.environ, TPHD_USER_DIR=str(user), TPHD_CONTROLS=str(controls),
+               TPHD_STATE_DIR=str(user / "states"), TPHD_DISPLAY_SETTINGS=str(user / "display.json"),
+               TPHD_HIDDEN_WINDOWS="1", TPHD_NO_AUDIO="1", TPHD_NO_HOST_INPUT="1", TPHD_NO_GAMEPAD="1",
+               TPHD_RENDERER_RUNTIME=args.renderer, TPHD_INTERP="0", TPHD_LANGUAGE="1",
+               TPHD_ASPECT="16:9",
+               TPHD_INTERP_PACED="0", TPHD_DISPLAY_HZ="0", TPHD_DRC_MODE="off",
+               TPHD_SHADER_CACHE=str(args.work / "shader-cache.bin"),
+               TPHD_VK_SHADER_CACHE=str(args.work / "vk-cache"),
+               TPHD_SIM_SCREEN=args.size, TPHD_DUMP_FRAMES=captures, TPHD_DUMP_PRESENT="1",
+               TPHD_PRESS=presses, TPHD_STICK=sticks, TPHD_LOG_BUTTONS="1", TPHD_TEST_FILE_QUIT_TRACE="1")
     if args.case == "mouse":
         width, height = map(int, args.size.split("x"))
         scale = min(width / 1280, height / 720)
@@ -107,7 +107,7 @@ def main():
             return f"{(origin_x + x * scale) / width:.6f}:{(origin_y + y * scale) / height:.6f}"
         quit_point = point(525, 610)  # just inside the native plate's top-left edge
         yes_point = point(890, 450)   # just inside the confirmation's bottom-right edge
-        env["WWHD_TEST_POST_MOUSE"] = f"540:move:{quit_point},550:down:{quit_point},555:up:{quit_point},640:move:{yes_point},650:down:{yes_point},655:up:{yes_point}"
+        env["TPHD_TEST_POST_MOUSE"] = f"540:move:{quit_point},550:down:{quit_point},555:up:{quit_point},640:move:{yes_point},650:down:{yes_point},655:up:{yes_point}"
     log_path = run / "log.txt"
     clean = False
     stop_frame = {"on": 500, "off": 610, "confirm": 610, "cancel": 710, "copy": 910, "erase": 960}.get(args.case)

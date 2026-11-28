@@ -163,7 +163,7 @@ void (*g_original)(Cpu*, uint32_t) = nullptr;
 uint32_t (*g_call)(Cpu*, uint32_t, std::initializer_list<uint32_t>) = nullptr;
 
 bool trace() {
-    static const bool on = [] { const char* e = getenv("WWHD_MAIL_TRACE"); return e && *e == '1'; }();
+    static const bool on = [] { const char* e = getenv("TPHD_MAIL_TRACE"); return e && *e == '1'; }();
     return on;
 }
 
@@ -566,7 +566,7 @@ void next_msg(Cpu* c) {
 void get_message(Cpu* c) {
     const uint32_t out = c->r[4];
     g_original(c, kGetMessage);
-    static const bool numbers = [] { const char* e = getenv("WWHD_MAIL_MSGLOG"); return e && *e == '1'; }();
+    static const bool numbers = [] { const char* e = getenv("TPHD_MAIL_MSGLOG"); return e && *e == '1'; }();
     if (numbers) LOG("[mail] message %X looked up (lr %08X)", ld32(out + kMsgNumber), c->lr);
     for (Override* o : {&g_show.letter, &g_notebook_text, &g_npc_text, &g_caption_text}) {
         if (!o->text || o->keyed || ld32(out + kMsgNumber) != o->number) continue;

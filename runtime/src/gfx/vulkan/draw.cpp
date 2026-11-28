@@ -25,7 +25,7 @@
 #include "../artistic_mips.h"
 #include "sampler_filtering.h"
 #include "deferred_dispatch.h"
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 #include "batch_pass_end.h"
 #endif
 #include "buffer_cache.h"
@@ -46,13 +46,13 @@
 #include "pipeline_state.h"
 #include "pipeline_worker.h"
 #include "pipeline_demand.h"
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
 #include "pipeline_future.h"
 #include "record_mt.h"
 #include "record_tokens.h"
 #endif
-#if defined(WWHD_DECOMP_FAST)
-#include "native_draw/pardecide_emit.h"  // (WWHD_NATIVE_PAR_DECIDE: file scope, before the native_draw headers)
+#if defined(TPHD_DECOMP_FAST)
+#include "native_draw/pardecide_emit.h"  // (TPHD_NATIVE_PAR_DECIDE: file scope, before the native_draw headers)
 #endif
 #include "pipeline_failure.h"
 #include "settings.h"
@@ -70,11 +70,11 @@
 #include "shader_compiler.h"
 #include <map>
 #include <thread>
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 #include "../../cheapib/cheapib.h"  // cheapib b1: uniform uploads of a logic pass's calls noted
 #endif
-#include "drawoff/vertex_source.h"  // WWHD_VERTEX_PTR: vertex reads (drawoff c2: a list's copies at the original address)
-#ifdef WWHD_NATIVE_DRAW
+#include "drawoff/vertex_source.h"  // TPHD_VERTEX_PTR: vertex reads (drawoff c2: a list's copies at the original address)
+#ifdef TPHD_NATIVE_DRAW
 #include "gx2/native_draw.h"
 #include "gx2/native_j3d_desc.h"
 #include "gx2/native_pass.h"
@@ -113,11 +113,11 @@ uint64_t g_backgroundWaits = 0;  // waits for a background variant: must stay 0 
 bool g_drainingPipelines = false;  // drain_pending_guest_pipelines (shutdown): its waits aren't counted
 namespace {
 bool preparation_stats_enabled() {
-  static const bool enabled=std::getenv("WWHD_VK_STATS")!=nullptr;
+  static const bool enabled=std::getenv("TPHD_VK_STATS")!=nullptr;
   return enabled;
 }
 // Bounded overlap: the default on every platform (measured on macOS and Windows); an explicit
-// zero/invalid WWHD_VK_DRAW_BATCH disables it.
+// zero/invalid TPHD_VK_DRAW_BATCH disables it.
 uint32_t parse_draw_batch(const char* text) {
   if (!text) return 2048;
   if (!*text) return 0;
@@ -154,23 +154,23 @@ struct DrawBatchState {
 DrawBatchState drawBatchState;
 uint64_t drawBatchSubmissions = 0;
 // a draw batch's submission (draw, packet replay, batch flushes); the record worker's multi-threaded recording may skip
-// it (record_mt.h bit 64), WWHD_VK_BATCH_AT_PASS_END may defer it (batch_pass_end.h)
+// it (record_mt.h bit 64), TPHD_VK_BATCH_AT_PASS_END may defer it (batch_pass_end.h)
 static void draw_batch_submit() {
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
   if (record_mt::skip_draw_batch()) return;  // (record_mt.h bit 64)
 #endif
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (batch_pass_end::defer()) return;
 #endif
   flush_async();
   ++drawBatchSubmissions;
 }
-#ifdef WWHD_NATIVE_DRAW
-// WWHD_VK_RECORD_INDIRECT (fast build: on by default, =0 turns it off; MT recording stage 0): a multi-draw or shader-rewrite batch's indirect
+#ifdef TPHD_NATIVE_DRAW
+// TPHD_VK_RECORD_INDIRECT (fast build: on by default, =0 turns it off; MT recording stage 0): a multi-draw or shader-rewrite batch's indirect
 // draw also while a recorder captures the commands (the record worker's POD stream, opcode 30, or the exact-preparation
 // capture), instead of one vkCmdDrawIndexed per instance there; the same draws either way
 bool record_indirect() {
-  static const bool on = [] { const char* e = std::getenv("WWHD_VK_RECORD_INDIRECT"); return !(e && *e == '0'); }();
+  static const bool on = [] { const char* e = std::getenv("TPHD_VK_RECORD_INDIRECT"); return !(e && *e == '0'); }();
   return on;
 }
 #endif
@@ -304,7 +304,7 @@ UploadSlice snapshot(const void *data, size_t size, VkDeviceSize alignment) {
   } else {
     std::memset(slice.mapped, 0, slice.size);
   }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   if (cheapib::g_b1_capturing && data && size)
     cheapib::b1_note_upload(uint64_t(slice.buffer), slice.offset, slice.size, data, size);
 #endif
@@ -314,11 +314,11 @@ UploadSlice snapshot(const void *data, size_t size, VkDeviceSize alignment) {
 UploadSlice vertex_snapshot(uint32_t binding, uint32_t address, uint32_t size,
                             bool bounded) {
   static const bool enabled = [] {
-    const char *value = std::getenv("WWHD_VK_REUSE_VERTEX_SNAPSHOTS");
+    const char *value = std::getenv("TPHD_VK_REUSE_VERTEX_SNAPSHOTS");
     return value && std::strcmp(value, "1") == 0;
   }();
   static const bool probeEnabled = [] {
-    const char* e = std::getenv("WWHD_VK_VERTEX_HISTORY_PROBE");
+    const char* e = std::getenv("TPHD_VK_VERTEX_HISTORY_PROBE");
     return e && !std::strcmp(e, "1") && preparation_stats_enabled();
   }();
   if (probeEnabled) {
@@ -335,9 +335,9 @@ UploadSlice vertex_snapshot(uint32_t binding, uint32_t address, uint32_t size,
     }
   }
   if (!enabled)
-    return snapshot(WWHD_VERTEX_PTR(address, size), size, 4);
+    return snapshot(TPHD_VERTEX_PTR(address, size), size, 4);
   static const bool historyEnabled = [] {
-    const char* e = std::getenv("WWHD_VK_VERTEX_HISTORY_REUSE");
+    const char* e = std::getenv("TPHD_VK_VERTEX_HISTORY_REUSE");
     return e && !std::strcmp(e, "1");
   }();
   struct Memo { std::array<VertexSnapshotHistory<UploadSlice>, 16> cache{}; uint64_t generation = ~0ull; VkDevice device = VK_NULL_HANDLE; };
@@ -349,12 +349,12 @@ UploadSlice vertex_snapshot(uint32_t binding, uint32_t address, uint32_t size,
     generation = R.submissionGeneration;
   }
   if (binding >= cache.size())
-    return snapshot(WWHD_VERTEX_PTR(address, size), size, 4);
+    return snapshot(TPHD_VERTEX_PTR(address, size), size, 4);
   auto &history = cache[binding];
   auto &last = history.last;
   if (!bounded) {
     history.reset();
-    return snapshot(WWHD_VERTEX_PTR(address, size), size, 4);
+    return snapshot(TPHD_VERTEX_PTR(address, size), size, 4);
   }
   // One exact matching payload per draw; secondary is consulted only when
   // the original consecutive key differs, never after a changed-byte miss.
@@ -364,12 +364,12 @@ UploadSlice vertex_snapshot(uint32_t binding, uint32_t address, uint32_t size,
   if (candidate) {
     ++draw_counters().vertexReuseChecks;
     if (secondary) ++draw_counters().vertexHistoryReuseChecks;
-    static const bool timed = std::getenv("WWHD_VK_STATS") != nullptr;
+    static const bool timed = std::getenv("TPHD_VK_STATS") != nullptr;
     std::chrono::steady_clock::time_point start;
     if (timed) start = std::chrono::steady_clock::now();
     // the entry's CPU copy, not candidate->slice.mapped, unless the entry was made with direct reads
     // (host-cached upload memory: see vertex_snapshot_history.h)
-    const bool equal = VertexSnapshotHistory<UploadSlice>::equal(*candidate, WWHD_VERTEX_PTR(address, size));
+    const bool equal = VertexSnapshotHistory<UploadSlice>::equal(*candidate, TPHD_VERTEX_PTR(address, size));
     if (timed)
       draw_counters().vertexReuseCompareNs += std::chrono::duration_cast<std::chrono::nanoseconds>(
           std::chrono::steady_clock::now() - start).count();
@@ -384,7 +384,7 @@ UploadSlice vertex_snapshot(uint32_t binding, uint32_t address, uint32_t size,
       return history.last.slice;
     }
   }
-  return history.remember(address, size, WWHD_VERTEX_PTR(address, size), historyEnabled, R.uploadReadsDirect,
+  return history.remember(address, size, TPHD_VERTEX_PTR(address, size), historyEnabled, R.uploadReadsDirect,
                           [](const void* bytes, size_t n) { return snapshot(bytes, n, 4); });
 }
 
@@ -402,7 +402,7 @@ UploadSlice cpu_vertex_stream(const LatteParsedFetchShaderBufferGroup& g, uint32
   auto slice = allocate_upload(std::max<size_t>(size_t(bytes), 16), 16);
   auto* out = static_cast<uint32_t*>(slice.mapped);
   if (bytes < slice.size) std::memset(static_cast<uint8_t*>(slice.mapped) + bytes, 0, slice.size - bytes);
-  const auto* guest = static_cast<const uint8_t*>(WWHD_VERTEX_PTR(addr, size));
+  const auto* guest = static_cast<const uint8_t*>(TPHD_VERTEX_PTR(addr, size));
   for (int j = 0; j < g.attribCount; ++j) {
     const auto& a = g.attrib[j];
     if (!vk::cpu_vertex_selected(a, R.vertexDiagnostics.cpuClasses)) continue;
@@ -443,10 +443,10 @@ UploadSlice vertex_window_snapshot(uint32_t binding,uint32_t address,uint32_t re
     for(auto& e:entries) e.clear();
     device=R.device;generation=R.submissionGeneration;
   }
-  static const bool reuse=[] {const char* e=std::getenv("WWHD_VK_REUSE_VERTEX_SNAPSHOTS");
+  static const bool reuse=[] {const char* e=std::getenv("TPHD_VK_REUSE_VERTEX_SNAPSHOTS");
     return e && !std::strcmp(e,"1");}();
   Entry* entry=reuse && binding<entries.size()?&entries[binding]:nullptr;
-  const auto* fresh=static_cast<const uint8_t*>(source?source:WWHD_VERTEX_PTR(address,reservation))+begin;
+  const auto* fresh=static_cast<const uint8_t*>(source?source:TPHD_VERTEX_PTR(address,reservation))+begin;
   // compares the entry's CPU copy of the window, not the mapped slice, unless the entry was made with
   // direct reads (host-cached upload memory; vertex_snapshot_history.h)
   if(entry && entry->matches(address,reservation,begin,length)) {
@@ -490,7 +490,7 @@ struct VertexExtent {
   uint32_t minimum = 0;
 };
 bool vertex_copy_window_enabled() {
-  static const bool enabled=[] {const char* e=std::getenv("WWHD_VK_VERTEX_COPY_WINDOW");
+  static const bool enabled=[] {const char* e=std::getenv("TPHD_VK_VERTEX_COPY_WINDOW");
     return e && !std::strcmp(e,"1");}();
   return enabled;
 }
@@ -609,7 +609,7 @@ VertexWindowExtent vertex_window_extent(const void* data, size_t count,
   return {true,uint32_t(low),uint32_t(high)};
 }
 bool vertex_window_stats_enabled() {
-  static const bool enabled=[] {const char* e=std::getenv("WWHD_VK_VERTEX_WINDOW_STATS");
+  static const bool enabled=[] {const char* e=std::getenv("TPHD_VK_VERTEX_WINDOW_STATS");
     return e && !std::strcmp(e,"1");}();
   return enabled;
 }
@@ -725,14 +725,14 @@ struct PendingPipeline {
   // never recorded as a recipe
   bool keepRecipe = true;
   bool background = false;  // compiled in the background lane (PipelineVariant::background)
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
   // the ticket, moved here when a draw queued the compile to the record worker (pipeline_future.h)
   std::shared_ptr<pipeline_future::Future> future;
 #endif
   ~PendingPipeline() {
     // Even abandoned jobs can still read these immutable prerequisites.
     if (ticket) ticket->discard_and_wait();
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     if (future) pipeline_future::discard(*future);
 #endif
     for (auto module : modules)
@@ -886,7 +886,7 @@ struct PipelineLookaside {
 DRAW_THREAD_VAR(pipeline_lookaside, PipelineLookaside)
 bool pipeline_lookaside_enabled() {
   static const bool enabled = [] {
-    const char* e = std::getenv("WWHD_VK_PIPELINE_LOOKASIDE");
+    const char* e = std::getenv("TPHD_VK_PIPELINE_LOOKASIDE");
     return e && !std::strcmp(e, "1");
   }();
   return enabled;
@@ -904,10 +904,10 @@ void capture_pipeline_failure(VkResult result, vk::Shader* vs, vk::Shader* ps,
       char name[96];
       snprintf(name,sizeof name,"captures/pipeline-failed-%s-%016llX",
           shaders[i]->vertex ? "vs" : "ps",(unsigned long long)shaders[i]->key);
-      // GLSL text is kept only with WWHD_VK_SHADER_SOURCE_VERIFY=1 (or key verify).
+      // GLSL text is kept only with TPHD_VK_SHADER_SOURCE_VERIFY=1 (or key verify).
       const auto& glsl=shaders[i]->source_text();
       if(glsl.empty())
-        LOG("[vulkan] %s GLSL not kept; set WWHD_VK_SHADER_SOURCE_VERIFY=1 to capture it",name);
+        LOG("[vulkan] %s GLSL not kept; set TPHD_VK_SHADER_SOURCE_VERIFY=1 to capture it",name);
       else if(FILE* f=fopen((std::string(name)+".glsl").c_str(),"wb")) {
         fwrite(glsl.data(),1,glsl.size(),f); fclose(f);
       }
@@ -926,7 +926,7 @@ Pipeline& resolve_pending_pipeline(Pipeline& pipeline, bool wait = true, bool pr
   try {
     auto& pending = *pipeline.pendingCompile;
     if (!wait && budgetNs) ++g_pipelineBudgetWaits;  // (Shader compile Fast: a bounded wait)
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     auto* future = pending.future.get();  // (pipeline_future.h: the ticket is in the future)
     std::optional<PipelineBuildResult> built =
         future ? pipeline_future::poll(*future, wait ? 0 : budgetNs) : pending.ticket->wait_for(wait ? 0 : budgetNs);
@@ -943,7 +943,7 @@ Pipeline& resolve_pending_pipeline(Pipeline& pipeline, bool wait = true, bool pr
             std::lock_guard lock(shader->binary->mutex);
             if (shader->binary->ticket) shader->binary->ticket->prioritize();
           }
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
         if (future) pipeline_future::prioritize(*future); else
 #endif
         pending.ticket->prioritize();
@@ -952,7 +952,7 @@ Pipeline& resolve_pending_pipeline(Pipeline& pipeline, bool wait = true, bool pr
       if (present) begin_pipeline_pending_frame();
       const auto presentWhilePending = present ? std::function<void()>(present_completed_frame_while_pipeline_pending)
                                                : std::function<void()>{};
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
       if (future) built = pipeline_future::wait(*future, presentWhilePending); else
 #endif
       built = pending.ticket->wait(presentWhilePending);
@@ -1031,7 +1031,7 @@ static bool background_wait(const uint32_t* r, Pipeline& p, const std::array<Sur
 // (reproj.cpp), written by a variant of the pixel shader (hud_coverage.h) with a blend that follows the
 // draw's own. The in-between frame then moves the scene behind translucent HUD parts too; a frame with a
 // HUD draw that couldn't write it (a shader without the variant, another target alongside, its pipeline
-// still compiling) is generated with the HUD found by comparing pictures. WWHD_HUD_COVERAGE=0: off.
+// still compiling) is generated with the HUD found by comparing pictures. TPHD_HUD_COVERAGE=0: off.
 // Nothing of it runs unless 60 fps (generated) does (reproj::hud_coverage_wanted).
 struct CoverageWords { std::vector<uint32_t> words; uint32_t location = 0; };
 std::unordered_map<uint64_t, CoverageWords> coverageVariants;  // by pixel shader key; empty words: none
@@ -1087,7 +1087,7 @@ struct PipelineVariant {
   // compiled only in the background lane (begin_pipeline_background), never on the render thread and
   // never waited for; never recorded as a recipe (pipeline database, template), never filed by the
   // setup's sweeps, not taken from or counted as warm-up. A miss the lane has no room for (or with
-  // WWHD_VK_ASYNC_PIPELINES=0, or in the setup's preparation) returns declined_pipeline(), unstored.
+  // TPHD_VK_ASYNC_PIPELINES=0, or in the setup's preparation) returns declined_pipeline(), unstored.
   bool background = false;
 };
 // pipeline()'s answer to a background request it did not admit (never stored, never drawn with)
@@ -1100,7 +1100,7 @@ Pipeline& declined_pipeline() {
   none = Pipeline{};
   return none;
 }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 // native draw packets, batching (gx2/native_draw.h): the per-instance vertex stream of a batch shader pair, added to
 // the vertex input of the pipeline being made (set only around packet_draw's pipeline() call for its batch variant,
 // whose vertex shader has a key of its own: a background variant, never recorded)
@@ -1165,7 +1165,7 @@ Pipeline &pipeline(const uint32_t *r, vk::Shader *vs, vk::Shader *ps,
   if(preparation_stats_enabled())++draw_counters().cpuPreparation.pipelineMapLookups;
   if (auto it = pipelines.find(key); it != pipelines.end())
     return remember(it->second);
-  static const bool recordOnly = [] { const char* e = getenv("WWHD_DSWEEP_RECORD_ONLY"); return e && *e == '1'; }();
+  static const bool recordOnly = [] { const char* e = getenv("TPHD_DSWEEP_RECORD_ONLY"); return e && *e == '1'; }();
   if (variant.background) {
     ++g_backgroundRequests;
     // never on the render thread: without the async compiler, in the setup's preparation or its
@@ -1214,9 +1214,9 @@ Pipeline &pipeline(const uint32_t *r, vk::Shader *vs, vk::Shader *ps,
   portableKey.vs = vs->pipelineId; portableKey.ps = ps->pipelineId;
   const auto* keyBytes = reinterpret_cast<const uint8_t*>(&portableKey);
   std::vector<uint8_t> recipeKey(keyBytes, keyBytes + sizeof key);
-  // debug: WWHD_VK_KEY_LOG=file appends one line per pipeline this run creates: steady-clock ns, renderer frame,
+  // debug: TPHD_VK_KEY_LOG=file appends one line per pipeline this run creates: steady-clock ns, renderer frame,
   // portable key digest (FNV-1a of the recipe key), in-memory key hash (as in the stutter trace), D-sweep tag
-  static FILE* keyLog = [] { const char* p = getenv("WWHD_VK_KEY_LOG"); return p && *p ? std::fopen(p, "a") : nullptr; }();
+  static FILE* keyLog = [] { const char* p = getenv("TPHD_VK_KEY_LOG"); return p && *p ? std::fopen(p, "a") : nullptr; }();
   if (keyLog) {
     uint64_t digest = 1469598103934665603ull;
     for (uint8_t byte : recipeKey) digest = (digest ^ byte) * 1099511628211ull;
@@ -1225,9 +1225,9 @@ Pipeline &pipeline(const uint32_t *r, vk::Shader *vs, vk::Shader *ps,
         (unsigned long long)R.frame, (unsigned long long)digest, (unsigned long long)PipelineKeyHash{}(key), dsweep::tag());
     std::fflush(keyLog);
   }
-  // debug: WWHD_VK_PIPELINE_WHO=file: per pipeline created, the renderer frame, the key hash (as in the stutter trace)
+  // debug: TPHD_VK_PIPELINE_WHO=file: per pipeline created, the renderer frame, the key hash (as in the stutter trace)
   // and what draws it (gx2::current_draw_context, described by dsweep.cpp: guest call chain, archive resources, actors)
-  static FILE* whoLog = [] { const char* p = getenv("WWHD_VK_PIPELINE_WHO"); return p && *p ? std::fopen(p, "a") : nullptr; }();
+  static FILE* whoLog = [] { const char* p = getenv("TPHD_VK_PIPELINE_WHO"); return p && *p ? std::fopen(p, "a") : nullptr; }();
   if (whoLog) {
     std::fprintf(whoLog, "%llu %016llx %s\n", (unsigned long long)R.frame, (unsigned long long)PipelineKeyHash{}(key),
                  gx2::current_draw_context().c_str());
@@ -1314,7 +1314,7 @@ Pipeline &pipeline(const uint32_t *r, vk::Shader *vs, vk::Shader *ps,
 #ifdef __ANDROID__
         return true;
 #else
-        const char* setting = std::getenv("WWHD_VK_VERTEX_METADATA");
+        const char* setting = std::getenv("TPHD_VK_VERTEX_METADATA");
         return setting && !std::strcmp(setting, "1");
 #endif
       }();
@@ -1385,7 +1385,7 @@ Pipeline &pipeline(const uint32_t *r, vk::Shader *vs, vk::Shader *ps,
   }
   if (R.vertexFormats.fallbackMask && attributes.size() > R.properties.limits.maxVertexInputAttributes)
     exception_report::raise("RGB fallback exceeds device vertex attribute limit");
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (const auto* in = g_nativeInput) {
     bindings.push_back({in->binding, in->stride, VK_VERTEX_INPUT_RATE_INSTANCE});
     for (uint32_t i = 0; i < in->locations.size(); ++i)
@@ -1663,9 +1663,9 @@ Pipeline &pipeline(const uint32_t *r, vk::Shader *vs, vk::Shader *ps,
   }
   if (rects) vk::note_rects();
   WarmPipeline warmed;
-  // debug: WWHD_VK_RECIPE_KEY_DUMP=file appends the portable key (hex) of every pipeline derived for the setup's
+  // debug: TPHD_VK_RECIPE_KEY_DUMP=file appends the portable key (hex) of every pipeline derived for the setup's
   // preparation ("D") and of every pipeline the game asks for that the recipe database does not have ("M")
-  static FILE* keyDump = [] { const char* p = getenv("WWHD_VK_RECIPE_KEY_DUMP"); return p && *p ? std::fopen(p, "a") : nullptr; }();
+  static FILE* keyDump = [] { const char* p = getenv("TPHD_VK_RECIPE_KEY_DUMP"); return p && *p ? std::fopen(p, "a") : nullptr; }();
   auto dumpKey = [&](char kind) {
     if (!keyDump) return;
     std::fputc(kind, keyDump); std::fputc(' ', keyDump);
@@ -1713,7 +1713,7 @@ Pipeline &pipeline(const uint32_t *r, vk::Shader *vs, vk::Shader *ps,
     return remember(pipelines.emplace(key, std::move(p)).first->second);
   }
   if (!variant.background) pipeline_groups::note_created();
-  // the setup's model sweep, record only (WWHD_DSWEEP_RECORD_ONLY=1): the recipe is recorded as when the pipeline is
+  // the setup's model sweep, record only (TPHD_DSWEEP_RECORD_ONLY=1): the recipe is recorded as when the pipeline is
   // made, but the driver never compiles it; its draws are left out (nobody sees the hidden sweep)
   if (recordOnly && !covSlot) {
     for (size_t i = 0; i < shaderBinaries.size(); ++i)
@@ -1860,7 +1860,7 @@ VkSampler sampler(const uint32_t *words, bool compare, bool integer, bool allowA
   draw_locks::Guard locked(draw_locks::kSamplers);  // (draw threads: a shared cache)
   const bool nearestOnly = sampler_nearest_only(integer, compare, linearSupported);
   static const bool memo = [] {
-    const char* e = std::getenv("WWHD_VK_SAMPLER_MEMO");
+    const char* e = std::getenv("TPHD_VK_SAMPLER_MEMO");
     return e && !std::strcmp(e, "1");
   }();
   const bool forceAniso = allowAniso && aniso_enabled();
@@ -2248,7 +2248,7 @@ struct FeedbackStats {
 FeedbackStats feedbackStats;
 bool feedback_stats_enabled() {
   static const bool enabled=[] {
-    const char* e=std::getenv("WWHD_VK_FEEDBACK_STATS");
+    const char* e=std::getenv("TPHD_VK_FEEDBACK_STATS");
     return e && !std::strcmp(e,"1");
   }();
   return enabled;
@@ -2292,7 +2292,7 @@ VkImageView feedback_view(Surface *source, const uint32_t *textureWords,
     feedbackStats.compressed+=source->fmt.compressed;
   }
   static const bool reuse = [] {
-    const char* e = std::getenv("WWHD_VK_REUSE_FEEDBACK_IMAGES");
+    const char* e = std::getenv("TPHD_VK_REUSE_FEEDBACK_IMAGES");
     return e && !std::strcmp(e, "1");
   }();
   // Stereo retains allocations, never snapshot contents: every use still copies
@@ -2349,8 +2349,8 @@ VkImageView feedback_view(Surface *source, const uint32_t *textureWords,
       *slot = {};
     }
     make_feedback_image(temporary, *source);
-    // debug: WWHD_VK_FEEDBACK_ALLOC_LOG=1 reports feedback image creations every 120 frames
-    static const bool allocLog = getenv("WWHD_VK_FEEDBACK_ALLOC_LOG") != nullptr;
+    // debug: TPHD_VK_FEEDBACK_ALLOC_LOG=1 reports feedback image creations every 120 frames
+    static const bool allocLog = getenv("TPHD_VK_FEEDBACK_ALLOC_LOG") != nullptr;
     if (allocLog) {
       static uint64_t creates = 0, unslotted = 0, overBudget = 0, lastFrame = 0;
       ++creates;
@@ -2421,7 +2421,7 @@ VkImageView feedback_view(Surface *source, const uint32_t *textureWords,
   return view;
 }
 // ---------------------------------------------------------------- continued-draw fast path
-// On by default (WWHD_VK_FASTPATH=0 turns it off): while only "continued" register groups changed since the previous resolved
+// On by default (TPHD_VK_FASTPATH=0 turns it off): while only "continued" register groups changed since the previous resolved
 // draw (gx2/state_groups.h: ALU constants, uniform-block and vertex-buffer pointers, per-draw
 // dynamic words), in the same frame and surface epoch (backend.h), with the same primitive type and
 // graphics settings, a draw reuses that draw's fetch/vertex/pixel shaders, render targets, pipeline
@@ -2432,22 +2432,22 @@ VkImageView feedback_view(Surface *source, const uint32_t *textureWords,
 // draw resolves fully. Draws that sample one of their own targets' addresses (feedback loops and
 // lookups whose winner can change with the target's write sequence), AO replays and AO-substituted
 // textures are never continued.
-// WWHD_VK_FASTPATH_VERIFY=N (unless WWHD_VK_FASTPATH=0): on every Nth continued draw
+// TPHD_VK_FASTPATH_VERIFY=N (unless TPHD_VK_FASTPATH=0): on every Nth continued draw
 // also run the full resolution, compare shaders, targets, pipeline and texture/sampler bindings,
 // count and log mismatches (the draw then uses the full result). Statistics every 120 frames
-// only with WWHD_VK_STATS or verification: synchronous console writes can stall rendering.
-// WWHD_VK_FASTPATH_ORACLE=1: on every draw that registers kept from continuing, compare what the full
+// only with TPHD_VK_STATS or verification: synchronous console writes can stall rendering.
+// TPHD_VK_FASTPATH_ORACLE=1: on every draw that registers kept from continuing, compare what the full
 // resolution gives with the state it could not continue, by exact combination of changed groups
-// ([vulkan fastpath oracle] lines with the statistics). WWHD_VK_PROF_SPLIT=1: the render profiler
+// ([vulkan fastpath oracle] lines with the statistics). TPHD_VK_PROF_SPLIT=1: the render profiler
 // also reports its draw phases for continued and register-broken full draws apart.
-// WWHD_VK_FASTPATH_PARTIAL=1 (off by default): partial continuation. A draw that registers kept from
+// TPHD_VK_FASTPATH_PARTIAL=1 (off by default): partial continuation. A draw that registers kept from
 // continuing resolves its fetch/vertex/pixel shaders as a full draw does; when they are the state's
 // own, it reuses the state's render targets, pipeline and each stage's texture/sampler bindings
 // whose inputs did not change (gx2/state_groups.h kSgPartial*Mask, from the register groups changed
 // since the state was recorded) and resolves the rest; any other difference (another frame, surface
 // epoch, primitive, settings, an "other" register group) resolves in full. Reused textures still go
 // through upload_surface first, and a stage is reused only while the surface epoch is the state's.
-// The draw records its state as a full one does. With WWHD_VK_FASTPATH_VERIFY=N, every Nth partial
+// The draw records its state as a full one does. With TPHD_VK_FASTPATH_VERIFY=N, every Nth partial
 // draw also runs the full resolution against everything it recorded (a mismatch is logged and ends
 // the continuation; that draw has already used the state).
 struct FastPathConfig {
@@ -2459,18 +2459,18 @@ struct FastPathConfig {
 const FastPathConfig& fastpath_config() {
   static const FastPathConfig config = [] {
     FastPathConfig c;
-    if (const char* v = std::getenv("WWHD_VK_FASTPATH_VERIFY")) c.verifyEvery = uint32_t(std::max(0, std::atoi(v)));
-    const char* e = std::getenv("WWHD_VK_FASTPATH");
+    if (const char* v = std::getenv("TPHD_VK_FASTPATH_VERIFY")) c.verifyEvery = uint32_t(std::max(0, std::atoi(v)));
+    const char* e = std::getenv("TPHD_VK_FASTPATH");
     c.on = e ? std::atoi(e) != 0 : true;
     if (!c.on) c.verifyEvery = 0;
-    const char* o = std::getenv("WWHD_VK_FASTPATH_ORACLE");
+    const char* o = std::getenv("TPHD_VK_FASTPATH_ORACLE");
     c.oracle = c.on && o && std::atoi(o) != 0;
-    const char* ps = std::getenv("WWHD_VK_PROF_SPLIT");
+    const char* ps = std::getenv("TPHD_VK_PROF_SPLIT");
     c.profSplit = c.on && ps && std::atoi(ps) != 0;
-    const char* pa = std::getenv("WWHD_VK_FASTPATH_PARTIAL");
+    const char* pa = std::getenv("TPHD_VK_FASTPATH_PARTIAL");
     c.partial = c.on && pa && std::atoi(pa) != 0;
     c.stats = preparation_stats_enabled() || c.verifyEvery || c.oracle;
-    LOG("[vulkan] continued-draw fast path %s%s%s%s%s", c.on ? "on" : "off (WWHD_VK_FASTPATH=0)", c.verifyEvery ? " (verify mode)" : "",
+    LOG("[vulkan] continued-draw fast path %s%s%s%s%s", c.on ? "on" : "off (TPHD_VK_FASTPATH=0)", c.verifyEvery ? " (verify mode)" : "",
         c.oracle ? " (oracle)" : "", c.profSplit ? " (profiler split)" : "", c.partial ? " (partial continuation)" : "");
     return c;
   }();
@@ -2535,7 +2535,7 @@ struct ContinuedDraw {
 };
 // Stereo: each eye's command stream continues its own previous draw (stereo.h).
 DRAW_THREAD_VAR(continued_eyes, std::array<ContinuedDraw, 2>)  // per thread: each records its own stream
-// WWHD_VK_FASTPATH_PARTIAL: per eye, the register groups changed since the eye's state was recorded.
+// TPHD_VK_FASTPATH_PARTIAL: per eye, the register groups changed since the eye's state was recorded.
 // Every draw's take_dirty_groups goes to both eyes (they share the register stream) before any early
 // return, so neither a culled or empty draw nor eye 0 taking the changes loses a group.
 DRAW_THREAD_VAR(partial_groups, std::array<uint32_t, 2>)
@@ -2592,7 +2592,7 @@ const StereoShaders* backdropShadersIn = nullptr; // exact original draw, no gue
 const StereoShaders* stereoShadersIn = nullptr;  // eye 1's draw reuses
 struct ContinuedStats {
   uint64_t lastFrame = 0, draws = 0, verified = 0, mismatches = 0, totalMismatches = 0, totalVerified = 0;
-  // WWHD_VK_FASTPATH_PARTIAL: register draws that could continue in part, those with the state's
+  // TPHD_VK_FASTPATH_PARTIAL: register draws that could continue in part, those with the state's
   // shaders, and of those the pieces reused
   uint64_t partialCandidates = 0, partial = 0, partialTargets = 0, partialPipeline = 0;
   std::array<uint64_t, 2> partialStages{};
@@ -2602,7 +2602,7 @@ struct ContinuedStats {
 } continuedStats;
 const char* const mismatchKindNames[8] = {"fetch shader", "vertex shader", "pixel shader", "targets",
                                           "pipeline", "texture count", "texture binding", "topology"};
-// WWHD_VK_FASTPATH_ORACLE (fastpath_config): per draw the fast path resolves in full for changed
+// TPHD_VK_FASTPATH_ORACLE (fastpath_config): per draw the fast path resolves in full for changed
 // registers (kRegisters), which parts of the state it could not continue the full resolution gives
 // again. Groups are accumulated per eye from every draw's take_dirty_groups (both eyes: they share
 // the register stream), so draws that return early (culled, empty) or that eye 0 took lose none.
@@ -2800,8 +2800,8 @@ bool resolve_targets(const uint32_t* r, vk::Shader* ps, DrawTargets& t) {
     depth = nullptr;
   return true;
 }
-#ifdef WWHD_NATIVE_DRAW
-// native_pass.h (WWHD_NATIVE_PASS_TRUST): the targets of the open described pass. Its every target word matched the
+#ifdef TPHD_NATIVE_DRAW
+// native_pass.h (TPHD_NATIVE_PASS_TRUST): the targets of the open described pass. Its every target word matched the
 // description at this draw (note_draw), so the registers resolve_targets reads for the attachments are those of the
 // pass's previous draw; the rest it depends on is the key (frame, surface epoch: surfaces created, replaced or
 // uploaded; eye size; the active colour mask, whether depth is active, and the pixel program's size claim). Not for the AO replay (private
@@ -2895,10 +2895,10 @@ Surface* resolve_texture(const uint32_t* r, vk::Shader* sh, uint32_t unit, bool*
     else reach = std::max(uint32_t(s1.get_MIN_LOD()), uint32_t(s1.get_MAX_LOD())) / 64 + 2;
   }
   auto *s = sampled_texture(r + texbase + unit * 7, sh->dec->textureUsesDepthCompare[unit], reach);
-  // debug D-sweep (WWHD_DSWEEP): a swept model can sample a texture its actor sets by code. An earlier texture stands
+  // debug D-sweep (TPHD_DSWEEP): a swept model can sample a texture its actor sets by code. An earlier texture stands
   // in (pipelines do not depend on the texture); its texture words replace the missing ones in this draw's
   // register copy, so the view matches.
-  static const bool sweep = getenv("WWHD_DSWEEP") && *getenv("WWHD_DSWEEP");
+  static const bool sweep = getenv("TPHD_DSWEEP") && *getenv("TPHD_DSWEEP");
   struct StandIn { Surface* surface = nullptr; uint32_t words[7] = {}; };
   DRAW_THREAD_STATIC(standIn, std::array<StandIn, 2>);
   const bool depthCompare = sh->dec->textureUsesDepthCompare[unit];
@@ -2963,10 +2963,10 @@ VkSampler resolve_sampler(const uint32_t* r, vk::Shader* sh, uint32_t unit, cons
 // is made ready first (prefetch_pass_reads). Nothing else writes it while the pass is open (it isn't an
 // attachment; copies and uploads end passes themselves), so the early barrier is the same one the draw
 // would record; a guess that doesn't come true costs one barrier. Off with stereo (per-eye passes and
-// textures held by eye 1, stereo.h). WWHD_PASS_PREFETCH=0: off.
+// textures held by eye 1, stereo.h). TPHD_PASS_PREFETCH=0: off.
 DRAW_THREAD_VAR(pass_reads, pass_reuse::PassReadTable)  // per thread: the reads of its own passes
-bool pass_trace_enabled() {  // WWHD_VK_TRACE_PASSES=1 (trace_pass): also the reads that end a pass
-  static const bool on = [] { const char* e = getenv("WWHD_VK_TRACE_PASSES"); return e && *e == '1'; }();
+bool pass_trace_enabled() {  // TPHD_VK_TRACE_PASSES=1 (trace_pass): also the reads that end a pass
+  static const bool on = [] { const char* e = getenv("TPHD_VK_TRACE_PASSES"); return e && *e == '1'; }();
   return on;
 }
 uint64_t pass_read_signature(const std::array<Surface*, 8>& colors, const Surface* depth, uint32_t width,
@@ -3043,7 +3043,7 @@ void prefetch_pass_reads(const std::array<Surface*, 8>& colors, Surface* depth, 
 // targets with their writes masked (pipeline(): CB_TARGET_MASK nibble 0, no blending), so the reuse
 // test below keeps the pass. Not when the draw samples one of those targets (it would need the pass
 // ended), with stereo (per-eye passes and eye 1's pipeline replay) or in the AO replay.
-// Returns the slots taken over (targets updated); 0: none. WWHD_PASS_SUBSET=0: off.
+// Returns the slots taken over (targets updated); 0: none. TPHD_PASS_SUBSET=0: off.
 uint32_t take_pass_subset(const uint32_t* r, const vk::Shader* vs, const vk::Shader* ps, DrawTargets& t) {
   // the cheap comparison first (target identities); texture registers only for a candidate
   pass_reuse::Targets pass, draw;
@@ -3123,14 +3123,14 @@ Pipeline* masked_variant(Pipeline& own, const uint32_t* r, vk::Shader* vs, vk::S
   }
   return v;
 }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 // Native draw packets (gx2/native_draw.h): what a packet's lowering draw resolved, captured by draw() and bind_stage
 // while g_packetCapture is set (packet_draw), so the packet's next instances can be replayed with it.
 struct PacketCapture {
   static constexpr int kBlocks = int(native_draw::kMaxBlocks);
   // in: the instance blocks' uniform block indices (their locations) per stage, -1: none
   std::array<std::array<int, kBlocks>, 2> slot;
-  bool hashes = false;  // WWHD_NATIVE_DRAW_VERIFY: hash the resolved inputs for the comparison
+  bool hashes = false;  // TPHD_NATIVE_DRAW_VERIFY: hash the resolved inputs for the comparison
   const native_draw::Packet* packet = nullptr;  // in: the packet (its instance register ranges)
   bool keepWrites = false;  // in: every stage's descriptor writes, dynamic uniforms too (J3D described draws)
   PacketCapture() { for (auto& s : slot) s.fill(-1); }
@@ -3283,7 +3283,7 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
   std::array<std::pair<uint32_t, uint32_t>, 17> dynamicBindings{};
   uint32_t dynamicCount = 0;
   static const bool ranksEnabled = [] {
-    const char* value = std::getenv("WWHD_VK_DESCRIPTOR_RANKS");
+    const char* value = std::getenv("TPHD_VK_DESCRIPTOR_RANKS");
     return value && std::strcmp(value, "1") == 0;
   }();
   const auto& rankPlan = sh->descriptorRanks;
@@ -3319,7 +3319,7 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
       draw_counters().cpuPreparation.uniformSnapshotBytes+=size;
     }
     static const bool reuseUniforms = [] {
-      const char* value = std::getenv("WWHD_VK_REUSE_UNIFORM_SNAPSHOTS");
+      const char* value = std::getenv("TPHD_VK_REUSE_UNIFORM_SNAPSHOTS");
       return value && std::strcmp(value, "1") == 0;
     }();
     // compares CPU copies of the slots' bytes, not mapped upload memory, unless the upload memory is
@@ -3347,7 +3347,7 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
       draw_counters().cpuPreparation.uniformReuseBytes = counts.reusedBytes;
     }
     lastUpload = b;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (auto* cap = g_packetCapture) {
       const int st = sh->vertex ? 0 : 1;
       if (logicalSlot == 16) {
@@ -3393,11 +3393,11 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
     const size_t capacity=preparation_stats_enabled()?supportUniforms.capacity():0;
     vk::pack_uniforms_into(r, *sh, supportUniforms, sx, sy, eyeOffset, stereo::frame.convergence,
                            replayOut ? &supportRows : nullptr);
-    // WWHD_VK_UNIFORM_VERIFY=1 (debug): packs again into a separate buffer and compares, byte for
+    // TPHD_VK_UNIFORM_VERIFY=1 (debug): packs again into a separate buffer and compares, byte for
     // byte, with what this draw uploads; any change to how support uniforms are packed or reused
     // must keep "0 mismatches"
     static const bool verifyPack = [] {
-      const char* e = std::getenv("WWHD_VK_UNIFORM_VERIFY");
+      const char* e = std::getenv("TPHD_VK_UNIFORM_VERIFY");
       return e && std::strcmp(e, "1") == 0;
     }();
     if (verifyPack) {
@@ -3522,7 +3522,7 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
   uint32_t texbase = sh->vertex ? REGADDR::SQ_TEX_RESOURCE_WORD0_N_VS
                                 : REGADDR::SQ_TEX_RESOURCE_WORD0_N_PS;
   auto bindTexture = [&](uint32_t unit, int binding, Surface* s, VkImageView view, VkSampler samplerValue) {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (g_packetCapture && g_packetCapture->hashes) {
       auto& h = g_packetCapture->textureHash;
       h = packet_hash_value(packet_hash_value(packet_hash_value(packet_hash_value(h + 1, unit), binding), view), samplerValue);
@@ -3543,7 +3543,7 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
       memcpy(supportUniforms.data() + biasOffset, &bias, 4);
     }
     // the half-size light buffer's grid on an upscaled buffer (gfx/area_sample.h)
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     // (gather-grid packets: the unit's grid scaling, for the replay's patched entries)
     if (g_packetCapture && (sh->gatherUnits >> unit & 1) && sh->uniforms.offset_remapped >= 0 &&
         size_t(sh->uniforms.offset_remapped) < supportUniforms.size()) {
@@ -3620,11 +3620,11 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
   rprof::mark(rprof::kTextures);
   if (m.uniformVarsBufferBindingPoint >= 0) {
     const uint64_t uploadStarted = rprof::sub_begin();
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (g_packetCapture) {
       auto& kept = g_packetCapture->stage[sh->vertex ? 0 : 1].supBytes;
       kept.assign(supportUniforms.begin(), supportUniforms.end());
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
       ::cheapib::b1_src_keep(supportUniforms.data(), kept.data());  // (cheapib b1: their sources go with them)
 #endif
     }
@@ -3658,7 +3658,7 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
   out.dynamicOffsetCount = dynamicCount;
   for (uint32_t i = 0; i < dynamicCount; ++i)
     out.dynamicOffsets[i] = dynamicBindings[i].second;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (auto* cap = g_packetCapture) {
     auto& c = cap->stage[sh->vertex ? 0 : 1];
     // (ranked or not: dynamicBindings holds the bindings in the order of their dynamic offsets)
@@ -3737,7 +3737,7 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
       }
     }
   }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (auto* cap = g_packetCapture; cap && cap->keepWrites) {
     auto& c = cap->stage[sh->vertex ? 0 : 1];
     c.dynCount = dynamicCount;
@@ -3761,7 +3761,7 @@ StageResources bind_stage(const uint32_t *r, vk::Shader *sh,
     if (c.patches() && c.supWrite < 0) cap->refuse("support write");
   }
 #endif
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (auto* cap = g_packetCapture; cap && cap->images) {
     const int st = sh->vertex ? 0 : 1;
     cap->imageWriteCount[st] = 0;
@@ -3801,7 +3801,7 @@ VkDescriptorSet stage_descriptor_set(bool vertex, VkDescriptorSetLayout layout,
     remember_descriptors(last, layout, found, writes, writeCount);
     return found;
   }
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
   // (record_tokens.h: allocated and written on the record worker)
   if (record_tokens::active())
     if (const VkDescriptorSet token = record_tokens::define(layout, writes, writeCount)) {
@@ -3868,7 +3868,7 @@ bool replay_stage(const StageReplay& in, const uint32_t* r, vk::Shader* sh, floa
   for (uint32_t i = 0; i < in.textureCount; ++i) stereo_hold_texture(in.textures[i]);
   return true;
 }
-// WWHD_VK_FASTPATH_VERIFY: the full resolution of a continued draw, compared with the reused state
+// TPHD_VK_FASTPATH_VERIFY: the full resolution of a continued draw, compared with the reused state
 // (partial: of a partial continuation, compared with the state it recorded)
 // textures=false: shaders, topology, targets and pipeline only (a partial draw whose new stage cannot continue)
 bool verify_continued(const uint32_t* r, uint32_t prim, bool partial = false, bool textures = true) {
@@ -3951,7 +3951,7 @@ ContinuedReason continued_reason(const uint32_t* r, uint32_t prim) {
   }
   return kContinued;
 }
-// WWHD_VK_FASTPATH_PARTIAL: a draw that registers kept from continuing (kRegisters: the state is
+// TPHD_VK_FASTPATH_PARTIAL: a draw that registers kept from continuing (kRegisters: the state is
 // valid and of this frame) may reuse pieces of the state: everything else continued_reason checks
 // holds, and no register outside the known groups changed
 bool partial_candidate(uint32_t prim) {
@@ -3961,11 +3961,11 @@ bool partial_candidate(uint32_t prim) {
          !(partial_groups()[stereoEye] >> gx2::kSgOther & 1);
 }
 } // namespace
-#if defined(WWHD_DECOMP_FAST) && defined(WWHD_NATIVE_DRAW)
+#if defined(TPHD_DECOMP_FAST) && defined(TPHD_NATIVE_DRAW)
 // cheapib b1: commands re-emitted behind draw()'s caches (binds and dynamic state no longer known)
 void cheapib_b1_binds_dirty() { g_packetBindsDirty = g_packetDynamicDirty = true; }
 #endif
-// Sizing (WWHD_VK_MEMORY_LOG_FRAMES): the game's pipelines (never freed), those still compiling (each holds its two
+// Sizing (TPHD_VK_MEMORY_LOG_FRAMES): the game's pipelines (never freed), those still compiling (each holds its two
 // VkShaderModules until done; a finished pipeline keeps none) and the failed ones.
 void guest_pipeline_counts(size_t& total, size_t& compiling, size_t& failed) {
   total = pipelines.size(); compiling = failed = 0;
@@ -4023,7 +4023,7 @@ void drain_pending_guest_pipelines() {
   catch (...) { g_drainingPipelines = false; throw; }
   g_drainingPipelines = false;
 }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 void j3d_cache_clear();
 #endif
 // the calling thread's lookup memos (a draw thread: at the start of its work, once the threads exist)
@@ -4033,16 +4033,16 @@ void reset_thread_lookup_memos() {
 // (render thread, no draw thread running)
 void reset_pipeline_lookup_cache() {
   reset_thread_lookup_memos(); drawBatchState = {};
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   j3d_cache_clear();
 #endif
 }
 uint64_t draw_batch_submissions() { return drawBatchSubmissions; }
-// WWHD_VK_TRACE_PASSES=1 (issue #144): log each new render pass shape once, just before the driver
+// TPHD_VK_TRACE_PASSES=1 (issue #144): log each new render pass shape once, just before the driver
 // sees it, so a crash inside vkCmdBeginRendering names the last pass in the crash report's log lines
 static void trace_pass(const std::array<Surface *, 8> &colors, uint32_t ncolor, const Surface *depth,
                        uint32_t depthSlice, uint32_t width, uint32_t height) {
-  static const bool on = [] { const char *e = getenv("WWHD_VK_TRACE_PASSES"); return e && *e == '1'; }();
+  static const bool on = [] { const char *e = getenv("TPHD_VK_TRACE_PASSES"); return e && *e == '1'; }();
   if (!on) return;
   DRAW_THREAD_STATIC(seen, std::unordered_set<std::string>);
   std::string key = std::to_string(ncolor) + ":";
@@ -4109,7 +4109,7 @@ bool clouds_skip_card();
 constexpr uint64_t kGrassVs[] = {0x23CDD3D4D6BAAACDull, 0x042E089911FC3CC0ull, 0x7C8717CA596569B3ull};
 
 bool clouds_pass_subset_ok(const std::array<Surface*, 8>& colors, const Surface* depth);
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 // ---------------------------------------------------------------- J3D material cache (gx2/native_draw.h)
 // A J3D shape draw (named by OP_J3D_SHAPE) looks up the state its key resolved last time: the continued-draw state
 // (ContinuedDraw: fetch, vertex and pixel shaders, render targets, pipeline, each stage's texture views and samplers).
@@ -4135,7 +4135,7 @@ bool clouds_pass_subset_ok(const std::array<Surface*, 8>& colors, const Surface*
 //   with port features (AO, shadow mask, bloom, point lights) and geometry shaders are not stored.
 // Everything after the resolution (uniforms, support uniforms, descriptors, vertex and index data, dynamic state,
 // the pass, the draw) runs as for any continued draw. Stereo, 60 fps (generated), the GamePad backdrop and the
-// clouds bracket take the full draw. Entries: an open-addressed table (WWHD_NATIVE_DRAW_J3D_SLOTS, default 4096),
+// clouds bracket take the full draw. Entries: an open-addressed table (TPHD_NATIVE_DRAW_J3D_SLOTS, default 4096),
 // 4 probes, the least recently used of them replaced.
 namespace {
 struct J3dEntry {
@@ -4194,7 +4194,7 @@ void j3d_texture_words(const vk::Shader* sh, std::vector<uint32_t>& regs) {
 }
 uint32_t j3d_slot_count() {
   static const uint32_t n = [] {
-    const char* e = std::getenv("WWHD_NATIVE_DRAW_J3D_SLOTS");
+    const char* e = std::getenv("TPHD_NATIVE_DRAW_J3D_SLOTS");
     uint32_t v = e && *e ? uint32_t(std::max(16, std::atoi(e))) : 4096u;
     uint32_t p = 16;
     while (p < v && p < (1u << 20)) p <<= 1;
@@ -4227,10 +4227,10 @@ bool j3d_eligible(bool fastPathDraw, const void* replay, const void* shadersIn, 
          !gamepad_backdrop_capture_active() && !gamepad_backdrop_replaying() && !cloud_proto::g_active_seq;
 }
 // the entry holds (see above); its state then becomes this draw's continued state. Else the counted reason
-// WWHD_NATIVE_DRAW_J3D_DEBUG=1 (diagnostics): which compared registers differed when an entry did not hold
+// TPHD_NATIVE_DRAW_J3D_DEBUG=1 (diagnostics): which compared registers differed when an entry did not hold
 // (every differing register counted; the top ones logged every 20000 such entries)
 bool j3d_debug() {
-  static const bool on = [] { const char* e = std::getenv("WWHD_NATIVE_DRAW_J3D_DEBUG"); return e && *e == '1'; }();
+  static const bool on = [] { const char* e = std::getenv("TPHD_NATIVE_DRAW_J3D_DEBUG"); return e && *e == '1'; }();
   return on;
 }
 void j3d_debug_registers(const J3dEntry& e, const uint32_t* r) {
@@ -4260,11 +4260,11 @@ void j3d_debug_registers(const J3dEntry& e, const uint32_t* r) {
   LOG("[native-draw] j3d debug: %llu entries that did not hold; registers that differed (register:count):%s",
       (unsigned long long)n, text.c_str());
 }
-// WWHD_NATIVE_DRAW_J3D_STALE_TEST=1 (the stale-entry test only, never for play): the texture words are not
+// TPHD_NATIVE_DRAW_J3D_STALE_TEST=1 (the stale-entry test only, never for play): the texture words are not
 // compared, so an entry whose textures changed is used stale (verify mode and pictures must show it)
 bool j3d_stale_test() {
   static const bool on = [] {
-    const char* e = std::getenv("WWHD_NATIVE_DRAW_J3D_STALE_TEST");
+    const char* e = std::getenv("TPHD_NATIVE_DRAW_J3D_STALE_TEST");
     const bool v = e && *e == '1';
     if (v) LOG("[native-draw] j3d STALE TEST: texture words not compared (wrong pictures expected)");
     return v;
@@ -4406,12 +4406,12 @@ void j3ddesc_resolved(const uint32_t* r, const LatteFetchShader* fs, uint64_t fs
   native_draw::j3ddesc::resolved(r, o);
 }
 #endif
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 #include "native_draw/draw_pass_begin.h"  // begin_draw_pass: draw()'s pass begin, shared with J3D described draws
 #endif
 void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
           uint32_t indexAddr, uint32_t baseVertex, uint32_t instances, bool* viewIndependent) {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   // shadow-slice instancing (native_draw/j3d_desc_depth_inst.h): a translated draw that does not commute with the
   // collected depth draws (with its final registers) draws them first
   if (::native_draw::j3ddesc::depth::g_instPending && !::native_draw::j3ddesc::depth::inst_commutes(r))
@@ -4439,7 +4439,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   // eye 1: eye 0's draw, replayed (StereoShaders)
   const StereoShaders* replay = shadersIn && shadersIn->replay && !aoPrivateReplay &&
       shadersIn->submission == R.submissionGeneration ? shadersIn : nullptr;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   // native J3D depth proof (native_draw/j3d_depth.h; off by default): a sampled draw captures its binds
   std::optional<PacketCapture> j3dProofCap;
   if (j3dSiteKey && !g_packetCapture && native_draw::j3d_depth::proof_wanted()) {
@@ -4497,9 +4497,9 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   }
   bool fast = false;
   bool registerBreak = false;  // resolved in full for changed registers
-  bool partialCandidate = false;  // WWHD_VK_FASTPATH_PARTIAL: such a draw may reuse pieces of the state
-  uint32_t oracleCombo = 0;    // WWHD_VK_FASTPATH_ORACLE: the breaking groups of such a draw
-#ifdef WWHD_NATIVE_DRAW
+  bool partialCandidate = false;  // TPHD_VK_FASTPATH_PARTIAL: such a draw may reuse pieces of the state
+  uint32_t oracleCombo = 0;    // TPHD_VK_FASTPATH_ORACLE: the breaking groups of such a draw
+#ifdef TPHD_NATIVE_DRAW
   const bool j3dDraw = j3dKey && j3d_eligible(fastPathDraw, replay, shadersIn, shadersOut);
   bool j3dHit = false;
   if (j3dKey) native_draw::j3d_count(native_draw::kJ3dDraws);
@@ -4508,7 +4508,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   if (fastPathDraw) {
     if (fastPath.stats) report_continued_stats();
     ContinuedReason reason = continued_reason(r, prim);
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     // a J3D draw that does not continue the previous draw: the state its key resolved, if it still holds
     if (j3dDraw && reason == kContinued) native_draw::j3d_count(native_draw::kJ3dContinued);
     else if (j3dDraw) {
@@ -4540,12 +4540,12 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
         for (uint32_t i = 0; i < stage.count; ++i) upload_surface(stage.textures[i].surface);
       if (g_surface_epoch != continued.surfaceEpoch) reason = kUpload;
     }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (j3dHit && reason != kContinued) {
       j3dHit = false;
       native_draw::j3d_count(native_draw::kJ3dUpload);
     }
-    // WWHD_NATIVE_DRAW_VERIFY=N: every Nth hit also resolves in full and compares (a mismatch: the full draw)
+    // TPHD_NATIVE_DRAW_VERIFY=N: every Nth hit also resolves in full and compares (a mismatch: the full draw)
     if (j3dHit && native_draw::verify_every() && ++j3d.verifyCounter % native_draw::verify_every() == 0) {
       native_draw::j3d_count(native_draw::kJ3dVerified);
       if (!verify_continued(r, prim)) {
@@ -4606,7 +4606,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     fsKey = shadersIn->fsKey;
     vs = shadersIn->vs;
     ps = shadersIn->ps;
-    static const bool verifyReplay=std::getenv("WWHD_VK_STEREO_REPLAY_VERIFY")!=nullptr;
+    static const bool verifyReplay=std::getenv("TPHD_VK_STEREO_REPLAY_VERIFY")!=nullptr;
     if(verifyReplay && !backdropReplay) {
       uint64_t checkedKey=0;
       auto* checkedFetch=vk::get_fetch_shader(r,&checkedKey,R.frame);
@@ -4629,7 +4629,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     if (vs != batch->base || !ps || !ps->ready()) { batch->declined = true; return; }
     vs = batch->variant;
   }
-  // WWHD_VK_FASTPATH_PARTIAL: the state's own shaders (the state's fields stay as recorded until this
+  // TPHD_VK_FASTPATH_PARTIAL: the state's own shaders (the state's fields stay as recorded until this
   // draw records its own); partialChanged: the breaking groups changed since it was recorded
   // Not while 60 fps (generated) adds the HUD coverage: it changes a draw's targets and pipeline (covSlot below).
   const bool partial = partialCandidate && fs == continued.fs && fsKey == continued.fsKey && vs == continued.vs &&
@@ -4647,14 +4647,14 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
                              (vs && !vs->ready() ? vs->error
                               : ps               ? ps->error
                                                  : "missing shader"));
-  // debug: WWHD_VK_TRACE_DRAWS=FRAME logs every draw of renderer frame FRAME (shaders, primitive, blend, depth,
-  // color target); WWHD_VK_SKIP_PS=ID[,ID...] leaves out the draws of those pixel shaders (pipelineId, hex),
+  // debug: TPHD_VK_TRACE_DRAWS=FRAME logs every draw of renderer frame FRAME (shaders, primitive, blend, depth,
+  // color target); TPHD_VK_SKIP_PS=ID[,ID...] leaves out the draws of those pixel shaders (pipelineId, hex),
   // to find which draw makes a wrong picture
   {
-    static const uint64_t traceFrame = [] { const char* e = getenv("WWHD_VK_TRACE_DRAWS"); return e && *e ? strtoull(e, nullptr, 10) : ~0ull; }();
+    static const uint64_t traceFrame = [] { const char* e = getenv("TPHD_VK_TRACE_DRAWS"); return e && *e ? strtoull(e, nullptr, 10) : ~0ull; }();
     static const std::vector<uint64_t> skipPs = [] {
       std::vector<uint64_t> v;
-      for (const char* e = getenv("WWHD_VK_SKIP_PS"); e && *e;) {
+      for (const char* e = getenv("TPHD_VK_SKIP_PS"); e && *e;) {
         char* end = nullptr;
         v.push_back(strtoull(e, &end, 16));
         if (end == e) break;
@@ -4712,7 +4712,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   default: break;
   }
   static const bool specializeIndices = [] {
-    const char* e = std::getenv("WWHD_VK_SPECIALIZE_INDICES");
+    const char* e = std::getenv("TPHD_VK_SPECIALIZE_INDICES");
     return e && !std::strcmp(e, "1");
   }();
   // ld16/ld32 use uint32 guest-EA arithmetic. A wrapped BE range stays on
@@ -4968,7 +4968,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   }
   const uint32_t subsetClear = pass_reuse::clear_mask(subsetAbsent);
   auto &p = subsetPipeline ? *subsetPipeline : own;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (cap) {
     cap->vs = vs;
     cap->ps = ps;
@@ -4998,12 +4998,12 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     resolve_pending_pipeline(p, false);
     if (p.pendingCompile) { gamepad_backdrop_debug("pipeline-pending", R.frame); return; }
   }
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
   // (pipeline_future.h) a compile the record worker or the pipeline worker finished is taken here, as a poll
   if (p.pendingCompile && pipeline_future::active()) resolve_pending_pipeline(p, false);
 #endif
   if (p.pendingCompile && !begin_exact_preparation()
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
       && !pipeline_future::active()  // (pipeline_future.h: the record worker waits for it)
 #endif
      ) resolve_pending_pipeline(p);
@@ -5111,7 +5111,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
         st.partialPipeline += partialPipeline;
         st.partialStages[0] += partialStage[0];
         st.partialStages[1] += partialStage[1];
-        // WWHD_VK_FASTPATH_VERIFY: the full resolution against everything this draw recorded,
+        // TPHD_VK_FASTPATH_VERIFY: the full resolution against everything this draw recorded,
         // reused or resolved (the texture lists only of a state that can continue: a stage that cannot
         // was resolved in full, but the targets and pipeline it was drawn with may have been reused)
         DRAW_THREAD_STATIC(partialVerifyCounter, uint64_t);
@@ -5161,7 +5161,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     ++R.passSubsetKept;
   }
   Pipeline& dp = subsetAbsent ? p : own;  // the pipeline the draw is recorded with
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (cap) cap->absent = subsetAbsent;
 #endif
   struct DrawStateCache {
@@ -5200,7 +5200,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   // Reset conservatively on a new pass so external command recording cannot
   // leave this cache claiming dynamic state that was never set in this buffer.
   if (!reusePass) state = {};
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (g_packetDynamicDirty) {  // a J3D described draw set the dynamic state since
     state.viewportValid = state.scissorValid = state.blendValid = state.stencilValid = false;
     g_packetDynamicDirty = false;
@@ -5220,7 +5220,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     record::vkCmdBindIndexBuffer(cmd, buffer, offset, type);
     state.indexBuffer = buffer; state.indexOffset = offset; state.indexType = type;
   };
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (!reusePass) begin_draw_pass(cmd, colors, slices, depth, depthSlice, width, height);
 #else
   if (!reusePass) {
@@ -5290,11 +5290,11 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
 #endif
   rprof::mark(rprof::kPass);
   if (!dp.pipeline && !dp.pendingCompile) return;
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
   if (&dp != &p && dp.pendingCompile && pipeline_future::active()) resolve_pending_pipeline(dp, false);  // (as p's)
 #endif
   const bool deferredPipelineDraw = bool(dp.pendingCompile);
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
   std::shared_ptr<pipeline_future::Future> future;  // (pipeline_future.h)
   if (dp.pendingCompile && pipeline_future::active()) {
     auto& pending = *dp.pendingCompile;
@@ -5322,7 +5322,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   std::copy_n(pres.dynamicOffsets.begin(), pres.dynamicOffsetCount,
               dynamicOffsets.begin() + vres.dynamicOffsetCount);
   static const bool skipRedundantBinds = [] {
-    const char* e=std::getenv("WWHD_VK_SKIP_REDUNDANT_BINDS");
+    const char* e=std::getenv("TPHD_VK_SKIP_REDUNDANT_BINDS");
     return e && !std::strcmp(e,"1");
   }();
   DescriptorBindProbe::Matches matches;
@@ -5343,7 +5343,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     record::vkCmdBindDescriptorSets(cmd,VK_PIPELINE_BIND_POINT_GRAPHICS,dp.layout,
         bind.first,bind.count,sets+bind.first,bind.offsetCount,
         dynamicOffsets.data()+bind.offsetBegin);
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (cap) {
     cap->pipeline = &dp;
     cap->vs = vs;
@@ -5413,7 +5413,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     shadersOut->scissor = sc;
     shadersOut->rasterReady = true;
   }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (cap) {
     cap->viewport = vp;
     cap->scissor = sc;
@@ -5455,7 +5455,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   rprof::UploadKind indexUploads(rprof::kUpIndex);
   if (replay) {
     static const bool skipVertexBinds = [] {
-      const char* e = std::getenv("WWHD_VK_SKIP_VERTEX_BINDS");
+      const char* e = std::getenv("TPHD_VK_SKIP_VERTEX_BINDS");
       return e && !std::strcmp(e, "1");
     }();
     for (uint32_t i = 0; i < replay->vertexBindCount; ++i) {
@@ -5477,7 +5477,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   } else {
   // eye 0: the draw eye 1 replays
   auto recordDraw = [&](bool indexed, VkBuffer buffer, VkDeviceSize offset, VkIndexType type, size_t drawCount) {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (cap) {
       cap->indexed = indexed;
       cap->indexBuffer = buffer;
@@ -5607,11 +5607,11 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
         windowEnd<=copied && windowBegin<windowEnd && windowBegin!=0;
     UploadSlice b;
     const uint32_t cpuCount = vk::cpu_vertex_count(g, R.vertexDiagnostics.cpuClasses);
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (cap && cpuCount) cap->refuse("CPU vertex classes");
     if (cap && cap->hashes) {
       cap->vertexHash = packet_hash(packet_hash_value(packet_hash_value(packet_hash_value(cap->vertexHash + 1,
-          g.attributeBufferIndex), addr), copied), WWHD_VERTEX_PTR(addr, copied), copied);
+          g.attributeBufferIndex), addr), copied), TPHD_VERTEX_PTR(addr, copied), copied);
       cap->vertexLayoutHash = packet_hash_value(packet_hash_value(cap->vertexLayoutHash + 1, g.attributeBufferIndex),
           r[mmSQ_VTX_ATTRIBUTE_BLOCK_START + g.attributeBufferIndex * 7 + 2]);
     }
@@ -5630,17 +5630,17 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
       if (preparation_stats_enabled()) ++draw_counters().vertexBindCalls;
       if (cpuCount == uint32_t(g.attribCount)) continue;
     }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     // (cheapib stage 2: a CPU-written vertex site's bytes while b1 captures: a plain slice b1 can rebuild)
     const bool vtxSite = cheapib::g_b1_capturing && cheapib::vtx_site(addr, copied);
 #else
     constexpr bool vtxSite = false;
 #endif
     if (R.vertexDiagnostics.noVertexReuse)
-      b = snapshot(WWHD_VERTEX_PTR(addr, size), size, 4);  // the whole declared buffer, fresh every draw
+      b = snapshot(TPHD_VERTEX_PTR(addr, size), size, 4);  // the whole declared buffer, fresh every draw
     else if (vtxSite)
-      b = snapshot(WWHD_VERTEX_PTR(addr, copied), copied, 4);
-    else if (!WWHD_VERTEX_CACHE_OK(addr, copied) || !cached_guest_range(addr, copied, rprof::kUpVertex, b))
+      b = snapshot(TPHD_VERTEX_PTR(addr, copied), copied, 4);
+    else if (!TPHD_VERTEX_CACHE_OK(addr, copied) || !cached_guest_range(addr, copied, rprof::kUpVertex, b))
       b = copyWindow
         ? vertex_window_snapshot(g.attributeBufferIndex,addr,copied,
                                  uint32_t(windowBegin),uint32_t(windowEnd-windowBegin))
@@ -5648,7 +5648,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
                           supported && attributeEnd && extent.valid && vertexExtent.valid);
     VkDeviceSize offset = b.offset;
     static const bool skipVertexBinds = [] {
-      const char* e=std::getenv("WWHD_VK_SKIP_VERTEX_BINDS");
+      const char* e=std::getenv("TPHD_VK_SKIP_VERTEX_BINDS");
       return e && !std::strcmp(e,"1");
     }();
     // Snapshot preparation above stays fresh even when its immutable slice is
@@ -5660,7 +5660,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
       draw_counters().vertexBindSkips+=skip;
     }
     if (shadersOut) shadersOut->add_vertex_bind(g.attributeBufferIndex, b.buffer, offset);
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (cap) {
       if (cap->vertexBindCount < cap->vertexBinds.size()) {
         auto& v = cap->vertexBinds[cap->vertexBindCount++];
@@ -5689,7 +5689,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
 #endif
   rprof::g_upload_kind = rprof::kUpIndex;
   rprof::mark(rprof::kVertex);
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (cap) {
     cap->nativeIndexWidth = nativeIndices ? (indexType == 0 ? 2 : 4) : 0;
     cap->hostRestart = hostRestart;
@@ -5702,7 +5702,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
                          indexType == 0 ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32);
     recordDraw(true, nativeIndexSlice.buffer, nativeIndexSlice.offset,
                indexType == 0 ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32, count);
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     if(future) pipeline_future::draw_indexed(cmd, future, count, instances, int32_t(baseVertex)); else
 #endif
     if(deferredPipelineDraw) { auto* pipeline=&dp; record::emit_owned([=] { if(pipeline->pipeline) gfxvk::vkCmdDrawIndexed(cmd, count, instances, 0, int32_t(baseVertex), 0); }); }
@@ -5713,14 +5713,14 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     rprof::guest_read(rprof::kUpIndex, indexAddr, guestBytes);
     bindIndex(b.buffer, b.offset, VK_INDEX_TYPE_UINT32);
     recordDraw(true, b.buffer, b.offset, VK_INDEX_TYPE_UINT32, converted);
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     if(future) pipeline_future::draw_indexed(cmd, future, converted, instances, int32_t(baseVertex)); else
 #endif
     if(deferredPipelineDraw) { auto* pipeline=&dp; record::emit_owned([=] { if(pipeline->pipeline) gfxvk::vkCmdDrawIndexed(cmd, converted, instances, 0, int32_t(baseVertex), 0); }); }
     else record::vkCmdDrawIndexed(cmd, converted, instances, 0, int32_t(baseVertex), 0);
   } else if (indices.empty()) {
     recordDraw(false, VK_NULL_HANDLE, 0, VK_INDEX_TYPE_UINT32, count);
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     if(future) pipeline_future::draw(cmd, future, count, instances, baseVertex); else
 #endif
     if(deferredPipelineDraw) { auto* pipeline=&dp; record::emit_owned([=] { if(pipeline->pipeline) gfxvk::vkCmdDraw(cmd, count, instances, baseVertex, 0); }); }
@@ -5731,7 +5731,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     bindIndex(b.buffer, b.offset, VK_INDEX_TYPE_UINT32);
     recordDraw(true, b.buffer, b.offset, VK_INDEX_TYPE_UINT32, indices.size());
     const auto drawCount=indices.size();
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     if(future) pipeline_future::draw_indexed(cmd, future, uint32_t(drawCount), instances, int32_t(baseVertex)); else
 #endif
     if(deferredPipelineDraw) { auto* pipeline=&dp; record::emit_owned([=] { if(pipeline->pipeline) gfxvk::vkCmdDrawIndexed(cmd, drawCount, instances, 0, int32_t(baseVertex), 0); }); }
@@ -5743,7 +5743,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     if (colors[i] && !((subsetAbsent >> i) & 1)) mark_draw_target_written(colors[i]);
   if (depth) mark_draw_target_written(depth);
   R.drawCount++;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   if (cap) {
     cap->drew = true;
     g_packetCapture = nullptr;
@@ -5796,7 +5796,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   }
   if (ao_hires_enabled() && colors[0] &&
       ps->kind == gfx::ProgramKind::DepthDownsample) {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (cap) cap->refuse("AO replay");
 #endif
     struct ReplayGuard {
@@ -5808,9 +5808,9 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     continued.valid = false;
     continued.invalidReason = kAoReplay;
   }
-  static const uint32_t drawBatch = parse_draw_batch(std::getenv("WWHD_VK_DRAW_BATCH"));
+  static const uint32_t drawBatch = parse_draw_batch(std::getenv("TPHD_VK_DRAW_BATCH"));
   static const uint32_t drawBatchCap =
-      parse_draw_batch_cap(std::getenv("WWHD_VK_DRAW_BATCH_CAP"));
+      parse_draw_batch_cap(std::getenv("TPHD_VK_DRAW_BATCH_CAP"));
   if (drawBatchState.after_draw(R.frame, drawBatch, drawBatchCap)) {
     // Submit only after this draw owns all its upload slices and deferred
     // resources. The next draw reopens attachments with LOAD and rebinds state.
@@ -5830,7 +5830,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   gamepad_backdrop_debug("draw-gate",snapshotFlags,(uint64_t(r[REGADDR::CB_BLEND0_CONTROL])<<32)|r[REGADDR::CB_COLOR_CONTROL],
       (uint64_t(r[REGADDR::DB_DEPTH_CONTROL])<<32)|r[REGADDR::CB_TARGET_MASK],R.submissionGeneration);
   if (gamepad_backdrop_begin_replay(colors[0],compatible,captureBlend.opaque)) {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (cap) cap->refuse("backdrop replay");
 #endif
     const auto before=R.drawCount;
@@ -5854,7 +5854,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     continued.valid=false;
   }
 }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 // ---------------------------------------------------------------- native draw packets (gx2/native_draw.h)
 // A packet's lowered state, per mesh kind: what the kind's last full draw resolved (PacketCapture), valid for the
 // packet's next instances while nothing else happened in between: no other command or register change than the
@@ -5869,7 +5869,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
 // buffers, copied as the full draw copies them. Kinds alternate: the replay rebinds the pipeline, vertex and index
 // buffers when the kind changes.
 namespace {
-// ---------------------------------------------------------------- batching (WWHD_NATIVE_DRAW_BATCH)
+// ---------------------------------------------------------------- batching (TPHD_NATIVE_DRAW_BATCH)
 // The batch shader pair of a lowered kind: its translated programs' final text (the text the pipeline was compiled
 // from: translation, graphics pack, depth clamp, clip and vertex-format rewrites included), rewritten only where the
 // instance blocks' entries are read. The vertex program reads each instance's entries from per-instance attributes
@@ -5918,7 +5918,7 @@ size_t native_main_body(const std::string& text) {
   return brace == std::string::npos ? brace : brace + 1;
 }
 void native_dump(const std::string& name, const std::string& text) {
-  static const char* dir = std::getenv("WWHD_NATIVE_DRAW_DUMP");
+  static const char* dir = std::getenv("TPHD_NATIVE_DRAW_DUMP");
   if (!dir || !*dir) return;
   if (FILE* f = std::fopen((std::string(dir) + "/" + name).c_str(), "w")) {
     std::fwrite(text.data(), 1, text.size(), f);
@@ -5953,7 +5953,7 @@ NativeShaders* native_shaders(const PacketCapture& cap, const native_draw::Packe
   // (gather-grid packets: the batch's entries would need the grid scaling the replay applies; replays only)
   if (!cap.stage[0].gathers.empty() || !cap.stage[1].gathers.empty()) return refuse("gather grid in the support uniforms");
   std::string vt = cap.vs->source_text(), pt = cap.ps->source_text();
-  if (vt.empty() || pt.empty()) return refuse("no shader text (retained only with WWHD_NATIVE_DRAW_BATCH=1 from the start)");
+  if (vt.empty() || pt.empty()) return refuse("no shader text (retained only with TPHD_NATIVE_DRAW_BATCH=1 from the start)");
   for (const auto& g : cap.fs->bufferGroups)
     for (int j = 0; j < g.attribCount; ++j)
       if (g.attrib[j].fetchType != LatteConst::VertexFetchType2::VERTEX_DATA) return refuse("instance-rate vertex input");
@@ -6070,16 +6070,16 @@ Pipeline* native_pipeline(const uint32_t* r, const PacketCapture& cap, NativeSha
   return p;
 }
 
-#if defined(WWHD_DECOMP_FAST)
-#include "native_draw/pkt_persist_state.h"  // (WWHD_NATIVE_PKT_PERSIST)
+#if defined(TPHD_DECOMP_FAST)
+#include "native_draw/pkt_persist_state.h"  // (TPHD_NATIVE_PKT_PERSIST)
 #endif
 struct LoweredKind {
   bool valid = false;
   uint64_t epoch = 0, submission = 0, frame = 0, surfaceEpoch = 0, passCount = 0;
   VkCommandBuffer cmd = VK_NULL_HANDLE;
-  // (on the heap: a lowering swaps its scratch capture in, WWHD_NATIVE_DRAW_LEAN; see packet_draw)
+  // (on the heap: a lowering swaps its scratch capture in, TPHD_NATIVE_DRAW_LEAN; see packet_draw)
   std::unique_ptr<PacketCapture> cap = std::make_unique<PacketCapture>();
-  // WWHD_NATIVE_DRAW_LEAN: the refusal reasons already logged for this kind (their logs' keys are not built again)
+  // TPHD_NATIVE_DRAW_LEAN: the refusal reasons already logged for this kind (their logs' keys are not built again)
   const char* loggedMdi = nullptr;
   bool loggedBatch = false;
   ContinuedStage stages[2];  // the textures: their guest writes upload before each instance (as a continued draw)
@@ -6087,7 +6087,7 @@ struct LoweredKind {
   std::vector<uint8_t> fsBytes;  // the fetch shader's content (instances with their own fetch shader copy compare it)
   uint32_t blockSize[native_draw::kMaxBlocks]{};  // the instance blocks' sizes it was lowered with
   std::vector<uint32_t> checkWords;  // the packet's compared checked registers it was lowered with (native_draw.h)
-  // multi-draw batches (WWHD_NATIVE_DRAW_MDI): the kind's instances with a stream of their own may join one; null:
+  // multi-draw batches (TPHD_NATIVE_DRAW_MDI): the kind's instances with a stream of their own may join one; null:
   // refused (the reason, logged once per packet)
   const char* mdiRefused = "not lowered";
   // the index range it was lowered with (the kind's mesh, or the instance's own range); instances with another range
@@ -6113,8 +6113,8 @@ struct LoweredKind {
   // stream of their own join range batches too (a magma ball's first strip starts its ball's batch); else such
   // instances form stream batches (3D lines: one index list, a stream per line)
   bool rangeVaries = false;
-#if defined(WWHD_DECOMP_FAST)
-  std::unique_ptr<pkpstate::Extra> persist;  // (WWHD_NATIVE_PKT_PERSIST: native_draw/pkt_persist.h)
+#if defined(TPHD_DECOMP_FAST)
+  std::unique_ptr<pkpstate::Extra> persist;  // (TPHD_NATIVE_PKT_PERSIST: native_draw/pkt_persist.h)
 #endif
 };
 struct LoweredPacket {
@@ -6125,7 +6125,7 @@ struct LoweredPacket {
   std::array<LoweredKind, native_draw::kMaxKinds> kinds;
 };
 std::array<std::unique_ptr<LoweredPacket>, native_draw::kMaxPackets> loweredPackets;
-// Multi-draw batches (WWHD_NATIVE_DRAW_MDI=1): consecutive replayable instances of one packet kind that bind the same
+// Multi-draw batches (TPHD_NATIVE_DRAW_MDI=1): consecutive replayable instances of one packet kind that bind the same
 // blocks and differ only in their vertex stream are drawn as one vkCmdDrawIndexedIndirect (one command per instance)
 // with their streams back to back in one upload slice (vertexOffset per command). Same pipeline, shaders, descriptors
 // and bytes as one replay per instance, so the pictures must be the same; refused for a kind whose vertex shader reads
@@ -6250,7 +6250,7 @@ const char* mdi_refusal(const PacketCapture& c) {
   if (vertex_index_live(c.vs)) return "the vertex shader may use the vertex index";
   return nullptr;
 }
-// Shader-rewrite batches (WWHD_NATIVE_DRAW_BATCH): the replayable instances of one packet kind with the kind's own
+// Shader-rewrite batches (TPHD_NATIVE_DRAW_BATCH): the replayable instances of one packet kind with the kind's own
 // vertex input and index range (a static mesh; their instance blocks differ) collected for one instanced draw
 // (native_draw::g_batchPending while count > 0). Instances a multi-draw batch can take (a stream or index range of
 // their own) never join one: multi-draw batches are exact and come first.
@@ -6273,7 +6273,7 @@ struct PendingBatch {
   std::vector<uint8_t> data;
   std::vector<uint8_t> bytes;  // stream batches: the instances' streams
   std::vector<VkDrawIndexedIndirectCommand> cmds;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   std::vector<uint32_t> sources;  // cheapib b1: per 16-byte entry of data, its block address and offset in the block
 #endif
 } pendingBatch;
@@ -6284,11 +6284,11 @@ uint64_t packetVerifyCounter = 0;
 // (or its last check) came from a journalled register write and every register those writes changed holds its value
 // from then again, so the full draw would see the same register file. The instance's own registers are the replay's
 // and are skipped: its blocks' address and size words, its vertex buffers' address and size words, the fetch shader
-// (compared by content). Off with WWHD_NATIVE_DRAW_JOURNAL=0.
+// (compared by content). Off with TPHD_NATIVE_DRAW_JOURNAL=0.
 bool packet_regs_restored(LoweredKind& L, const native_draw::Packet& pk, const uint32_t* r) {
   using namespace native_draw;
   static const bool on = [] {
-    const char* e = std::getenv("WWHD_NATIVE_DRAW_JOURNAL");
+    const char* e = std::getenv("TPHD_NATIVE_DRAW_JOURNAL");
     return !(e && *e == '0');
   }();
   if (!on || g_epoch - L.epoch != g_journalBumps - L.journalBumps || g_journalPos - L.journalPos > kJournal)
@@ -6325,7 +6325,7 @@ bool packet_regs_restored(LoweredKind& L, const native_draw::Packet& pk, const u
 void packet_support_bytes(const PacketCapture::Stage& st, const uint32_t* blockAddr, const uint32_t* blockSize,
                           const uint32_t* r, std::vector<uint8_t>& bytes) {
   bytes = st.supBytes;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   CHEAPIB_B1_SRC_ARM(bytes.data(), 2)
   if (::cheapib::g_b1_capturing) ::cheapib::b1_src_inherit(st.supBytes.data(), bytes.data());
 #endif
@@ -6337,7 +6337,7 @@ void packet_support_bytes(const PacketCapture::Stage& st, const uint32_t* blockA
     for (const auto& [dst, src] : st.block[k].remap) {
       const void* from = submitted && src + 16 <= blockBytes ? static_cast<const void*>(submitted + src) : ppc_ptr(addr + src);
       if (size_t(dst) + 16 <= bytes.size()) std::memcpy(bytes.data() + dst, from, 16);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
       CHEAPIB_B1_SRC(bytes.data(), dst, from)  // (guest-memory reads: not noted)
       if (!(submitted && src + 16 <= blockBytes)) CHEAPIB_B1_GUEST(3, addr, blockBytes)
 #endif
@@ -6346,7 +6346,7 @@ void packet_support_bytes(const PacketCapture::Stage& st, const uint32_t* blockA
   for (const auto& p : st.regRemap)
     if (size_t(p.dst) + size_t(p.words) * 4 <= bytes.size()) {
       std::memcpy(bytes.data() + p.dst, r + p.reg, p.words * 4);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
       CHEAPIB_B1_REG(bytes.data(), p.dst, p.reg, p.words)
 #endif
     }
@@ -6398,7 +6398,7 @@ UploadSlice packet_block_upload(uint32_t addr, uint32_t size) {
   rprof::UploadKind uploads(rprof::kUpUbo);
   const uint8_t* submitted = addr ? gx2::submitted_uniform_block(addr, size) : nullptr;
   if (submitted) b = snapshot(submitted, size, R.properties.limits.minUniformBufferOffsetAlignment);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   if (!submitted && addr) CHEAPIB_B1_GUEST(1, addr, size)
 #endif
   if (submitted) {}
@@ -6409,20 +6409,20 @@ UploadSlice packet_block_upload(uint32_t addr, uint32_t size) {
 }
 }  // namespace
 
-// WWHD_NATIVE_DRAW_LEAN (on by default; =0 off): the lowering's capture as the thread's heap scratch, swapped into the kind
+// TPHD_NATIVE_DRAW_LEAN (on by default; =0 off): the lowering's capture as the thread's heap scratch, swapped into the kind
 // (native_draw/lean.h); the refusal logs' string keys built only when the kind's reason changes
 #include "native_draw/lean.h"
 #include "native_draw/j3d_desc_vk.h"  // j3ddesc_draw (J3D described draws, stage D1)
-#if defined(WWHD_DECOMP_FAST) && defined(WWHD_VK_SMOOTH)
-#include "native_draw/pardecide_packet.h"  // (WWHD_NATIVE_PAR_DECIDE)
+#if defined(TPHD_DECOMP_FAST) && defined(TPHD_VK_SMOOTH)
+#include "native_draw/pardecide_packet.h"  // (TPHD_NATIVE_PAR_DECIDE)
 #endif
-#if defined(WWHD_DECOMP_FAST)
-#include "native_draw/pardecide_mdi.h"  // (WWHD_NATIVE_MDI_DIRECT)
+#if defined(TPHD_DECOMP_FAST)
+#include "native_draw/pardecide_mdi.h"  // (TPHD_NATIVE_MDI_DIRECT)
 #endif
-// kept lowered states (native_draw/alt_states.h, WWHD_NATIVE_DRAW_KEEP)
+// kept lowered states (native_draw/alt_states.h, TPHD_NATIVE_DRAW_KEEP)
 #include "native_draw/alt_states.h"
-#if defined(WWHD_DECOMP_FAST)
-#include "native_draw/pkt_persist.h"  // (WWHD_NATIVE_PKT_PERSIST)
+#if defined(TPHD_DECOMP_FAST)
+#include "native_draw/pkt_persist.h"  // (TPHD_NATIVE_PKT_PERSIST)
 #endif
 void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind, const native_draw::Mesh* range) {
   // a shader-rewrite batch of another packet or kind is drawn first (this instance then lowers or chains after it)
@@ -6473,7 +6473,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
       native_draw::count(pk.site, native_draw::kKept);
     }
   }
-#if defined(WWHD_DECOMP_FAST)  // (WWHD_NATIVE_PKT_PERSIST: a kept state from an earlier chain, native_draw/pkt_persist.h)
+#if defined(TPHD_DECOMP_FAST)  // (TPHD_NATIVE_PKT_PERSIST: a kept state from an earlier chain, native_draw/pkt_persist.h)
   const bool persistSite = pkpersist::site_on(pk);
   bool persisted = false;
   if (!replayable && persistSite && pkpersist::take(P, L, pk, kind, m, r, blockSize))
@@ -6513,7 +6513,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
     replayable = g_surface_epoch == L.surfaceEpoch;
   }
   const uint32_t verifyEvery = native_draw::verify_every();
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
   const bool verify = replayable && ((verifyEvery && ++packetVerifyCounter % verifyEvery == 0) ||
                                      (persisted && pkpersist::verify_takes()));
 #else
@@ -6543,7 +6543,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
     const auto& v = (*L.cap).vertexBinds[0];
     const uint32_t* a = r + mmSQ_VTX_ATTRIBUTE_BLOCK_START + v.binding * 7;
     const uint32_t addr = a[0], size = a[1] + 1, stride = v.stride;
-#if defined(WWHD_DECOMP_FAST)  // (WWHD_NATIVE_MDI_DIRECT: copied at the flush, native_draw/pardecide_mdi.h)
+#if defined(TPHD_DECOMP_FAST)  // (TPHD_NATIVE_MDI_DIRECT: copied at the flush, native_draw/pardecide_mdi.h)
     const size_t padded = (size_t(size) + stride - 1) / stride * stride;
     const size_t at = pdmdi::on() ? pdmdi::append(addr, size, uint32_t(padded)) : B.bytes.size();
     if (!pdmdi::on()) {
@@ -6555,8 +6555,8 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
     const size_t at = B.bytes.size();
     const size_t padded = (size_t(size) + stride - 1) / stride * stride;
     B.bytes.resize(at + padded);
-    std::memcpy(B.bytes.data() + at, WWHD_VERTEX_PTR(addr, size), size);
-#ifdef WWHD_DECOMP_FAST
+    std::memcpy(B.bytes.data() + at, TPHD_VERTEX_PTR(addr, size), size);
+#ifdef TPHD_DECOMP_FAST
     CHEAPIB_VTX_SRC(&B.bytes, at, addr, size)
 #endif
     if (padded > size) std::memset(B.bytes.data() + at + size, 0, padded - size);
@@ -6602,8 +6602,8 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
       if (copied <= out.size()) continue;
       const size_t from = out.size();
       out.resize(copied);
-      std::memcpy(out.data() + from, static_cast<const uint8_t*>(WWHD_VERTEX_PTR(addr, copied)) + from, copied - from);
-#ifdef WWHD_DECOMP_FAST
+      std::memcpy(out.data() + from, static_cast<const uint8_t*>(TPHD_VERTEX_PTR(addr, copied)) + from, copied - from);
+#ifdef TPHD_DECOMP_FAST
       CHEAPIB_VTX_SRC(&out, from, addr + uint32_t(from), uint32_t(copied - from))
 #endif
       rprof::guest_read(rprof::kUpVertex, addr + uint32_t(from), copied - from);
@@ -6612,9 +6612,9 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
     ++B.count;
     native_draw::g_mdiPending = true;
   };
-  // shader-rewrite range batches (native_draw/range_batch.h; the kind's site in WWHD_NATIVE_DRAW_BATCH_SITES): a range
+  // shader-rewrite range batches (native_draw/range_batch.h; the kind's site in TPHD_NATIVE_DRAW_BATCH_SITES): a range
   // instance joins one instead of its object's exact range batch
-  // kind batches (native_draw/range_batch.h; sites tree and wood in WWHD_NATIVE_DRAW_BATCH_SITES): a replayable instance
+  // kind batches (native_draw/range_batch.h; sites tree and wood in TPHD_NATIVE_DRAW_BATCH_SITES): a replayable instance
   // with its kind's own mesh joins one
   const bool asKinds = (pk.site == native_draw::kSiteTree || pk.site == native_draw::kSiteWood) && replayable && !verify &&
                        sameRange && sameVertexInput && L.batch && L.batchPipeline && !L.kindBatchRefused;
@@ -6635,7 +6635,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
     const uint8_t* submitted = gx2::submitted_uniform_block(addr, blockBytes);
     const void* from = submitted && e.src + 16 <= blockBytes ? static_cast<const void*>(submitted + e.src)
                                                              : ppc_ptr(addr + e.src);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (from != static_cast<const void*>(submitted + e.src)) CHEAPIB_B1_GUEST(0, addr, blockBytes)
 #endif
     std::memcpy(out, from, 16);
@@ -6663,7 +6663,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
       B.frame = R.frame;
       B.passCount = R.renderPassCount;
       B.data.clear();
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
       B.sources.clear();
 #endif
     }
@@ -6673,7 +6673,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
     for (const auto& e : L.batch->entries) {
       entry_bytes(e, out);
       out += 16;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
       if (cheapib::g_b1_capturing) {
         B.sources.push_back(blockAddr[e.block]);
         B.sources.push_back(e.src);
@@ -6688,8 +6688,8 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
       const size_t vat = B.bytes.size();
       const size_t padded = (size_t(size) + stride - 1) / stride * stride;
       B.bytes.resize(vat + padded);
-      std::memcpy(B.bytes.data() + vat, WWHD_VERTEX_PTR(addr, size), size);
-#ifdef WWHD_DECOMP_FAST
+      std::memcpy(B.bytes.data() + vat, TPHD_VERTEX_PTR(addr, size), size);
+#ifdef TPHD_DECOMP_FAST
       CHEAPIB_VTX_SRC(&B.bytes, vat, addr, size)
 #endif
       if (padded > size) std::memset(B.bytes.data() + vat + size, 0, padded - size);
@@ -6743,7 +6743,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
         sup = snapshot(bytes.data(), bytes.size(), R.properties.limits.minUniformBufferOffsetAlignment);
       }
       if (st.dynamic) {  // the same set, the blocks' offsets
-#if defined(WWHD_DECOMP_FAST)  // (a persistent state in another submission: the set with this submission's buffers)
+#if defined(TPHD_DECOMP_FAST)  // (a persistent state in another submission: the set with this submission's buffers)
         if (persisted && pkpersist::sets_due(L)) sets[s] = pkpersist::stage_set(L, s, blocks, sup);
 #endif
         for (int k = 0; k < PacketCapture::kBlocks; ++k) {
@@ -6771,7 +6771,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
         sets[s] = stage_descriptor_set(s == 0, st.layout, writes.data(), st.writeCount);
       }
     }
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
     if (persisted && L.persist) L.persist->setsFor = R.submissionGeneration;
 #endif
     if (same && (mdiCandidate || rangeCandidate)) {  // a new batch, drawn with this instance's descriptor sets and offsets
@@ -6796,7 +6796,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
       B.bytes.clear();
       B.cmds.clear();
       B.indexBytes.clear();
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
       if (pdmdi::on()) pdmdi::clear();
 #endif
       for (uint32_t i = 0; i < (*L.cap).vertexBindCount && i < 16; ++i) {
@@ -6813,11 +6813,11 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
     }
     if (same) {
       auto cmd = command_buffer();
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
       if (persisted) pkpersist::dynamic_state(cmd, *L.cap, r);  // (another draw may have set its own)
 #endif
       const bool kindChange = P.boundKind != int(kind);
-#if defined(WWHD_DECOMP_FAST) && defined(WWHD_VK_SMOOTH)  // (WWHD_NATIVE_PAR_DECIDE: the replay as one POD command, native_draw/pardecide_packet.h)
+#if defined(TPHD_DECOMP_FAST) && defined(TPHD_VK_SMOOTH)  // (TPHD_NATIVE_PAR_DECIDE: the replay as one POD command, native_draw/pardecide_packet.h)
       // (cheapib b1 captures the per-call commands of a logic pass's calls: no compact command while it captures)
       if (::native_draw::pardecide::level() >= 1 && !::cheapib::g_b1_capturing &&
           (*L.cap).vertexBindCount <= ::native_draw::pardecide::kDescMaxVb &&
@@ -6841,8 +6841,8 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
         UploadSlice b;
         {
           rprof::UploadKind uploads(rprof::kUpVertex);
-          if (!WWHD_VERTEX_CACHE_OK(addr, size) || !cached_guest_range(addr, size, rprof::kUpVertex, b))
-            b = snapshot(WWHD_VERTEX_PTR(addr, size), size, 4);
+          if (!TPHD_VERTEX_CACHE_OK(addr, size) || !cached_guest_range(addr, size, rprof::kUpVertex, b))
+            b = snapshot(TPHD_VERTEX_PTR(addr, size), size, 4);
           rprof::guest_read(rprof::kUpVertex, addr, size);
         }
         record::vkCmdBindVertexBuffers(cmd, v.binding, 1, &b.buffer, &b.offset);
@@ -6850,7 +6850,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
       record::vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, (*L.cap).layout, 0, 2, sets,
                                       (*L.cap).offsetCount, offsets.data());
       record::vkCmdDrawIndexed(cmd, (*L.cap).drawCount, 1, 0, 0, 0);
-#if defined(WWHD_DECOMP_FAST) && defined(WWHD_VK_SMOOTH)
+#if defined(TPHD_DECOMP_FAST) && defined(TPHD_VK_SMOOTH)
       }
 #endif
       P.boundKind = sameVertexInput ? int(kind) : -1;  // (a stream bound: the next instance rebinds)
@@ -6863,10 +6863,10 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
       R.drawCount++;
       chained();  // (a first write of a target counts as an upload epoch)
       native_draw::count(pk.site, native_draw::kReplayed);
-      // draw batching (WWHD_VK_DRAW_BATCH, Android's default): counted and submitted as after a full draw (the new
+      // draw batching (TPHD_VK_DRAW_BATCH, Android's default): counted and submitted as after a full draw (the new
       // submission then lowers the packet again)
-      static const uint32_t drawBatch = parse_draw_batch(std::getenv("WWHD_VK_DRAW_BATCH"));
-      static const uint32_t drawBatchCap = parse_draw_batch_cap(std::getenv("WWHD_VK_DRAW_BATCH_CAP"));
+      static const uint32_t drawBatch = parse_draw_batch(std::getenv("TPHD_VK_DRAW_BATCH"));
+      static const uint32_t drawBatchCap = parse_draw_batch_cap(std::getenv("TPHD_VK_DRAW_BATCH_CAP"));
       if (drawBatchState.after_draw(R.frame, drawBatch, drawBatchCap)) draw_batch_submit();
       return true;
     }
@@ -6878,8 +6878,8 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
   }
   if (relower != native_draw::kReasons && !verify) native_draw::count(pk.site, relower);
   // the full draw, which lowers the packet's kind: its capture is the thread's scratch (reset in place, so packet_draw's
-  // frame stays small for every instance), swapped into the kind below (WWHD_NATIVE_DRAW_LEAN, on by default; =0: copied, as before)
-#if defined(WWHD_DECOMP_FAST)
+  // frame stays small for every instance), swapped into the kind below (TPHD_NATIVE_DRAW_LEAN, on by default; =0: copied, as before)
+#if defined(TPHD_DECOMP_FAST)
   if (persistSite && !verify) pkpersist::store_lowering(L, pk.id, kind, pk.site);
   else
 #endif
@@ -6892,7 +6892,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
   }
   cap.hashes = verifyEvery != 0;
   cap.packet = &pk;
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
   if (persistSite) cap.keepWrites = true, cap.hashes = cap.hashes || pkpersist::verify_takes();
 #endif
   const uint32_t fsRegs[2] = {r[mmSQ_PGM_START_FS], r[mmSQ_PGM_START_FS + 1]};
@@ -6944,7 +6944,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
     return;
   }
   // a new chain (another draw came in between): the other kinds' lowered states end
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
   if (!chain && persistSite)  // (the old chain's states of the other kinds: kept)
     for (uint32_t k = 0; k < native_draw::kMaxKinds; ++k)
       if (&P.kinds[k] != &L) pkpersist::store(P.kinds[k], pk.id, k, pk.site);
@@ -7013,7 +7013,7 @@ void packet_draw(const uint32_t* r, const native_draw::Packet& pk, uint32_t kind
       LOG("[native-draw] packet %u (site %u pass %u kind %u): no shader-rewrite batches: %s", pk.id, pk.site, pk.pass,
           kind, why);
   }
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
   if (persistSite) pkpersist::make(L, pk, m, r);
 #endif
   chained();
@@ -7060,7 +7060,7 @@ void packet_mdi_flush() {
     UploadSlice v;
     {
       rprof::UploadKind uploads(rprof::kUpVertex);
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
       if (pdmdi::on()) v = pdmdi::upload();
       else
 #endif
@@ -7077,7 +7077,7 @@ void packet_mdi_flush() {
   const bool indirect = B.count > 1 && mdiDevice && drawIndirect && (!dispatch_recorder() || record_indirect());
   if (indirect) {
     UploadSlice c = snapshot(B.cmds.data(), B.cmds.size() * sizeof(VkDrawIndexedIndirectCommand), 4);
-    if (dispatch_recorder()) {  // WWHD_VK_RECORD_INDIRECT: through the recorder (POD opcode 30)
+    if (dispatch_recorder()) {  // TPHD_VK_RECORD_INDIRECT: through the recorder (POD opcode 30)
       pod_draw_indexed_indirect = drawIndirect;
       record::vkCmdDrawIndexedIndirect(cmd, c.buffer, c.offset, B.count, sizeof(VkDrawIndexedIndirectCommand));
     } else
@@ -7089,8 +7089,8 @@ void packet_mdi_flush() {
   P.mdiKind = B.range ? -1 : int(B.kind);  // (a range batch bound an index buffer of its own)
   P.boundKind = -1;  // (the batch's stream is bound: the next replay rebinds)
   g_packetBindsDirty = true;
-  static const uint32_t drawBatch = parse_draw_batch(std::getenv("WWHD_VK_DRAW_BATCH"));
-  static const uint32_t drawBatchCap = parse_draw_batch_cap(std::getenv("WWHD_VK_DRAW_BATCH_CAP"));
+  static const uint32_t drawBatch = parse_draw_batch(std::getenv("TPHD_VK_DRAW_BATCH"));
+  static const uint32_t drawBatchCap = parse_draw_batch_cap(std::getenv("TPHD_VK_DRAW_BATCH_CAP"));
   bool submit = false;
   for (uint32_t i = 0; i < B.count; ++i) {
     if (R.gpuPassTimestampsEnabled) gpu_count_render_draw();
@@ -7107,7 +7107,7 @@ void packet_mdi_flush() {
   if (kept_states()) kept_chain(B.id, surfaceBefore, g_surface_epoch);
   if (submit) draw_batch_submit();
 }
-// WWHD_VK_BATCH_AT_PASS_END: a GX2 command boundary with a deferred draw-batch submission (batch_pass_end.h)
+// TPHD_VK_BATCH_AT_PASS_END: a GX2 command boundary with a deferred draw-batch submission (batch_pass_end.h)
 void deferred_batch_point() {
   if (!batch_pass_end::take()) return;
   flush_async();
@@ -7134,7 +7134,7 @@ void packet_flush() {
     inst = snapshot(B.data.data(), B.data.size(), 16);
     if (B.stream) stream = snapshot(B.bytes.data(), B.bytes.size(), 4);
   }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   // cheapib b1: the instance entries' sources, so a replayed in-between refreshes them from its own blocks
   if (cheapib::g_b1_capturing && B.sources.size() * 8 == B.data.size())
     cheapib::b1_note_instances(uint64_t(inst.buffer), inst.offset, inst.size, B.sources.data(), B.data.size() / 16);
@@ -7164,7 +7164,7 @@ void packet_flush() {
     indirect = B.count > 1 && device && drawIndirect && (!dispatch_recorder() || record_indirect());
     if (indirect) {
       UploadSlice c = snapshot(B.cmds.data(), B.cmds.size() * sizeof(VkDrawIndexedIndirectCommand), 4);
-      if (dispatch_recorder()) {  // WWHD_VK_RECORD_INDIRECT: through the recorder (POD opcode 30)
+      if (dispatch_recorder()) {  // TPHD_VK_RECORD_INDIRECT: through the recorder (POD opcode 30)
         pod_draw_indexed_indirect = drawIndirect;
         record::vkCmdDrawIndexedIndirect(cmd, c.buffer, c.offset, B.count, sizeof(VkDrawIndexedIndirectCommand));
       } else
@@ -7184,8 +7184,8 @@ void packet_flush() {
   for (auto* c : (*L.cap).colors)
     if (c) mark_draw_target_written(c);
   if ((*L.cap).depth) mark_draw_target_written((*L.cap).depth);
-  static const uint32_t drawBatch = parse_draw_batch(std::getenv("WWHD_VK_DRAW_BATCH"));
-  static const uint32_t drawBatchCap = parse_draw_batch_cap(std::getenv("WWHD_VK_DRAW_BATCH_CAP"));
+  static const uint32_t drawBatch = parse_draw_batch(std::getenv("TPHD_VK_DRAW_BATCH"));
+  static const uint32_t drawBatchCap = parse_draw_batch_cap(std::getenv("TPHD_VK_DRAW_BATCH_CAP"));
   bool submit = false;
   for (uint32_t i = 0; i < draws; ++i) {
     if (R.gpuPassTimestampsEnabled) gpu_count_render_draw();

@@ -36,8 +36,8 @@ float paced_drawn_share();  // share of in-between frames drawn lately (paced an
 // the display (hosts and renderers): refresh rate of the TV window's screen (0: unknown), and
 // whether presenting waits for its vsync (Metal, Vulkan FIFO)
 void set_display_hz(int hz);
-int display_hz();           // (WWHD_DISPLAY_HZ overrides the detected rate)
-bool display_hz_overridden(); // WWHD_DISPLAY_HZ is set
+int display_hz();           // (TPHD_DISPLAY_HZ overrides the detected rate)
+bool display_hz_overridden(); // TPHD_DISPLAY_HZ is set
 // the lowest and highest refresh rate the host reported since start or reset_display_hz_seen() (the
 // overlay's "Reset performance averages"); 0 / 0 when none yet. For the performance report: a vendor
 // may drop the screen to 60 Hz in the middle of a run.
@@ -49,7 +49,7 @@ void set_requested_display_hz(int hz);
 int requested_display_hz();
 void set_present_vsync(bool on);
 
-// even frame delivery (on by default on Android, WWHD_INTERP_EVEN_PACING=0/1; interp_pacing.h
+// even frame delivery (on by default on Android, TPHD_INTERP_EVEN_PACING=0/1; interp_pacing.h
 // EvenSchedule): the intended distance (ns) of the frame being swapped to the previous one, 0 when
 // frames go out as they come
 bool even_pacing();

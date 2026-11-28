@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 // Cafe OS message queues: the actual threads.cpp OSInitMessageQueue / OSSendMessage / OSReceiveMessage, built four
-// ways by CMakeLists.txt (msgq_test_{normal,fast}_{off,on}: WWHD_DECOMP_FAST and WWHD_MSGQ_FAST each off or on).
+// ways by CMakeLists.txt (msgq_test_{normal,fast}_{off,on}: TPHD_DECOMP_FAST and TPHD_MSGQ_FAST each off or on).
 //  1. semantics: one fixed sequence of NOBLOCK sends, jams (OS_MESSAGE_FLAG_HIGH_PRIORITY) and receives on a 3-slot
 //     queue, every result and every received message compared with the expected list (the same in all four builds):
 //     FIFO order, jam to the front, full queue -> 0, empty queue -> 0, a jam on a full queue -> 0;
 //  2. blocking: a BLOCK send on a full queue waits until a receive makes room, a BLOCK receive on an empty queue waits
 //     until a send, each from a guest thread (t_self set, as the game's threads) and from a plain host thread;
 //  3. fast builds: a receiver allowed to spin (update_ubo-like) gets a message sent during its spin, during its nap
-//     (WWHD_MSGQ_FAST) and after it fell asleep; the right message every time;
+//     (TPHD_MSGQ_FAST) and after it fell asleep; the right message every time;
 //  4. stress: 4 producers (BLOCK and NOBLOCK-with-retry sends) and 3 consumers (guest threads on cores 0-2, allowed to
 //     spin) on an 8-slot queue, 4 x 40000 messages: every message received exactly once, each producer's messages in
 //     order at every consumer, no thread stuck (watchdog);
@@ -58,12 +58,12 @@ void log_msg(const char*, ...) {}
 namespace mem { std::string read_cstr(uint32_t) { return "test"; } }
 namespace rprof { uint64_t thread_cpu_ns() { return 0; } }
 
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 static constexpr bool kFast = true;
 #else
 static constexpr bool kFast = false;
 #endif
-#ifdef WWHD_MSGQ_FAST
+#ifdef TPHD_MSGQ_FAST
 static constexpr bool kOn = true;
 #else
 static constexpr bool kOn = false;
@@ -115,7 +115,7 @@ struct Guest {
         t.core = t.cpu.core = core;
         t.prio = prio;
         t.cpu.thread = &t;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         t.spin_ok = may_spin ? 1 : 0;
 #else
         (void)may_spin;
@@ -353,14 +353,14 @@ static void stress() {
 }
 
 int main() {
-#ifdef WWHD_MSGQ_FAST
+#ifdef TPHD_MSGQ_FAST
 #ifdef _WIN32
-    _putenv_s("WWHD_MSGQ_STATS", "1");  // (read at first use)
+    _putenv_s("TPHD_MSGQ_STATS", "1");  // (read at first use)
 #else
-    setenv("WWHD_MSGQ_STATS", "1", 1);  // (read at first use)
+    setenv("TPHD_MSGQ_STATS", "1", 1);  // (read at first use)
 #endif
 #endif
-    std::printf("msgq_test: %s build, WWHD_MSGQ_FAST %s\n", kFast ? "decomp fast" : "normal", kOn ? "on" : "off");
+    std::printf("msgq_test: %s build, TPHD_MSGQ_FAST %s\n", kFast ? "decomp fast" : "normal", kOn ? "on" : "off");
     exit_with_waiters();
     map_guest_memory();
     semantics();
@@ -368,7 +368,7 @@ int main() {
     blocking(true);
     if (kFast) spin_nap_sleep();
     stress();
-#ifdef WWHD_MSGQ_FAST
+#ifdef TPHD_MSGQ_FAST
     uint64_t s[MS_N];
     for (int i = 0; i < MS_N; i++) s[i] = g_msgq_stat[i].load();
     std::printf("msgq_test: counts: sends %llu (waking a sleeper %llu); blocking receives on an empty queue %llu: spin %llu, "

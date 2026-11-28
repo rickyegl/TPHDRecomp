@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Link pose icons (runtime/src/mods/link_poses.h): the pose table, the camera, the rasteriser, the
-// outline. With the player's game files (WWHD_GAME_DIR=<game> and WWHD_LINK_POSES_OUT=<dir>) it also
+// outline. With the player's game files (TPHD_GAME_DIR=<game> and TPHD_LINK_POSES_OUT=<dir>) it also
 // renders every pose into <dir> as PNG for a look (the files stay on that machine; CI has no game files).
 #include <cassert>
 #include <cstdarg>
@@ -170,8 +170,8 @@ int main() {
     }
 
     // ---- with the player's game files: render every pose (a look, and that every animation reads)
-    const char* game = getenv("WWHD_GAME_DIR");
-    const char* out = getenv("WWHD_LINK_POSES_OUT");
+    const char* game = getenv("TPHD_GAME_DIR");
+    const char* out = getenv("TPHD_LINK_POSES_OUT");
     if (game && *game) {
         Bytes link, anim;
         std::string why;
@@ -194,8 +194,8 @@ int main() {
             if (out && *out) write_png(std::string(out) + "/" + file_for(p.action), kIconSize, kIconSize, rgba);
         }
         fprintf(stderr, "rendered %zu poses from %s\n", sizeof kPoses / sizeof kPoses[0], game);
-        // trying the boat's view: WWHD_LINK_POSE_TRY_ALONE="yaw:pitch,..." writes alone_<n>.png (the Cruise picture)
-        if (const char* t = getenv("WWHD_LINK_POSE_TRY_ALONE"); t && model && out && *out) {
+        // trying the boat's view: TPHD_LINK_POSE_TRY_ALONE="yaw:pitch,..." writes alone_<n>.png (the Cruise picture)
+        if (const char* t = getenv("TPHD_LINK_POSE_TRY_ALONE"); t && model && out && *out) {
             int n = 0;
             for (const char* q = t; *q;) {
                 float yaw = 0, pitch = 0;
@@ -221,9 +221,9 @@ int main() {
             CHECK(ok);
             if (ok && out && *out) write_png(std::string(out) + "/" + file_for(p.action, p.variant), kIconSize, kIconSize, rgba);
         }
-        // trying a pose: WWHD_LINK_POSE_TRY="anim:frame:yaw:pitch:gear,..." (gear 0 none, 1 sword, 2 sword and shield)
-        // writes try_<n>.png into WWHD_LINK_POSES_OUT
-        if (const char* t = getenv("WWHD_LINK_POSE_TRY"); t && model && out && *out) {
+        // trying a pose: TPHD_LINK_POSE_TRY="anim:frame:yaw:pitch:gear,..." (gear 0 none, 1 sword, 2 sword and shield)
+        // writes try_<n>.png into TPHD_LINK_POSES_OUT
+        if (const char* t = getenv("TPHD_LINK_POSE_TRY"); t && model && out && *out) {
             std::string all = t;
             int n = 0;
             for (size_t at = 0; at < all.size();) {

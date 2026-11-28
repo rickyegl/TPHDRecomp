@@ -9,7 +9,7 @@
 #pragma once
 
 inline bool batch_runs_on() {
-  static const bool on = draw_batch::switch_on("WWHD_VK_BATCH_RUNS");
+  static const bool on = draw_batch::switch_on("TPHD_VK_BATCH_RUNS");
   return on;
 }
 // a draw whose run gx2 may hold: drawn with these registers on the render thread, one eye, no capture or replay
@@ -17,7 +17,7 @@ inline bool batch_can_hold(const uint32_t* r) {
   const bool stereoOff = stereo::frame.mode == stereo::Off, backdrop = gamepad_backdrop_capture_active() ||
              gamepad_backdrop_replaying(), coverage = reproj::hud_coverage_wanted(), gs = r[REGADDR::VGT_GS_MODE] != 0;
   bool capture = false;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
   capture = g_packetCapture != nullptr;
 #endif
   const bool ok = batch_runs_on() && R.device && stereoOff && !backdrop && !coverage && !gs && !capture;
@@ -34,7 +34,7 @@ inline bool batch_can_hold(const uint32_t* r) {
 inline void batch_register() {
   static const bool registered = [] {
     draw_batch::can_hold() = batch_can_hold;
-    LOG("[vulkan batch] same-state runs %s (WWHD_VK_BATCH_RUNS)", batch_runs_on() ? "on" : "off");
+    LOG("[vulkan batch] same-state runs %s (TPHD_VK_BATCH_RUNS)", batch_runs_on() ? "on" : "off");
     return true;
   }();
   (void)registered;
@@ -145,7 +145,7 @@ inline bool batch_accept(const uint32_t* r, const draw_batch::Batch& run, uint32
   return true;
 }
 inline void batch_log() {
-  static const bool stats = std::getenv("WWHD_VK_STATS") != nullptr;  // (counters logged with WWHD_VK_STATS only)
+  static const bool stats = std::getenv("TPHD_VK_STATS") != nullptr;  // (counters logged with TPHD_VK_STATS only)
   if (!stats) return;
   static uint64_t frame0 = 0;
   if (R.frame < frame0 + 600) return;
@@ -171,9 +171,9 @@ inline void batch_draw_run(const uint32_t* r, uint32_t prim, uint32_t count, uin
   BatchDraw b;
   if (!batch_accept(r, run, count, b)) return;
   struct Clear { ~Clear() { batch_draw() = nullptr; } } clear;
-  // (TEST ONLY, WWHD_TEST_BATCH_CHUNK=n: at most n pieces per instanced draw; 1 = the batched variant drawn once per
+  // (TEST ONLY, TPHD_TEST_BATCH_CHUNK=n: at most n pieces per instanced draw; 1 = the batched variant drawn once per
   // piece, which separates the variant's own code from the instancing when pictures are compared)
-  static const uint32_t testChunk = [] { const char* e = getenv("WWHD_TEST_BATCH_CHUNK"); return e ? uint32_t(atoi(e)) : 0u; }();
+  static const uint32_t testChunk = [] { const char* e = getenv("TPHD_TEST_BATCH_CHUNK"); return e ? uint32_t(atoi(e)) : 0u; }();
   const uint32_t chunk = testChunk ? std::min(testChunk, b.layout->pieces) : b.layout->pieces;
   for (uint32_t first = 0; first < run.count; first += chunk) {
     b.first = first;

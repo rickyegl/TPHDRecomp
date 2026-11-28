@@ -32,10 +32,10 @@ def main():
     parser.add_argument('--state-dir', type=Path)
     parser.add_argument('--boot', action='store_true', help='Boot from copied normal saves without loading a full state')
     parser.add_argument('--renderer', choices=('metal', 'vulkan'), default='metal')
-    parser.add_argument('--ppc-clang', default=os.environ.get('WWHD_PPC_CLANG', 'clang'))
-    parser.add_argument('--ppc-lld', default=os.environ.get('WWHD_PPC_LLD', 'ld.lld'))
-    parser.add_argument('--heart-ticker', type=Path, default=Path(os.environ.get('WWHD_HEART_TICKER') or REPO.parent / 'ZeldaWWHDMods/heart-ticker'),
-                        help='the heart-ticker folder of a ZeldaWWHDMods checkout (default: $WWHD_HEART_TICKER, else ../ZeldaWWHDMods/heart-ticker beside this repository)')
+    parser.add_argument('--ppc-clang', default=os.environ.get('TPHD_PPC_CLANG', 'clang'))
+    parser.add_argument('--ppc-lld', default=os.environ.get('TPHD_PPC_LLD', 'ld.lld'))
+    parser.add_argument('--heart-ticker', type=Path, default=Path(os.environ.get('TPHD_HEART_TICKER') or REPO.parent / 'ZeldaWWHDMods/heart-ticker'),
+                        help='the heart-ticker folder of a ZeldaWWHDMods checkout (default: $TPHD_HEART_TICKER, else ../ZeldaWWHDMods/heart-ticker beside this repository)')
     parser.add_argument('--out', type=Path, default=REPO / 'build' / ('code-mods-e2e-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S')))
     args = parser.parse_args()
     if not args.boot and args.state_dir is None:
@@ -80,15 +80,15 @@ def main():
     spec.loader.exec_module(runner)
 
     def run(name, mode, extra=None):
-        env = {'WWHD_CODE_MODS': str(mode), 'WWHD_MOD_MANAGER_DIR': str(manager),
-               'WWHD_TEST_TRUST_NATIVE_MODS': 'heart-ticker'}
+        env = {'TPHD_CODE_MODS': str(mode), 'TPHD_MOD_MANAGER_DIR': str(manager),
+               'TPHD_TEST_TRUST_NATIVE_MODS': 'heart-ticker'}
         env.update(extra or {})
         if args.boot:
-            env['WWHD_STATE_LOAD_AT'] = ''
-            if 'WWHD_TEST_OVERLAY' in env:
-                env['WWHD_TEST_OVERLAY'] = 'open:mods@3000'
-            env['WWHD_DUMP_PRESENT'] = '1'
-            env['WWHD_DUMP_FRAMES'] = '3001,3010,3030'
+            env['TPHD_STATE_LOAD_AT'] = ''
+            if 'TPHD_TEST_OVERLAY' in env:
+                env['TPHD_TEST_OVERLAY'] = 'open:mods@3000'
+            env['TPHD_DUMP_PRESENT'] = '1'
+            env['TPHD_DUMP_FRAMES'] = '3001,3010,3030'
         deadline = time.monotonic() + 600
         while True:
             listing = subprocess.run(['ps', '-Ao', 'pid=,comm='], check=True, capture_output=True, text=True).stdout
@@ -126,11 +126,11 @@ def main():
     # One run: install, switch on (the test aid accepts the review), the setup adds code-mod support, the game
     # relaunches itself into the hook-enabled build, the setup resumes there, builds the code mod and switches it
     # on (active from the next start).
-    install = {'WWHD_TEST_MOD_ENABLE': 'heart-ticker', 'WWHD_TEST_OVERLAY': 'open:mods@700'}
+    install = {'TPHD_TEST_MOD_ENABLE': 'heart-ticker', 'TPHD_TEST_OVERLAY': 'open:mods@700'}
     if args.catalogue:
-        install.update(WWHD_MOD_CATALOGUE=str(catalogue / 'index.json'), WWHD_TEST_CATALOGUE_INSTALL='heart-ticker')
+        install.update(TPHD_MOD_CATALOGUE=str(catalogue / 'index.json'), TPHD_TEST_CATALOGUE_INSTALL='heart-ticker')
     else:
-        install['WWHD_TEST_MOD_INSTALL'] = str(package)
+        install['TPHD_TEST_MOD_INSTALL'] = str(package)
     log = run('install', 0, install)
     if args.catalogue:
         assert '[catalogue] refreshed ' in log and '[catalogue] installed heart-ticker' in log
@@ -151,9 +151,9 @@ def main():
     assert final['cached'] and original['gamecode_objects']
     assert ready['gamecode_objects'] == original['gamecode_objects']
     assert ready['generated'] == original['generated']
-    assert '[guestmods] loaded ' not in run('disabled', 0, {'WWHD_TEST_MOD_DISABLE': 'heart-ticker',
-                                                        'WWHD_TEST_OVERLAY': 'open:mods@700'})
-    removed = run('removed', 0, {'WWHD_TEST_MOD_REMOVE': 'heart-ticker', 'WWHD_TEST_OVERLAY': 'open:mods@700'})
+    assert '[guestmods] loaded ' not in run('disabled', 0, {'TPHD_TEST_MOD_DISABLE': 'heart-ticker',
+                                                        'TPHD_TEST_OVERLAY': 'open:mods@700'})
+    removed = run('removed', 0, {'TPHD_TEST_MOD_REMOVE': 'heart-ticker', 'TPHD_TEST_OVERLAY': 'open:mods@700'})
     assert '[mods] removed heart-ticker' in removed
     assert not (manager / 'Mods' / 'heart-ticker').exists()
     result = {'removed': True, 'catalogue_install': args.catalogue, 'install_sets_up_with_rebuild': True, 'disabled_until_restart': True,

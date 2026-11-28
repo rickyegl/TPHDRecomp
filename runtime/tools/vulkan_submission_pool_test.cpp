@@ -15,24 +15,24 @@ int main() {
     // the default and the count
     slots(nullptr, nullptr, 4, "default", false);
     slots("", "", 4, "default", false);
-    slots("8", nullptr, 8, "WWHD_VK_SUBMISSION_POOL", false);
-    slots("4", nullptr, 4, "WWHD_VK_SUBMISSION_POOL", false);
-    slots("16", nullptr, 16, "WWHD_VK_SUBMISSION_POOL", false);
-    slots("6", nullptr, 6, "WWHD_VK_SUBMISSION_POOL", false);
+    slots("8", nullptr, 8, "TPHD_VK_SUBMISSION_POOL", false);
+    slots("4", nullptr, 4, "TPHD_VK_SUBMISSION_POOL", false);
+    slots("16", nullptr, 16, "TPHD_VK_SUBMISSION_POOL", false);
+    slots("6", nullptr, 6, "TPHD_VK_SUBMISSION_POOL", false);
     // out of range: clamped to 4..16
-    slots("2", nullptr, 4, "WWHD_VK_SUBMISSION_POOL", true);
-    slots("0", nullptr, 4, "WWHD_VK_SUBMISSION_POOL", true);
-    slots("-3", nullptr, 4, "WWHD_VK_SUBMISSION_POOL", true);
-    slots("64", nullptr, 16, "WWHD_VK_SUBMISSION_POOL", true);
+    slots("2", nullptr, 4, "TPHD_VK_SUBMISSION_POOL", true);
+    slots("0", nullptr, 4, "TPHD_VK_SUBMISSION_POOL", true);
+    slots("-3", nullptr, 4, "TPHD_VK_SUBMISSION_POOL", true);
+    slots("64", nullptr, 16, "TPHD_VK_SUBMISSION_POOL", true);
     // not a number: ignored (the alias or the default decides)
     slots("eight", nullptr, 4, "default", true);
-    slots("8x", "1", 8, "WWHD_VK_SUBMISSION_POOL8", true);
+    slots("8x", "1", 8, "TPHD_VK_SUBMISSION_POOL8", true);
     // the reported name: 1 = 8 slots, 0 = 4; the count wins when both are set
-    slots(nullptr, "1", 8, "WWHD_VK_SUBMISSION_POOL8", false);
-    slots(nullptr, "0", 4, "WWHD_VK_SUBMISSION_POOL8", false);
+    slots(nullptr, "1", 8, "TPHD_VK_SUBMISSION_POOL8", false);
+    slots(nullptr, "0", 4, "TPHD_VK_SUBMISSION_POOL8", false);
     slots(nullptr, "yes", 4, "default", true);
-    slots("6", "1", 6, "WWHD_VK_SUBMISSION_POOL", false);
-    slots("12", "0", 12, "WWHD_VK_SUBMISSION_POOL", false);
+    slots("6", "1", 6, "TPHD_VK_SUBMISSION_POOL", false);
+    slots("12", "0", 12, "TPHD_VK_SUBMISSION_POOL", false);
 
     // ring steps: the next slot in order, wrapping at the current total
     for (size_t total : {size_t(4), size_t(8), size_t(16)}) {

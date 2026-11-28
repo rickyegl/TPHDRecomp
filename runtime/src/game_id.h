@@ -16,7 +16,7 @@ constexpr bool kWwLayers = false;
 // The start stage's name (8 chars, e.g. F_SP103 Ordon Village): what the game prints as "stageName=%s" in
 // 02AC23D4 (its play state at 10145348, + 0x52A0)
 constexpr uint32_t kStartStageName = 0x1014A5E8;
-// Arguments after the rpx name when WWHD_GUEST_ARGS does not choose them. TP turns its development mode on
+// Arguments after the rpx name when TPHD_GUEST_ARGS does not choose them. TP turns its development mode on
 // unless told --nodevelop (main entry 02AF1418: developmentMode -1 becomes 1 after the argument parse), and
 // development mode draws the process bar (CPU/GPU/heap meters) over the picture. What keeps it off on a
 // retail console is not known yet (docs/tphd-port-log.md); the game's own release switch does it here.

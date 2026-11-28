@@ -26,16 +26,16 @@ def semantic_declarations(read_source, revision):
             raise ValueError('public song call contract changed: ' + name)
         public_name = {'tact_judge': 'mDoAud_tact_judge', 'tact_get_beat': 'mDoAud_tact_getBeat',
                        'tact_reset': 'mDoAud_tact_reset'}[name]
-        lines += [f'#define WWHD_ADDR_{public_name} {address}',
-                  f'WWHD_GAME_FUNC({address}, {result}, wwhd_{name}, {parameters});']
-    # The chime actor has no public WWHD_SIZE. Publish its explicitly asserted
+        lines += [f'#define TPHD_ADDR_{public_name} {address}',
+                  f'TPHD_GAME_FUNC({address}, {result}, wwhd_{name}, {parameters});']
+    # The chime actor has no public TPHD_SIZE. Publish its explicitly asserted
     # member offset without inventing a complete object size or a prefix view.
     source = 'd/actor/d_a_obj_gong.cpp'
     text = read_source(source)
     declaration = re.findall(r'/\*\s*(0x[0-9A-Fa-f]+)\s*\*/\s*gptr<mDoExt_McaMorf>\s+mpMorf;', text)
-    assertion = re.findall(r'WWHD_OFFSET\(Act_c, mpMorf, (0x[0-9A-Fa-f]+)\);', text)
+    assertion = re.findall(r'TPHD_OFFSET\(Act_c, mpMorf, (0x[0-9A-Fa-f]+)\);', text)
     if len(declaration) != 1 or len(assertion) != 1 or int(declaration[0], 0) != int(assertion[0], 0):
         raise ValueError('public chime actor field changed')
     lines += [f'/* wwhd_src/{source}; no complete object size asserted by the public source. */',
-              f'#define WWHD_OFFSET_daObjGong_Act_c_mpMorf {assertion[0]}']
+              f'#define TPHD_OFFSET_daObjGong_Act_c_mpMorf {assertion[0]}']
     return '\n'.join(lines) + '\n'

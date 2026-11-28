@@ -869,7 +869,7 @@ int main(int argc,char** argv){
     Cpu teardown{};teardown.r[3]=kActor+0x2000;hooks.at(0x0218B234)(&teardown);assert(teardown.r[3]==1&&originals==teardown_originals);
     teardown.r[3]=kActor+0x1000;hooks.at(0x022C36D0)(&teardown);assert(teardown.r[3]==1&&originals==teardown_originals);
     teardown.r[3]=kActor+0x5000;hooks.at(0x0218B234)(&teardown);assert(originals==teardown_originals+1);
-    if(const char* enabled=std::getenv("WWHD_NATIVE_ACTOR_TRACE");enabled&&std::strcmp(enabled,"1")==0){
+    if(const char* enabled=std::getenv("TPHD_NATIVE_ACTOR_TRACE");enabled&&std::strcmp(enabled,"1")==0){
         assert(!native_trace_records.empty()&&native_trace_records.size()<=1024);
         for(const auto* event:{"blocked-photo-actor","blocked-name","blocked-staff-candidate","restore-text-rebind","terminal-12","completed","delete","missing-pid"}){
             bool found=false;for(const auto& line:native_trace_records)if(line.find(event)!=std::string::npos)found=true;assert(found);

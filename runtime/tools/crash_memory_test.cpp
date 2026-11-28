@@ -33,9 +33,9 @@ static void handler(int){in_signal=1;crash_memory::note(signal_fd,raw,signal_reg
 int main(int argc,char** argv){
  const bool on=argc>1 && !std::strcmp(argv[1],"on");
 #ifdef _WIN32
- _putenv_s("WWHD_CRASH_GUEST_MEMORY",on?"1":"0");
+ _putenv_s("TPHD_CRASH_GUEST_MEMORY",on?"1":"0");
 #else
- setenv("WWHD_CRASH_GUEST_MEMORY",on?"1":"0",1);
+ setenv("TPHD_CRASH_GUEST_MEMORY",on?"1":"0",1);
 #endif
  // Only this code page is readable: all rejected windows must avoid reads.
 #ifndef _WIN32

@@ -27,7 +27,7 @@
 #include <utility>
 #include <vector>
 // Exercise the actual hook runner with synthetic game bodies and a port wrapper.
-#define WWHD_GUEST_HOOKS_STARTUP_FIXTURE 1
+#define TPHD_GUEST_HOOKS_STARTUP_FIXTURE 1
 // This entire harness constructs synthetic startup registries; production has no unseal.
 #include "mods/guest_mods.cpp"
 // These hook-runner fixtures have no native actor-profile lookup entries and
@@ -943,9 +943,9 @@ int main() {
     assert(!guestmods::hooks_built()&&!g_mod_hook_flags&&!g_mod_bodies&&g_mod_hook_count==0);
     const char* missing="__wwhd_nonexistent_guest_build_config_for_test__.json";
 #ifdef _WIN32
-    _putenv_s("WWHD_GUEST_BUILD_CONFIG",missing);
+    _putenv_s("TPHD_GUEST_BUILD_CONFIG",missing);
 #else
-    setenv("WWHD_GUEST_BUILD_CONFIG",missing,1);
+    setenv("TPHD_GUEST_BUILD_CONFIG",missing,1);
 #endif
     guestmods::init();
     assert(mods::packages::inspected);       // the package start still ran (a guest package is refused, not run)
@@ -968,9 +968,9 @@ int main() {
     ppc_mod_register(33, test_mod_flags, test_mod_bodies);
     const char* missing="__wwhd_nonexistent_guest_build_config_for_test__.json";
 #ifdef _WIN32
-    _putenv_s("WWHD_GUEST_BUILD_CONFIG",missing);
+    _putenv_s("TPHD_GUEST_BUILD_CONFIG",missing);
 #else
-    setenv("WWHD_GUEST_BUILD_CONFIG",missing,1);
+    setenv("TPHD_GUEST_BUILD_CONFIG",missing,1);
 #endif
     guestmods::init();
     assert(!native_actor_profiles::configure_calls&&!native_actor_profiles::install_calls&&!native_actor_profiles::register_calls&&!native_actor_profiles::restore_calls);
@@ -993,9 +993,9 @@ int main() {
     const char* missing="__wwhd_nonexistent_guest_build_config_for_test__.json";
     assert(!std::filesystem::exists(missing));
 #ifdef _WIN32
-    _putenv_s("WWHD_GUEST_BUILD_CONFIG",missing);
+    _putenv_s("TPHD_GUEST_BUILD_CONFIG",missing);
 #else
-    setenv("WWHD_GUEST_BUILD_CONFIG",missing,1);
+    setenv("TPHD_GUEST_BUILD_CONFIG",missing,1);
 #endif
     assert(!story_native_scene_request::startup_window_current());
     guestmods::init();

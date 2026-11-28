@@ -2,7 +2,7 @@
 // skeleton and walk clip (linear, cubic and baked curves), the retarget (the same rig gives the same
 // pose back; another rig keeps its own bone lengths and rest twist, its stride scales with its legs and
 // its feet stay on the ground; nothing flips), the written FSKA read back, and damaged files refused.
-// With WWHD_TEST_GAME=<game folder> it also builds the real borrowed walks from those files (nothing
+// With TPHD_TEST_GAME=<game folder> it also builds the real borrowed walks from those files (nothing
 // is written).
 #include <cassert>
 #include <cmath>
@@ -316,8 +316,8 @@ int main() {
         other.pop_back();
         assert(!clip::retarget(src, walk, other, 1, "x", b, why));
     }
-    // the game files' borrowed walks (only with WWHD_TEST_GAME)
-    if (const char* game = std::getenv("WWHD_TEST_GAME")) {
+    // the game files' borrowed walks (only with TPHD_TEST_GAME)
+    if (const char* game = std::getenv("TPHD_TEST_GAME")) {
         for (unsigned k = 0; k < story_resident_types::kBorrowedWalkCount; ++k) {
             story_resident_walk_files::Clip c;
             assert(story_resident_walk_files::build(game, k, c, why));

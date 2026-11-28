@@ -25,7 +25,7 @@ bool resource_available(uint32_t manager,uint16_t effect){
  const uint32_t bank=(effect>>15)&1;uint32_t wrapper=0,table=0,count=0,entries=0;unsigned matches=0;
  auto finish=[&](const char*reason,bool result){
   static unsigned traces=0;
-  if(std::getenv("WWHD_PARTICLE_TRACE")&&traces++<16)
+  if(std::getenv("TPHD_PARTICLE_TRACE")&&traces++<16)
    log_msg("[particles] preflight id=%04X bank=%u manager=%08X wrapper=%08X table=%08X count=%u matches=%u reason=%s\n",effect,bank,manager,wrapper,table,count,matches,reason);
   return result;
  };
@@ -71,7 +71,7 @@ bool burst(Cpu*c,const Burst&b){
   const uint32_t actual_id=span?ld16(emitter+0x260):0,group=span?ld8(emitter+0x262):0,bank=span?ld8(emitter+0x263):0,callback=span?ld32(emitter+0x1E4):0;
   const bool accepted=span&&actual_id==id(b.effect)&&group==0&&bank==((id(b.effect)>>15)&1)&&callback==0;
   static unsigned result_traces=0;
-  if(std::getenv("WWHD_PARTICLE_TRACE")&&result_traces++<16)
+  if(std::getenv("TPHD_PARTICLE_TRACE")&&result_traces++<16)
    log_msg("[particles] result emitter=%08X id=%04X bank=%u group=%u callback=%08X reason=%s\n",emitter,actual_id,bank,group,callback,!span?(emitter?"invalid-span":"null"):accepted?"accepted":"metadata");
   return accepted;
  }catch(...){return false;}

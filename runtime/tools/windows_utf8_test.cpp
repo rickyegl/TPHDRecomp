@@ -17,7 +17,7 @@ int main(int argc, char** argv) {
     const auto path = fs::temp_directory_path() / fs::u8path("wwhd-J\xc3\xbcrgen-\xe9\x9b\xaa-" +
         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(path);
-    _wputenv_s(L"WWHD_USER_DIR", path.c_str());
+    _wputenv_s(L"TPHD_USER_DIR", path.c_str());
     const auto config = host::config_dir();
     assert(fs::u8path(config) == path);
     const auto controls = config + "/controls.json";

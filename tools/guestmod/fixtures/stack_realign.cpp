@@ -49,13 +49,13 @@ int main(int argc,char** argv) {
     assert(argc==3);
 #ifdef _WIN32
     HMODULE library=LoadLibraryA(argv[1]);assert(library);
-    auto init=(WWHDGuestInitV1)GetProcAddress(library,WWHD_GUEST_INIT_SYMBOL);
+    auto init=(WWHDGuestInitV1)GetProcAddress(library,TPHD_GUEST_INIT_SYMBOL);
 #else
     void* library=dlopen(argv[1],RTLD_NOW);assert(library);
-    auto init=(WWHDGuestInitV1)dlsym(library,WWHD_GUEST_INIT_SYMBOL);
+    auto init=(WWHDGuestInitV1)dlsym(library,TPHD_GUEST_INIT_SYMBOL);
 #endif
     assert(init);volatile int preempt[3]={0};WWHDGuestHostV1 host={};
-    host.size=sizeof(host);host.abi_version=WWHD_GUEST_ABI_VERSION;host.core_preempt=preempt;host.dispatch=dispatch;
+    host.size=sizeof(host);host.abi_version=TPHD_GUEST_ABI_VERSION;host.core_preempt=preempt;host.dispatch=dispatch;
     module=init(&host);assert(module&&module->hook_count==2);
     map_memory(0x20000000,0x20000);
     map_memory(module->mem_base,(module->mem_size+0xFFFF)&~0xFFFFu);

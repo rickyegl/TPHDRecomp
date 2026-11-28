@@ -1,4 +1,4 @@
-// Debug aid (Windows): WWHD_HW_WATCH=ADDR[:SIZE] puts a hardware write watchpoint (debug register 0) on guest
+// Debug aid (Windows): TPHD_HW_WATCH=ADDR[:SIZE] puts a hardware write watchpoint (debug register 0) on guest
 // address ADDR (SIZE 1, 2, 4 or 8 bytes, aligned; default 1) in every thread of the process, and logs each write:
 // the value after it and the writing thread's host backtrace, game functions named ([game function ...]).
 // Threads started later get it too (the list of threads is checked every 10 ms), so only writes in the first
@@ -88,11 +88,11 @@ void arm_thread(unsigned long tid) {
     if (g_host) arm(tid);
 }
 
-// WWHD_MEM_FIND=TEXT@FRAME[@START][,...]: at TV frame FRAME, logs every guest address (committed memory
+// TPHD_MEM_FIND=TEXT@FRAME[@START][,...]: at TV frame FRAME, logs every guest address (committed memory
 // from START, default 0x10000000) holding the ASCII TEXT, up to 64 of them. Finds a game global holding a known string
 // (a stage name) on a game whose symbols are unknown.
 void mem_find() {
-    const char* e = getenv("WWHD_MEM_FIND");
+    const char* e = getenv("TPHD_MEM_FIND");
     if (!e || !*e) return;
     struct Find { std::string text; uint64_t frame; uint32_t start; };
     std::vector<Find> finds;
@@ -135,7 +135,7 @@ void mem_find() {
 
 void start() {
     mem_find();
-    const char* e = getenv("WWHD_HW_WATCH");
+    const char* e = getenv("TPHD_HW_WATCH");
     if (!e || !*e) return;
     char* end = nullptr;
     g_guest = (uint32_t)strtoul(e, &end, 16);

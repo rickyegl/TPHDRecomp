@@ -1,7 +1,7 @@
 // native_draw/j3d_desc_vk.h: J3D described draws on the Vulkan renderer (stage D1, gx2/native_j3d_desc_draw.h).
 // Included by gfx/vulkan/draw.cpp inside namespace gfxvk, after the definitions it uses there (PacketCapture,
 // stage_descriptor_set, resolve_texture, sample_transition, the buffer cache, packet_block_upload, track_drawn).
-// Decomp build, fast mode, WWHD_NATIVE_DRAW=ON only. The per-draw machinery is B2's material replay
+// Decomp build, fast mode, TPHD_NATIVE_DRAW=ON only. The per-draw machinery is B2's material replay
 // (native-j3dmat-b2d j3d_replay.h: per-(state, submission slot) descriptor sets, mesh indices from the buffer cache,
 // block uploads through the submitted-uniform snapshot, support template + copy list), keyed by the description
 // instead of a register image, with every input that B2 read from the register file per draw taken once at the
@@ -18,7 +18,7 @@
 // effect joins the run. Anything else: the translated path (counted by reason), which makes a new state.
 #pragma once
 // D2 (depth families on descriptions, branch j3d-desc-d2): wired when its header is in the tree, active only with
-// WWHD_NATIVE_J3D_DESC_DEPTH=1 (depth::on()); without it the hooks below compile to nothing
+// TPHD_NATIVE_J3D_DESC_DEPTH=1 (depth::on()); without it the hooks below compile to nothing
 #if __has_include("native_draw/j3d_desc_depth.h")
 #include "native_draw/j3d_desc_depth.h"
 #define J3DDESC_DEPTH 1
@@ -136,7 +136,7 @@ struct State {
   void* depthFamily = nullptr;  // (D2) the depth family state chosen at the making (depth::State*), else the translated bind
   bool depthCanon = false;      // (D2 INST) commutes with collected depth draws when on their cascade (commutes_image)
 };
-#include "native_draw/j3d_desc_msmemo.h"  // (WWHD_NATIVE_J3D_DESC_MSMEMO=1)
+#include "native_draw/j3d_desc_msmemo.h"  // (TPHD_NATIVE_J3D_DESC_MSMEMO=1)
 #include "native_draw/dfix_timing.h"  // (D1TIMING: make_state / support build ns per call)
 struct States {
   std::vector<std::unique_ptr<State>> list;
@@ -289,7 +289,7 @@ void support_patch(const Stage& S, const In& in, uint8_t* bytes) {
     const void* src = submitted && c.src + 16 <= blockSize ? static_cast<const void*>(submitted + c.src)
                                                            : ppc_ptr(address + c.src);
     std::memcpy(bytes + c.dst, src, 16);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     CHEAPIB_B1_SRC(bytes, c.dst, src)  // (cheapib b1: rebuilt from this pass's block on a replay; guest reads: not noted)
     if (!(submitted && c.src + 16 <= blockSize)) CHEAPIB_B1_GUEST(4, address, blockSize)
 #endif
@@ -302,7 +302,7 @@ void support_patch(const Stage& S, const In& in, uint8_t* bytes) {
             ::gfx::area_sample::scale_gather_grid(reinterpret_cast<float*>(bytes + c.dst), 1, x.surface->width,
                                                   x.surface->height, x.surface->sx, x.surface->sy);
 }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 // cheapib b1: the register entries of the support bytes (the state's, made with the ambient words of its class), as
 // pack_uniforms_into lays them out: inherited ones are rebuilt from the register file on a replay. Registers J3D items
 // write (d1's W set: deferred in a run, so not yet seen by the call's write list) count as the call's own (kept)
@@ -325,15 +325,15 @@ void b1_note_support_regs(const Stage& S, const uint8_t* bytes) {
 #endif
 void support_bytes(const Stage& S, const In& in, std::vector<uint8_t>& bytes) {
   bytes = S.sup;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   CHEAPIB_B1_SRC_ARM(bytes.data(), 3)
 #endif
   support_patch(S, in, bytes.data());
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   if (::cheapib::g_b1_capturing) b1_note_support_regs(S, bytes.data());
 #endif
 }
-#include "native_draw/j3d_desc_support2.h"  // (WWHD_NATIVE_J3D_DESC_SUPPORT2, default on; =0 off)
+#include "native_draw/j3d_desc_support2.h"  // (TPHD_NATIVE_J3D_DESC_SUPPORT2, default on; =0 off)
 // the mesh's indices: the buffer-cache entry the full draw binds for this range (a converted entry made once, here or
 // by a full draw); false: no entry (the translated path then)
 bool mesh_indices(const State& s, const native_draw::j3ddesc::Mesh& m, UploadSlice& ib, VkIndexType& type,
@@ -352,7 +352,7 @@ bool mesh_indices(const State& s, const native_draw::j3ddesc::Mesh& m, UploadSli
     return true;
   }
   static const bool specializeIndices = [] {
-    const char* e = std::getenv("WWHD_VK_SPECIALIZE_INDICES");
+    const char* e = std::getenv("TPHD_VK_SPECIALIZE_INDICES");
     return e && !std::strcmp(e, "1");
   }();
   const uint64_t guestReads = m.prim == 0x12 ? std::max(m.count, 1u) : m.count;
@@ -845,7 +845,7 @@ void compare(const State& s, const PacketCapture& cap, const uint32_t* r, const 
 
 // ---------------------------------------------------------------- the draw from the state
 // CHECKONLY (verify): the checks and the texture work only, nothing recorded
-// (WWHD_NATIVE_J3D_DESC_D1TIMING=1) the replay's phases in ns: checks, textures, indices + vertex words, blocks +
+// (TPHD_NATIVE_J3D_DESC_D1TIMING=1) the replay's phases in ns: checks, textures, indices + vertex words, blocks +
 // support + sets, recording, after the draw
 struct Phases {
   bool on;
@@ -853,7 +853,7 @@ struct Phases {
   static uint64_t now() {
     return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
   }
-  Phases() : on(native_draw::switch_value("WWHD_NATIVE_J3D_DESC_D1TIMING", 0) != 0), t(on ? now() : 0) {}
+  Phases() : on(native_draw::switch_value("TPHD_NATIVE_J3D_DESC_D1TIMING", 0) != 0), t(on ? now() : 0) {}
   void mark(d1::Count c) {
     if (!on) return;
     const uint64_t n = now();
@@ -863,8 +863,8 @@ struct Phases {
 };
 // BEGINPASS (j3d_desc_passbegin.h): the state was found by the draw's own target lookup; the pass is begun here when it
 // is not the open one (after every check that can still send the draw the translated way)
-#if defined(WWHD_DECOMP_FAST) && defined(WWHD_VK_SMOOTH)
-#include "native_draw/pardecide_desc.h"  // (WWHD_NATIVE_PAR_DECIDE: the record step as one POD command)
+#if defined(TPHD_DECOMP_FAST) && defined(TPHD_VK_SMOOTH)
+#include "native_draw/pardecide_desc.h"  // (TPHD_NATIVE_PAR_DECIDE: the record step as one POD command)
 #endif
 const char* try_replay(State& s, const In& in, bool checkOnly, bool beginPass = false) {
   static Phases proto;
@@ -1121,7 +1121,7 @@ const char* try_replay(State& s, const In& in, bool checkOnly, bool beginPass = 
     B = Bound{};
     B.cmd = cmd;
   }
-#if defined(WWHD_DECOMP_FAST) && defined(WWHD_VK_SMOOTH)
+#if defined(TPHD_DECOMP_FAST) && defined(TPHD_VK_SMOOTH)
   // (cheapib b1 captures the per-call commands of a logic pass's calls: no compact command while it captures)
   if (::native_draw::pardecide::level() >= 1 && !depthProof && !::cheapib::g_b1_capturing) {
 #if J3DDESC_DEPTH
@@ -1191,7 +1191,7 @@ const char* try_replay(State& s, const In& in, bool checkOnly, bool beginPass = 
   }
   B.dynamic = true;
   record::vkCmdDrawIndexed(cmd, drawCount, 1, 0, 0, 0);
-#if defined(WWHD_DECOMP_FAST) && defined(WWHD_VK_SMOOTH)
+#if defined(TPHD_DECOMP_FAST) && defined(TPHD_VK_SMOOTH)
   }
 #endif
   g_packetBindsDirty = true;
@@ -1227,8 +1227,8 @@ const char* try_replay(State& s, const In& in, bool checkOnly, bool beginPass = 
   R.drawCount++;
   B.drawCount = R.drawCount;
   B.pass = R.renderPassCount;
-  static const uint32_t drawBatch = parse_draw_batch(std::getenv("WWHD_VK_DRAW_BATCH"));
-  static const uint32_t drawBatchCap = parse_draw_batch_cap(std::getenv("WWHD_VK_DRAW_BATCH_CAP"));
+  static const uint32_t drawBatch = parse_draw_batch(std::getenv("TPHD_VK_DRAW_BATCH"));
+  static const uint32_t drawBatchCap = parse_draw_batch_cap(std::getenv("TPHD_VK_DRAW_BATCH_CAP"));
   if (drawBatchState.after_draw(R.frame, drawBatch, drawBatchCap)) draw_batch_submit();
   ph.mark(d1::pAfter);
   return nullptr;
@@ -1277,7 +1277,7 @@ d1::Count reason_count(const char* why) {
   if (!std::strcmp(why, "uniform offset")) return d1::fOffset;
   return d1::fTexture;
 }
-#include "native_draw/j3d_desc_passbegin.h"  // (WWHD_NATIVE_J3D_DESC_PASSBEGIN=1)
+#include "native_draw/j3d_desc_passbegin.h"  // (TPHD_NATIVE_J3D_DESC_PASSBEGIN=1)
 }  // namespace j3ddescvk
 
 void j3ddesc_clear() {

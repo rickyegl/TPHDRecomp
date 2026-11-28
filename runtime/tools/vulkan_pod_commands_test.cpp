@@ -15,8 +15,8 @@
 #endif
 namespace gfxvk {
 #define DEFINE(name) PFN_##name name = nullptr;
-WWHD_VK_DEVICE_FUNCTIONS(DEFINE)
-WWHD_VK_RENDERING_FUNCTIONS(DEFINE)
+TPHD_VK_DEVICE_FUNCTIONS(DEFINE)
+TPHD_VK_RENDERING_FUNCTIONS(DEFINE)
 #undef DEFINE
 } // namespace gfxvk
 namespace {

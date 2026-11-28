@@ -3,7 +3,7 @@
 #include "platform/present_observer.h"
 #include "../mods/fast_forward.h"
 #include "../mods/mods.h"
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 #include "gfx/vulkan/stutter_trace.h"
 #include "gfx/vulkan/headstart.h"
 namespace gx2 { void checkpoint_vulkan_caches(); void checkpoint_present_observer(); }
@@ -49,7 +49,7 @@ namespace gx2 { void checkpoint_vulkan_caches(); void checkpoint_present_observe
 #include <string>
 #include <vector>
 
-#ifdef WWHD_HAS_IOKIT
+#ifdef TPHD_HAS_IOKIT
 #import <IOKit/hid/IOHIDManager.h>
 #import <IOKit/hid/IOHIDKeys.h>
 #include "platform/hid_gamepad.h"
@@ -108,7 +108,7 @@ std::vector<ControllerInfo> controllers() {
     return g_infos;
 }
 
-// keys held by WWHD_KEYS (debug), merged with the real keyboard before the mapping is applied
+// keys held by TPHD_KEYS (debug), merged with the real keyboard before the mapping is applied
 static bool g_script_keys[256];
 
 static PadState keyboard_state(bool use_host) {
@@ -222,7 +222,7 @@ static bool device_values(GCController* c, float* v) {
 }
 
 static std::string pad_name(GCController* c);
-#ifdef WWHD_HAS_IOKIT
+#ifdef TPHD_HAS_IOKIT
 // ---- Generic HID gamepads on the AppKit host.
 //
 // GameController.framework only surfaces the pad families Apple supports (MFi, Xbox One/Series,
@@ -397,7 +397,7 @@ static void io_matched(void*, IOReturn r, void*, IOHIDDeviceRef dev) { if (r == 
 static void io_removed(void*, IOReturn r, void*, IOHIDDeviceRef dev) { if (r == kIOReturnSuccess && dev) io_remove(dev); }
 
 static void iokit_input_init() {
-    if (getenv("WWHD_NO_CONTROLLERS")) return;
+    if (getenv("TPHD_NO_CONTROLLERS")) return;
     g_io_manager = IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone);
     if (!g_io_manager) { LOG("[input] IOHIDManagerCreate failed"); return; }
     NSArray* match = @[ @{@kIOHIDDeviceUsagePageKey:@(kHIDPage_GenericDesktop), @kIOHIDDeviceUsageKey:@(kHIDUsage_GD_GamePad)},
@@ -419,7 +419,7 @@ static std::vector<std::pair<uintptr_t, overlay::PadValues>> devices_values(std:
     std::vector<std::pair<uintptr_t, overlay::PadValues>> out;
     // Only an unambiguous Steam pair may replace a physical source. A virtual pad must never
     // disable an unrelated DualSense/Xbox/Switch pad, or arbitrarily claim one of several pads.
-#ifdef WWHD_HAS_IOKIT
+#ifdef TPHD_HAS_IOKIT
     unsigned steam_count = 0, virtual_count = 0;
     bool virtual_input = false;
     for (GCController* c in [GCController controllers]) if (c.extendedGamepad && steam_controller(c)) ++steam_count;
@@ -429,7 +429,7 @@ static std::vector<std::pair<uintptr_t, overlay::PadValues>> devices_values(std:
     }
 #endif
     for (GCController* c in [GCController controllers]) {
-#ifdef WWHD_HAS_IOKIT
+#ifdef TPHD_HAS_IOKIT
         if (hid_gamepad::replace_steam_source(steam_controller(c), steam_count, virtual_count, virtual_input)) continue;
 #endif
         overlay::PadValues d;
@@ -441,7 +441,7 @@ static std::vector<std::pair<uintptr_t, overlay::PadValues>> devices_values(std:
             if (pads) pads->push_back(c);
         }
     }
-#ifdef WWHD_HAS_IOKIT
+#ifdef TPHD_HAS_IOKIT
     io_devices_values(out, pads);
 #endif
     // the iPhone GamePad's controller (remote_pad.h): kept while the game is in the background, since
@@ -519,7 +519,7 @@ static void note_dominant_labels() {
         if (c.extendedGamepad) { dominant = c; break; }
     }
     if (dominant) controller_labels(dominant, labels);
-#ifdef WWHD_HAS_IOKIT
+#ifdef TPHD_HAS_IOKIT
     // no GameController pad: claim Xbox labels for the pad we know is Xbox-labelled (Steam's)
     else if (io_xbox_labels()) {
         labels[0] = FL::kA; labels[1] = FL::kB; labels[2] = FL::kX; labels[3] = FL::kY;
@@ -750,13 +750,13 @@ static bool modifier_down(uint16_t code, NSEventModifierFlags f) {
     }
 }
 
-// debug: WWHD_TEST_POST_KEYS=300:F1,400:Cmd+Comma,410:Down,420:Return,430:K/30 (held 30 frames) posts key presses (down, then up) at TV frames
+// debug: TPHD_TEST_POST_KEYS=300:F1,400:Cmd+Comma,410:Down,420:Return,430:K/30 (held 30 frames) posts key presses (down, then up) at TV frames
 // into the app's event queue, so they take the real path (event monitors, menu key equivalents) even
 // in hidden test runs. Only the settings overlay and the menus react to them, not the game.
 // 500:Text=Tetra types text (one key press per character, carrying it) into the game's text prompt.
 static const NSTimeInterval kTestKeyTimestamp = 4242.0;
 static void start_test_keys() {
-    const char* e = getenv("WWHD_TEST_POST_KEYS");
+    const char* e = getenv("TPHD_TEST_POST_KEYS");
     if (!e || !*e) return;
     struct Press { uint64_t frame; uint16_t code; NSEventModifierFlags flags; NSString* chars; uint64_t hold; };
     auto presses = std::make_shared<std::vector<Press>>();
@@ -790,7 +790,7 @@ static void start_test_keys() {
         else if (k == "Comma") { pr.code = kVK_ANSI_Comma; pr.chars = @","; }
         else if (k == "Escape") { pr.code = kVK_Escape; pr.chars = @"\x1b"; }
         else if (int c = input_map::key_from_id(k); c != input_map::kNoKey) pr.code = (uint16_t)c;  // controls.json key names
-        else { LOG("[input] WWHD_TEST_POST_KEYS: unknown key %s", k.c_str()); continue; }
+        else { LOG("[input] TPHD_TEST_POST_KEYS: unknown key %s", k.c_str()); continue; }
         presses->push_back(pr);
     }
     // a held key: its key up as a separate entry, later
@@ -829,9 +829,9 @@ static void start_test_keys() {
 // towards the top (away from the player), z up out of the face; acceleration in g with gravity's sign
 // (at rest flat: z = -1). motion.h takes SDL's frame (x right, y up, z towards the player, m/s^2 of
 // specific force), so: sdl = (x, z, -y), acceleration negated.
-// WWHD_GYRO_LOG=1 logs a raw sample twice a second (to check the axes with a new controller).
+// TPHD_GYRO_LOG=1 logs a raw sample twice a second (to check the axes with a new controller).
 static void update_motion_sensors() API_AVAILABLE(macos(11.0)) {
-    const bool want = motion::wants_controller_sensors() && !getenv("WWHD_NO_HOST_INPUT");
+    const bool want = motion::wants_controller_sensors() && !getenv("TPHD_NO_HOST_INPUT");
     static NSMutableSet* active = [NSMutableSet set];  // controllers whose handler is installed
     int n = 0;
     NSArray<GCController*>* connected = [GCController controllers];
@@ -868,7 +868,7 @@ static void update_motion_sensors() API_AVAILABLE(macos(11.0)) {
                 const float g = 9.80665f;
                 float gyro[3] = {(float)r.x, (float)r.z, (float)-r.y};
                 float acc[3] = {(float)-a.x * g, (float)-a.z * g, (float)a.y * g};
-                static const bool log = getenv("WWHD_GYRO_LOG") != nullptr;
+                static const bool log = getenv("TPHD_GYRO_LOG") != nullptr;
                 static double last_log = 0;
                 if (log && CACurrentMediaTime() - last_log > 0.5) {
                     last_log = CACurrentMediaTime();
@@ -887,15 +887,15 @@ static void update_motion_sensors() API_AVAILABLE(macos(11.0)) {
 }
 
 void init() {
-    if (const char* v = getenv("WWHD_OVERLAY_MOUSE_HANDOFF"); v && !strcmp(v,"0"))
-        LOG("[overlay] diagnostic mouse handoff disabled (WWHD_OVERLAY_MOUSE_HANDOFF=0)");
+    if (const char* v = getenv("TPHD_OVERLAY_MOUSE_HANDOFF"); v && !strcmp(v,"0"))
+        LOG("[overlay] diagnostic mouse handoff disabled (TPHD_OVERLAY_MOUSE_HANDOFF=0)");
     input_map::load_startup();
     start_test_keys();
-#ifdef WWHD_HAS_IOKIT
+#ifdef TPHD_HAS_IOKIT
     iokit_input_init();  // HID gamepads GameController.framework does not surface (Steam Input's pad)
 #endif
     remote_pad::set_host_supported();  // Settings > Controls offers the iPhone GamePad
-    remote_pad::start_from_env();      // WWHD_REMOTE_PAD=1 keeps it on (else the setting decides)
+    remote_pad::start_from_env();      // TPHD_REMOTE_PAD=1 keeps it on (else the setting decides)
     NSEventMask mask = NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged;
     [NSEvent addLocalMonitorForEventsMatchingMask:mask handler:^NSEvent*(NSEvent* e) {
         // keep Cmd-Q etc.; in an overlay text field the editing shortcuts (Cmd+A/C/V/X/Z) go to the overlay
@@ -911,8 +911,8 @@ void init() {
         if (NSApp.keyWindow.sheetParent || NSApp.modalWindow) return e;  // text prompt has focus
         if (gfx::controls_window_is_key()) return e;  // Controls window: keys go to it, not the game
         uint16_t code = e.keyCode & 0xFF;
-        const bool posted = e.timestamp == kTestKeyTimestamp;  // WWHD_TEST_POST_KEYS
-        if (getenv("WWHD_NO_HOST_INPUT") && !posted) return e;
+        const bool posted = e.timestamp == kTestKeyTimestamp;  // TPHD_TEST_POST_KEYS
+        if (getenv("TPHD_NO_HOST_INPUT") && !posted) return e;
         {
             // settings overlay (overlay/overlay.h): the Settings key (Esc, F1) opens and closes it, Esc frees a
             // captured mouse first (before mods::host_key_down below); while open it has the keyboard
@@ -1033,7 +1033,7 @@ void init() {
                     input_map::named_face_labels(r.info.vendor.c_str(), r.info.category.c_str(), faces, labels);
                 gamecube = input_map::gamecube_named(r.info.vendor.c_str(), r.info.category.c_str());
             }
-#ifdef WWHD_HAS_IOKIT
+#ifdef TPHD_HAS_IOKIT
             if (!c) for (const auto* p : g_io_pads) if ((uintptr_t)p->dev == devices[i].first && hid_gamepad::xbox_labelled(p->layout)) {
                 labels[0] = input_map::FaceLabel::kA; labels[1] = input_map::FaceLabel::kB;
                 labels[2] = input_map::FaceLabel::kX; labels[3] = input_map::FaceLabel::kY;
@@ -1059,7 +1059,7 @@ void init() {
                 info.connection = "wireless";
                 info.gyro = info.accel = true;
             }
-#ifdef WWHD_HAS_IOKIT
+#ifdef TPHD_HAS_IOKIT
             if (!c) for (const auto* p : g_io_pads) if ((uintptr_t)p->dev == devices[i].first) {
                 info.type = "HID gamepad";
                 info.vendor = p->vendor;
@@ -1090,7 +1090,7 @@ void init() {
         // gyro: sensors on or off with the source, the recalibrate binding, the mouse gyro's capture
         static int tick = 0;
         if (@available(macOS 11.0, *)) if (tick++ % 60 == 0) update_motion_sensors();
-        if (!overlay::blocks_input() && !getenv("WWHD_NO_HOST_INPUT")) {
+        if (!overlay::blocks_input() && !getenv("TPHD_NO_HOST_INPUT")) {
             bool keys[256];
             {
                 std::lock_guard<std::mutex> lk(g_mu);
@@ -1108,11 +1108,11 @@ void init() {
     [[NSRunLoop mainRunLoop] addTimer:inputTimer forMode:NSRunLoopCommonModes];
 }
 
-// debug: WWHD_PRESS=1000-1010:8000,1500-1505:0008 holds VPAD buttons (hex) during TV frame ranges
+// debug: TPHD_PRESS=1000-1010:8000,1500-1505:0008 holds VPAD buttons (hex) during TV frame ranges
 struct Press { uint64_t from, to; uint32_t bits; };
 static std::vector<Press> scripted() {
     std::vector<Press> v;
-    if (const char* e = getenv("WWHD_PRESS")) {
+    if (const char* e = getenv("TPHD_PRESS")) {
         unsigned long long a, b; unsigned bits; int n;
         while (sscanf(e, "%llu-%llu:%x%n", &a, &b, &bits, &n) == 3) {
             v.push_back({a, b, bits});
@@ -1124,13 +1124,13 @@ static std::vector<Press> scripted() {
     return v;
 }
 
-// debug: WWHD_KEYS=1200-1210:K,1300-1305:LeftShift+J holds keyboard keys (input_map key names)
-// during TV frame ranges. Unlike WWHD_PRESS they go through the controls mapping, so a test can
-// check a remapped controls file (also with WWHD_NO_HOST_INPUT=1).
+// debug: TPHD_KEYS=1200-1210:K,1300-1305:LeftShift+J holds keyboard keys (input_map key names)
+// during TV frame ranges. Unlike TPHD_PRESS they go through the controls mapping, so a test can
+// check a remapped controls file (also with TPHD_NO_HOST_INPUT=1).
 struct KeyPress { uint64_t from, to; std::vector<int> codes; };
 static std::vector<KeyPress> scripted_keys() {
     std::vector<KeyPress> v;
-    if (const char* e = getenv("WWHD_KEYS")) {
+    if (const char* e = getenv("TPHD_KEYS")) {
         unsigned long long a, b; int n;
         while (sscanf(e, "%llu-%llu:%n", &a, &b, &n) == 2) {
             e += n;
@@ -1138,7 +1138,7 @@ static std::vector<KeyPress> scripted_keys() {
             for (;;) {
                 size_t len = strcspn(e, "+,");
                 int code = input_map::key_from_id(std::string(e, len));
-                if (code == input_map::kNoKey) LOG("[input] WWHD_KEYS: unknown key %.*s", (int)len, e);
+                if (code == input_map::kNoKey) LOG("[input] TPHD_KEYS: unknown key %.*s", (int)len, e);
                 else kp.codes.push_back(code);
                 e += len;
                 if (*e != '+') break;
@@ -1152,10 +1152,10 @@ static std::vector<KeyPress> scripted_keys() {
     return v;
 }
 
-// debug: WWHD_STICK=9400-9600:0:1,... holds the left stick at (x, y) during TV frame ranges
-// (WWHD_RSTICK: the same for the right stick)
+// debug: TPHD_STICK=9400-9600:0:1,... holds the left stick at (x, y) during TV frame ranges
+// (TPHD_RSTICK: the same for the right stick)
 struct Stick { uint64_t from, to; float x, y; };
-static std::vector<Stick> scripted_stick(const char* var = "WWHD_STICK") {
+static std::vector<Stick> scripted_stick(const char* var = "TPHD_STICK") {
     std::vector<Stick> v;
     if (const char* e = getenv(var)) {
         unsigned long long a, b; float x, y; int n;
@@ -1169,14 +1169,14 @@ static std::vector<Stick> scripted_stick(const char* var = "WWHD_STICK") {
     return v;
 }
 
-// debug: timed test scenario, in real seconds from TV frame WWHD_TEST_ORIGIN (so a 30 fps and a 60 fps
+// debug: timed test scenario, in real seconds from TV frame TPHD_TEST_ORIGIN (so a 30 fps and a 60 fps
 // run get the same input at the same real time):
-//   WWHD_TEST_STICK=2-5:0:1,...   left stick (x, y) from 2 s to 5 s
-//   WWHD_TEST_RSTICK=2-5:1:0,...  right stick
-//   WWHD_TEST_PRESS=3-3.1:8000    buttons (hex)
-//   WWHD_TEST_MODE=1@0.5          60 fps mode at 0.5 s (0 off, 1 interpolation; 2, the retired True 60, = 1 at 60 fps)
-//   WWHD_TEST_END=12              writes the file "test_done" at 12 s (the test script stops the game)
-//   WWHD_TEST_PRO=2.5             the keyboard/controller act as a Pro Controller from 2.5 s (as the player's choice)
+//   TPHD_TEST_STICK=2-5:0:1,...   left stick (x, y) from 2 s to 5 s
+//   TPHD_TEST_RSTICK=2-5:1:0,...  right stick
+//   TPHD_TEST_PRESS=3-3.1:8000    buttons (hex)
+//   TPHD_TEST_MODE=1@0.5          60 fps mode at 0.5 s (0 off, 1 interpolation; 2, the retired True 60, = 1 at 60 fps)
+//   TPHD_TEST_END=12              writes the file "test_done" at 12 s (the test script stops the game)
+//   TPHD_TEST_PRO=2.5             the keyboard/controller act as a Pro Controller from 2.5 s (as the player's choice)
 namespace {
 struct TimedStick { double from, to; float x, y; };
 struct TimedPress { double from, to; uint32_t bits; };
@@ -1187,7 +1187,7 @@ struct Scenario {
     int mode = -1;
     double mode_at = 0, end = 0, pro_at = -1;
     Scenario() {
-        if (const char* e = getenv("WWHD_TEST_ORIGIN")) origin = strtoull(e, nullptr, 10);
+        if (const char* e = getenv("TPHD_TEST_ORIGIN")) origin = strtoull(e, nullptr, 10);
         auto timed_sticks = [](const char* e, std::vector<TimedStick>& out) {
             double a, b; float x, y; int n;
             while (e && sscanf(e, "%lf-%lf:%f:%f%n", &a, &b, &x, &y, &n) == 4) {
@@ -1197,9 +1197,9 @@ struct Scenario {
                 e++;
             }
         };
-        timed_sticks(getenv("WWHD_TEST_STICK"), sticks);
-        timed_sticks(getenv("WWHD_TEST_RSTICK"), rsticks);
-        if (const char* e = getenv("WWHD_TEST_PRESS")) {
+        timed_sticks(getenv("TPHD_TEST_STICK"), sticks);
+        timed_sticks(getenv("TPHD_TEST_RSTICK"), rsticks);
+        if (const char* e = getenv("TPHD_TEST_PRESS")) {
             double a, b; unsigned bits; int n;
             while (sscanf(e, "%lf-%lf:%x%n", &a, &b, &bits, &n) == 3) {
                 presses.push_back({a, b, bits});
@@ -1208,9 +1208,9 @@ struct Scenario {
                 e++;
             }
         }
-        if (const char* e = getenv("WWHD_TEST_MODE")) sscanf(e, "%d@%lf", &mode, &mode_at);
-        if (const char* e = getenv("WWHD_TEST_END")) end = atof(e);
-        if (const char* e = getenv("WWHD_TEST_PRO")) pro_at = atof(e);
+        if (const char* e = getenv("TPHD_TEST_MODE")) sscanf(e, "%d@%lf", &mode, &mode_at);
+        if (const char* e = getenv("TPHD_TEST_END")) end = atof(e);
+        if (const char* e = getenv("TPHD_TEST_PRO")) pro_at = atof(e);
     }
 };
 }  // namespace
@@ -1218,17 +1218,17 @@ struct Scenario {
 namespace interp { void set_mode(int m); uint64_t logic_steps(); }
 namespace test_aids { void tick(double t, bool ended); void set_origin_step(uint64_t s); }
 namespace input {
-// WWHD_TEST_TOUCH=t0-t1:x:y,...: touches the GamePad screen at (x, y) (0..1) during scenario times (seconds). This is
-// the variable's meaning whenever a scenario origin is set (WWHD_TEST_ORIGIN / WWHD_TEST_ORIGIN_LOAD); without one it
+// TPHD_TEST_TOUCH=t0-t1:x:y,...: touches the GamePad screen at (x, y) (0..1) during scenario times (seconds). This is
+// the variable's meaning whenever a scenario origin is set (TPHD_TEST_ORIGIN / TPHD_TEST_ORIGIN_LOAD); without one it
 // is display_modes.cpp's frame-timed press in TV window coordinates, which then skips it while a scenario is set.
-// A frame-timed touch in a scenario run: WWHD_TEST_DRC_TOUCH (TV frames, GamePad coordinates).
+// A frame-timed touch in a scenario run: TPHD_TEST_DRC_TOUCH (TV frames, GamePad coordinates).
 static bool g_test_touch = false;
 static float g_test_tx = 0, g_test_ty = 0;
 static void apply_scenario(PadState& s) {
     static Scenario sc;
-    // WWHD_TEST_ORIGIN_LOAD=n: the scenario starts n logic steps after the last save-state load (a
+    // TPHD_TEST_ORIGIN_LOAD=n: the scenario starts n logic steps after the last save-state load (a
     // load completes asynchronously, so a fixed frame can fall a step apart between two runs)
-    static const char* ol = getenv("WWHD_TEST_ORIGIN_LOAD");
+    static const char* ol = getenv("TPHD_TEST_ORIGIN_LOAD");
     uint64_t ol_step = 0;
     // (the clock is the number of Link's executes since the load, game_hooks::link_steps: the
     // pass at which a load lands differs between runs, and the steps after it are the game's)
@@ -1248,7 +1248,7 @@ static void apply_scenario(PadState& s) {
     static const uint64_t s0 = [ol_step] {
         present_observer::scenario_origin(render::frame_count(), ol_step ? ol_step : interp::logic_steps());
         if (ol_step) {
-            LOG("[test] origin at logic step %llu (load + WWHD_TEST_ORIGIN_LOAD), logic step %llu", (unsigned long long)ol_step,
+            LOG("[test] origin at logic step %llu (load + TPHD_TEST_ORIGIN_LOAD), logic step %llu", (unsigned long long)ol_step,
                 (unsigned long long)ol_step);
             test_aids::set_origin_step(ol_step);
             return ol_step;
@@ -1258,11 +1258,11 @@ static void apply_scenario(PadState& s) {
         test_aids::set_origin_step(interp::logic_steps());
         return interp::logic_steps();
     }();
-    // (with WWHD_TEST_ORIGIN_LOAD: the game's own step counter, which the load restores, is the clock)
+    // (with TPHD_TEST_ORIGIN_LOAD: the game's own step counter, which the load restores, is the clock)
     double t = (double)(interp::logic_steps() - s0) / 30.0;
     static std::atomic<bool> mode_set{false}, ended{false};
     static std::atomic<int> dbg{0};
-    if (getenv("WWHD_TEST_DEBUG") && dbg++ % 30 == 0) LOG("[test] t=%.3f frame %llu", t, (unsigned long long)render::frame_count());
+    if (getenv("TPHD_TEST_DEBUG") && dbg++ % 30 == 0) LOG("[test] t=%.3f frame %llu", t, (unsigned long long)render::frame_count());
     static std::atomic<bool> pro_set{false};
     if (sc.pro_at >= 0 && t >= sc.pro_at && !pro_set.exchange(true)) {
         LOG("[test] t=%.3f s: Pro Controller (frame %llu)", t, (unsigned long long)render::frame_count());
@@ -1272,10 +1272,10 @@ static void apply_scenario(PadState& s) {
         LOG("[test] t=%.3f s: 60 fps mode %d", t, sc.mode);
         interp::set_mode(sc.mode);
     }
-    // WWHD_TEST_MODES=m@t,m@t,...: further mode switches (0 off, 1 interpolation)
+    // TPHD_TEST_MODES=m@t,m@t,...: further mode switches (0 off, 1 interpolation)
     static std::vector<std::pair<double, int>> modes = [] {
         std::vector<std::pair<double, int>> v;
-        for (const char* e = getenv("WWHD_TEST_MODES"); e && *e;) {
+        for (const char* e = getenv("TPHD_TEST_MODES"); e && *e;) {
             int m; double at; int n;
             if (sscanf(e, "%d@%lf%n", &m, &at, &n) != 2) break;
             v.push_back({at, m});
@@ -1294,7 +1294,7 @@ static void apply_scenario(PadState& s) {
     test_aids::tick(t, sc.end > 0 && t >= sc.end);  // test aids (test_aids.cpp)
     if (sc.end > 0 && t >= sc.end && !ended.exchange(true)) {
         LOG("[test] t=%.3f s: end", t);
-        #ifdef WWHD_HAS_VULKAN
+        #ifdef TPHD_HAS_VULKAN
         gfxvk::stutter::trace().flush();
         if (render::active() == render::Api::Vulkan) {
             gx2::checkpoint_vulkan_caches();
@@ -1309,7 +1309,7 @@ static void apply_scenario(PadState& s) {
         if (FILE* f = fopen("test_done", "w")) fclose(f);
     }
     // Opt-in raw controller fixture: exercise bindings and the dead zone before guest delivery.
-    static const bool controller_stick = getenv("WWHD_TEST_CONTROLLER_STICK") != nullptr;
+    static const bool controller_stick = getenv("TPHD_TEST_CONTROLLER_STICK") != nullptr;
     for (auto& p : sc.sticks)
         if (t >= p.from && t < p.to) {
             s.lx = p.x; s.ly = p.y;
@@ -1327,7 +1327,7 @@ static void apply_scenario(PadState& s) {
         if (t >= p.from && t < p.to) s.buttons |= p.bits;
     static std::vector<TimedStick> touches = [] {
         std::vector<TimedStick> v;
-        const char* e = getenv("WWHD_TEST_TOUCH");
+        const char* e = getenv("TPHD_TEST_TOUCH");
         double a, b; float x, y; int n;
         while (e && sscanf(e, "%lf-%lf:%f:%f%n", &a, &b, &x, &y, &n) == 4) {
             v.push_back({a, b, x, y});
@@ -1342,7 +1342,7 @@ static void apply_scenario(PadState& s) {
         if (t >= p.from && t < p.to) g_test_touch = true, g_test_tx = p.x, g_test_ty = p.y;
 }
 
-static std::atomic<bool> g_pro{getenv("WWHD_PRO_CONTROLLER") != nullptr};
+static std::atomic<bool> g_pro{getenv("TPHD_PRO_CONTROLLER") != nullptr};
 bool pro_controller() { return g_pro.load(std::memory_order_relaxed); }
 static std::atomic<void (*)(bool)> g_controller_listener{nullptr};
 void set_controller_listener(void (*fn)(bool pro)) { g_controller_listener = fn; }
@@ -1357,11 +1357,11 @@ PadState read() {
     static const std::vector<Press> script = scripted();
     static const std::vector<Stick> sticks = scripted_stick();
     static const std::vector<KeyPress> keys = scripted_keys();
-    static const std::vector<Stick> rsticks = scripted_stick("WWHD_RSTICK");
+    static const std::vector<Stick> rsticks = scripted_stick("TPHD_RSTICK");
     std::lock_guard<std::mutex> lk(g_mu);
-    // debug: WWHD_NO_HOST_INPUT=1 ignores keyboard and host controllers (scripted test runs)
-    static const bool no_host = getenv("WWHD_NO_HOST_INPUT") != nullptr;
-    const uint64_t frame = fixed_seed::script_frame(render::frame_count());  // (TV frame unless WWHD_TEST_FIXED_SEED)
+    // debug: TPHD_NO_HOST_INPUT=1 ignores keyboard and host controllers (scripted test runs)
+    static const bool no_host = getenv("TPHD_NO_HOST_INPUT") != nullptr;
+    const uint64_t frame = fixed_seed::script_frame(render::frame_count());  // (TV frame unless TPHD_TEST_FIXED_SEED)
     if (!keys.empty()) {
         memset(g_script_keys, 0, sizeof g_script_keys);
         for (auto& p : keys)
@@ -1392,8 +1392,8 @@ PadState read() {
         s.ty = r.input.ty;
     }
     if (g_test_touch) s.touch = true, s.tx = g_test_tx, s.ty = g_test_ty;
-    // debug: WWHD_LOG_BUTTONS=1 logs every change of the merged button bits
-    static const bool log_buttons = getenv("WWHD_LOG_BUTTONS") != nullptr;
+    // debug: TPHD_LOG_BUTTONS=1 logs every change of the merged button bits
+    static const bool log_buttons = getenv("TPHD_LOG_BUTTONS") != nullptr;
     static uint32_t last_buttons = 0;
     if (log_buttons && s.buttons != last_buttons) {
         LOG("[input] frame %llu buttons %04X", (unsigned long long)render::frame_count(), s.buttons);

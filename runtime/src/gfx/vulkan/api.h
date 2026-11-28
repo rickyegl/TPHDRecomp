@@ -8,7 +8,7 @@
 
 namespace native_draw { struct Packet; struct Mesh; }
 namespace gfxvk {
-// native draw packets (gx2/native_draw.h; defined only in WWHD_NATIVE_DRAW=ON builds), render thread: the instance
+// native draw packets (gx2/native_draw.h; defined only in TPHD_NATIVE_DRAW=ON builds), render thread: the instance
 // replayed through the packet's lowered state, or drawn the full way (which lowers the packet)
 void packet_draw(const uint32_t* regs, const native_draw::Packet& pk, uint32_t kind, const native_draw::Mesh* range);
 void packet_mdi_flush();  // the collected multi-draw batch (native_draw::flush_mdi)
@@ -59,7 +59,7 @@ int renderer_smoke_test();
 std::string device_description();  // "<GPU>, driver <version>, Vulkan <version>" ("" before init)
 namespace vk { void reset_shader_memoization(); }
 
-#if defined(__APPLE__) && !defined(WWHD_SDL_HOST)
+#if defined(__APPLE__) && !defined(TPHD_SDL_HOST)
 // AppKit host (gfx/display.mm): the TV and GamePad views' CAMetalLayers (drc may be null)
 void init_appkit(void* tvLayer, void* drcLayer);
 void screen_changed(int screen, bool visible);  // 0 TV, 1 GamePad: resized / occluded

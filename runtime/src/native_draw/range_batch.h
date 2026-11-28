@@ -1,4 +1,4 @@
-// Shader-rewrite range batches (decomp build, fast mode, WWHD_NATIVE_DRAW): included by gfx/vulkan/draw.cpp after
+// Shader-rewrite range batches (decomp build, fast mode, TPHD_NATIVE_DRAW): included by gfx/vulkan/draw.cpp after
 // its packet state (LoweredKind, PendingBatch), not compiled anywhere else.
 //
 // A kind whose instances each draw their own index range (a magma ball's strips) and whose blocks and vertex buffers
@@ -167,9 +167,9 @@ inline void range_batch_append(RangeBatch& B, const LoweredKind& L, const native
     const size_t from = out.size() - size_t(B.base) * v.stride;  // (this segment's bytes so far)
     if (copied <= from) continue;
     out.resize(out.size() + (copied - from));
-    std::memcpy(out.data() + size_t(B.base) * v.stride + from, static_cast<const uint8_t*>(WWHD_VERTEX_PTR(addr, copied)) + from,
+    std::memcpy(out.data() + size_t(B.base) * v.stride + from, static_cast<const uint8_t*>(TPHD_VERTEX_PTR(addr, copied)) + from,
                 copied - from);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     CHEAPIB_VTX_SRC(&out, size_t(B.base) * v.stride + from, addr + uint32_t(from), uint32_t(copied - from))
 #endif
     rprof::guest_read(rprof::kUpVertex, addr + uint32_t(from), copied - from);

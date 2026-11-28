@@ -121,10 +121,10 @@ void remember_option(const std::string&,const std::string&) {}
 }
 int main() {
     using namespace mods::manager;
-    env("WWHD_NO_HOST_INPUT",nullptr);
+    env("TPHD_NO_HOST_INPUT",nullptr);
     for(const auto& entry:entries()) env(entry.startup_env,nullptr);
-    env("WWHD_MOD_CAMERA_SPEED",nullptr);env("WWHD_MOD_MOUSE_SENS",nullptr);
-    env("WWHD_MOD_MOVE_FACTOR",nullptr);env("WWHD_MOD_MOVE_SWIM",nullptr);env("WWHD_MOD_MOVE_STAMINA",nullptr);
+    env("TPHD_MOD_CAMERA_SPEED",nullptr);env("TPHD_MOD_MOUSE_SENS",nullptr);
+    env("TPHD_MOD_MOVE_FACTOR",nullptr);env("TPHD_MOD_MOVE_SWIM",nullptr);env("TPHD_MOD_MOVE_STAMINA",nullptr);
     assert(entries().size()==27);  // with camera-directed-items (#203), quick-use (#196), leaf-rise, instant-text, no-text-pauses, game-progress, achievements, classic-wind-waker and fix-game-bugs
     // Fix original game bugs (#336): on by default, saved like the others, the start-up switch wins
     assert(find("fix-game-bugs") && std::string(find("fix-game-bugs")->category)=="Game" && find("fix-game-bugs")->default_enabled);
@@ -143,25 +143,25 @@ int main() {
     assert(set_enabled("classic-wind-waker",true) && mods::classic_wind_waker() && preferences["mod.classic-wind-waker.enabled"]=="1");
     mods::set_classic_wind_waker(false);  // (a new start: the switch starts off and reads the settings)
     load_saved(); assert(mods::classic_wind_waker());
-    mods::set_classic_wind_waker(false); env("WWHD_MOD_CLASSIC_TACT","0");
+    mods::set_classic_wind_waker(false); env("TPHD_MOD_CLASSIC_TACT","0");
     load_saved(); assert(!mods::classic_wind_waker());
-    env("WWHD_MOD_CLASSIC_TACT",nullptr);
+    env("TPHD_MOD_CLASSIC_TACT",nullptr);
     load_saved(); assert(mods::classic_wind_waker());
     assert(set_enabled("classic-wind-waker",false) && !mods::classic_wind_waker() && preferences["mod.classic-wind-waker.enabled"]=="0");
     load_saved(); assert(!mods::classic_wind_waker());
     // the round-trip test aid switches it as the Settings window does (saved)
-    env("WWHD_TEST_BUILTIN_SET","classic-wind-waker=1"); load_saved();
+    env("TPHD_TEST_BUILTIN_SET","classic-wind-waker=1"); load_saved();
     assert(mods::classic_wind_waker() && preferences["mod.classic-wind-waker.enabled"]=="1");
-    env("WWHD_TEST_BUILTIN_SET","classic-wind-waker=0"); load_saved();
+    env("TPHD_TEST_BUILTIN_SET","classic-wind-waker=0"); load_saved();
     assert(!mods::classic_wind_waker() && preferences["mod.classic-wind-waker.enabled"]=="0");
-    env("WWHD_TEST_BUILTIN_SET","classic-wind-waker=on"); load_saved(); assert(!mods::classic_wind_waker());  // (ignored)
-    env("WWHD_TEST_BUILTIN_SET",nullptr);
+    env("TPHD_TEST_BUILTIN_SET","classic-wind-waker=on"); load_saved(); assert(!mods::classic_wind_waker());  // (ignored)
+    env("TPHD_TEST_BUILTIN_SET",nullptr);
     preferences.erase("mod.classic-wind-waker.enabled");
     assert(find("leaf-rise") && !find("leaf-rise")->default_enabled);
     assert(find("instant-text") && !find("instant-text")->default_enabled && find("no-text-pauses"));
     assert(find("camera-directed-items") && find("quick-use"));
     // Game progress: off by default, its switch and its on-screen option saved like the others'
-    env("WWHD_MOD_PROGRESS_ON_SCREEN",nullptr);
+    env("TPHD_MOD_PROGRESS_ON_SCREEN",nullptr);
     assert(find("game-progress") && std::string(find("game-progress")->category)=="Game" && !find("game-progress")->default_enabled);
     assert(!game_progress::enabled() && !game_progress::on_screen());
     preferences["mod.game-progress.on-screen"]="1"; preferences["mod.game-progress.enabled"]="1";
@@ -177,17 +177,17 @@ int main() {
     for (const char* k : {"mod.achievements.volume","mod.achievements.with-cheats","mod.achievements.link"}) preferences.erase(k);
     achievements::set_settings({});
     for(const auto& option:traversal_options()) env(option.startup_env,nullptr);
-    env("WWHD_MOD_LOCK_ON_RANGE",nullptr);env("WWHD_MOD_LOCK_ON_CYCLING",nullptr);
+    env("TPHD_MOD_LOCK_ON_RANGE",nullptr);env("TPHD_MOD_LOCK_ON_CYCLING",nullptr);
     assert(find("target-letterbox") && find("target-letterbox")->default_enabled);
     assert(mods::letterbox_while_targeting());
     preferences["mod.target-letterbox.enabled"] = "0";
     load_saved(); assert(!mods::letterbox_while_targeting());
     assert(set_enabled("target-letterbox", true));
     assert(preferences["mod.target-letterbox.enabled"] == "1");
-    env("WWHD_TARGET_LETTERBOX", "0");
+    env("TPHD_TARGET_LETTERBOX", "0");
     mods::set_letterbox_while_targeting(false);
     load_saved(); assert(!mods::letterbox_while_targeting());
-    env("WWHD_TARGET_LETTERBOX", nullptr);
+    env("TPHD_TARGET_LETTERBOX", nullptr);
     load_saved(); assert(mods::letterbox_while_targeting());
     // Old false means enemy-only; the new choice survives preference reloads.
     preferences["mod.target-letterbox.enabled"] = "0";
@@ -195,10 +195,10 @@ int main() {
     load_saved(); assert(mods::targeting_letterbox_mode() == 2);
     preferences["mod.target-letterbox.enabled"] = "1";
     load_saved(); assert(mods::targeting_letterbox_mode() == 0);
-    env("WWHD_TARGET_LETTERBOX_MODE", "2");
+    env("TPHD_TARGET_LETTERBOX_MODE", "2");
     mods::set_targeting_letterbox_mode(2);
     load_saved(); assert(mods::targeting_letterbox_mode() == 2);
-    env("WWHD_TARGET_LETTERBOX_MODE", nullptr);
+    env("TPHD_TARGET_LETTERBOX_MODE", nullptr);
     preferences.erase("mod.target-letterbox.mode");
     load_saved(); assert(mods::targeting_letterbox_mode() == 0);
     assert(find("lock-on") && std::string(find("lock-on")->name)=="Extended enemy lock-on");
@@ -207,28 +207,28 @@ int main() {
     assert(find("camera-directed-items") && !mods::camera_directed_items());
     preferences["mod.camera-directed-items.enabled"]="1";
     load_saved(); assert(mods::camera_directed_items());
-    mods::set_camera_directed_items(false); env("WWHD_MOD_CAMERA_DIRECTED_ITEMS","0");
+    mods::set_camera_directed_items(false); env("TPHD_MOD_CAMERA_DIRECTED_ITEMS","0");
     load_saved(); assert(!mods::camera_directed_items());
-    env("WWHD_MOD_CAMERA_DIRECTED_ITEMS",nullptr);
+    env("TPHD_MOD_CAMERA_DIRECTED_ITEMS",nullptr);
     preferences.erase("mod.camera-directed-items.enabled");
     assert(set_enabled("camera-directed-items",true)); assert(mods::camera_directed_items());
     disable_all(); assert(!mods::camera_directed_items() && !mods::classic_wind_waker());
     load_saved(); for(bool on:state) assert(!on); // stock defaults stay off
     assert(!mods::ladder_speed() && !mods::sidle_speed() && !mods::sail_speed() && !mods::auto_wind());
     // Quick doors' mode (Faster by default, Walk through) and walk-through doors opening with A (off by default)
-    env("WWHD_MOD_DOOR_MODE",nullptr);env("WWHD_MOD_WALK_DOORS_A",nullptr);
+    env("TPHD_MOD_DOOR_MODE",nullptr);env("TPHD_MOD_WALK_DOORS_A",nullptr);
     assert(mods::door_mode()==mods::kDoorFaster && !mods::walk_doors_by_a());
     preferences["mod.quick-doors.mode"]="walk";preferences["mod.quick-doors.by-a"]="1";
     load_saved();assert(mods::door_mode()==mods::kDoorWalk && mods::walk_doors_by_a());
     preferences["mod.quick-doors.mode"]="sideways";preferences["mod.quick-doors.by-a"]="yes";
     load_saved();assert(mods::door_mode()==mods::kDoorWalk && mods::walk_doors_by_a());  // invalid values: unchanged
     preferences["mod.quick-doors.mode"]="faster";preferences["mod.quick-doors.by-a"]="0";
-    env("WWHD_MOD_DOOR_MODE","walk");env("WWHD_MOD_WALK_DOORS_A","1");
+    env("TPHD_MOD_DOOR_MODE","walk");env("TPHD_MOD_WALK_DOORS_A","1");
     load_saved();assert(mods::door_mode()==mods::kDoorWalk && mods::walk_doors_by_a());  // the start-up switches win
-    env("WWHD_MOD_DOOR_MODE",nullptr);env("WWHD_MOD_WALK_DOORS_A",nullptr);
+    env("TPHD_MOD_DOOR_MODE",nullptr);env("TPHD_MOD_WALK_DOORS_A",nullptr);
     load_saved();assert(mods::door_mode()==mods::kDoorFaster && !mods::walk_doors_by_a());
     preferences.erase("mod.quick-doors.mode");preferences.erase("mod.quick-doors.by-a");
-    env("WWHD_MOD_QUICK_USE_SPEED",nullptr);
+    env("TPHD_MOD_QUICK_USE_SPEED",nullptr);
     assert(mods::quick_use_speed()==1.f);
     load_saved();assert(mods::quick_use_speed()==1.f);
     for (const char* value : {"1", "1.25", "1.5", "1.500000"}) {
@@ -240,18 +240,18 @@ int main() {
     }
     preferences["mod.quick-use.speed"]="1.25";
     for (const char* override : {"1", "1.25", "1.5", "invalid"}) {
-        env("WWHD_MOD_QUICK_USE_SPEED",override);load_saved();assert(mods::quick_use_speed()==1.5f);
+        env("TPHD_MOD_QUICK_USE_SPEED",override);load_saved();assert(mods::quick_use_speed()==1.5f);
     }
-    env("WWHD_MOD_QUICK_USE_SPEED",nullptr);load_saved();assert(mods::quick_use_speed()==1.25f);
+    env("TPHD_MOD_QUICK_USE_SPEED",nullptr);load_saved();assert(mods::quick_use_speed()==1.25f);
     const auto* quick=find("quick-use");assert(quick);
     assert(std::string(quick->name)=="Quick-use locked items");
-    assert(std::string(quick->startup_env)=="WWHD_MOD_QUICK_USE");
+    assert(std::string(quick->startup_env)=="TPHD_MOD_QUICK_USE");
     preferences["mod.quick-use.enabled"]="invalid";load_saved();assert(!mods::quick_use());
     preferences["mod.quick-use.enabled"]="1";load_saved();assert(mods::quick_use());
-    mods::set_quick_use(false);env("WWHD_MOD_QUICK_USE","0");load_saved();assert(!mods::quick_use());
+    mods::set_quick_use(false);env("TPHD_MOD_QUICK_USE","0");load_saved();assert(!mods::quick_use());
     preferences["mod.quick-use.enabled"]="0";mods::set_quick_use(true);
-    env("WWHD_MOD_QUICK_USE","1");load_saved();assert(mods::quick_use());
-    env("WWHD_MOD_QUICK_USE",nullptr);load_saved();assert(!mods::quick_use());
+    env("TPHD_MOD_QUICK_USE","1");load_saved();assert(mods::quick_use());
+    env("TPHD_MOD_QUICK_USE",nullptr);load_saved();assert(!mods::quick_use());
     assert(set_enabled("quick-use",true)&&mods::quick_use());
     assert(preferences["mod.quick-use.enabled"]=="1");
     preferences["mod.wall-climb.enabled"]="1";
@@ -260,9 +260,9 @@ int main() {
     preferences["mod.mouse-camera.sensitivity"]="nan";
     load_saved();assert(state[3]);assert(!state[4]);assert(speed==1.5f);assert(sensitivity==.15f);
     // Explicit zero and nonzero overrides both prevent loading saved state.
-    state[3]=false;env("WWHD_CLIMB","0");load_saved();assert(!state[3]);
+    state[3]=false;env("TPHD_CLIMB","0");load_saved();assert(!state[3]);
     preferences["mod.direct-camera.enabled"]="0";
-    state[0]=true;env("WWHD_MOD_DIRECT_CAMERA","1");load_saved();assert(state[0]);
+    state[0]=true;env("TPHD_MOD_DIRECT_CAMERA","1");load_saved();assert(state[0]);
     assert(set_enabled("quick-doors",true));assert(state[4]);
     assert(preferences["mod.quick-doors.enabled"]=="1");
     int prior=writes;assert(!set_enabled("unknown",true));assert(writes==prior);
@@ -274,10 +274,10 @@ int main() {
     preferences["mod.fast-forward.mute"] = "0";
     load_saved();
     assert(mods::fast_forward_rate() == 3 && mods::fast_forward_button() == 32 && !mods::fast_forward_mute());
-    env("WWHD_MOD_FF_RATE", "4");
+    env("TPHD_MOD_FF_RATE", "4");
     preferences["mod.fast-forward.rate"] = "2";
     load_saved(); assert(mods::fast_forward_rate() == 3); // environment owns startup rate
-    env("WWHD_MOD_FF_RATE", nullptr);
+    env("TPHD_MOD_FF_RATE", nullptr);
     preferences["mod.fast-forward.button"] = "32768"; // A cannot answer prompts as boost
     preferences["mod.fast-forward.rate"] = "nan";
     load_saved(); assert(mods::fast_forward_rate() == 3 && mods::fast_forward_button() == 32);
@@ -332,9 +332,9 @@ int main() {
     assert(std::stof(preferences["mod.sail-speed.swift"])==2.5f);
     set_traversal_option("sidle-speed.factor",7.f);  // clamped by the setter, saved as applied
     assert(mods::sidle_speed_factor()==3.f && remembered["sidle-speed.factor"]==3.0);
-    env("WWHD_MOD_LADDER_FACTOR","1");preferences["mod.ladder-speed.factor"]="3";
+    env("TPHD_MOD_LADDER_FACTOR","1");preferences["mod.ladder-speed.factor"]="3";
     load_saved(); assert(mods::ladder_speed_factor()==2.5f);  // the environment owns startup values
-    env("WWHD_MOD_LADDER_FACTOR",nullptr);
+    env("TPHD_MOD_LADDER_FACTOR",nullptr);
     // Jump anywhere: off by default; its options round-trip; invalid buttons are ignored.
     assert(!mods::jump_anywhere() && !mods::double_jump() && !mods::no_auto_jump() && mods::jump_button()==0x20);
     assert(set_enabled("jump-anywhere",true) && mods::jump_anywhere() && preferences["mod.jump-anywhere.enabled"]=="1");
@@ -344,9 +344,9 @@ int main() {
     preferences["mod.jump-anywhere.button"]="1";  // A: not allowed
     preferences["mod.jump-anywhere.double"]="x";
     load_saved();assert(mods::jump_button()==0x40 && mods::double_jump());
-    env("WWHD_MOD_JUMP_NO_AUTO","0");preferences["mod.jump-anywhere.no-auto"]="0";
+    env("TPHD_MOD_JUMP_NO_AUTO","0");preferences["mod.jump-anywhere.no-auto"]="0";
     load_saved();assert(mods::no_auto_jump());  // the environment owns startup values
-    env("WWHD_MOD_JUMP_NO_AUTO",nullptr);
+    env("TPHD_MOD_JUMP_NO_AUTO",nullptr);
     mods::set_double_jump(false);mods::set_no_auto_jump(false);mods::set_jump_button(0x20);
     disable_all();assert(!mods::jump_anywhere());
     preferences.erase("mod.jump-anywhere.double");preferences.erase("mod.jump-anywhere.no-auto");preferences.erase("mod.jump-anywhere.button");
@@ -362,19 +362,19 @@ int main() {
     load_saved();assert(mods::lock_on_range()==3.f && !mods::lock_on_cycling());
     preferences["mod.lock-on.range"]="1";preferences["mod.lock-on.cycling"]="1";
     mods::set_extended_lock_on(false);
-    env("WWHD_MOD_LOCK_ON","0");env("WWHD_MOD_LOCK_ON_RANGE","2");env("WWHD_MOD_LOCK_ON_CYCLING","0");
+    env("TPHD_MOD_LOCK_ON","0");env("TPHD_MOD_LOCK_ON_RANGE","2");env("TPHD_MOD_LOCK_ON_CYCLING","0");
     load_saved();assert(!mods::extended_lock_on() && mods::lock_on_range()==3.f && !mods::lock_on_cycling());
-    env("WWHD_MOD_LOCK_ON",nullptr);env("WWHD_MOD_LOCK_ON_RANGE",nullptr);env("WWHD_MOD_LOCK_ON_CYCLING",nullptr);
+    env("TPHD_MOD_LOCK_ON",nullptr);env("TPHD_MOD_LOCK_ON_RANGE",nullptr);env("TPHD_MOD_LOCK_ON_CYCLING",nullptr);
     load_saved();assert(mods::extended_lock_on() && mods::lock_on_range()==1.f && mods::lock_on_cycling());
     assert(set_enabled("lock-on",false));assert(preferences["mod.lock-on.enabled"]=="0");
     assert(set_enabled("lock-on",true));disable_all();assert(!mods::extended_lock_on());
     assert(mods::lock_on_range()==1.f && mods::lock_on_cycling());
     // Test isolation protects player settings even when toggles are exercised.
-    env("WWHD_NO_HOST_INPUT","1");prior=reads;load_saved();assert(reads==prior);
+    env("TPHD_NO_HOST_INPUT","1");prior=reads;load_saved();assert(reads==prior);
     prior=writes;assert(set_enabled("quick-doors",true));assert(state[4]);assert(writes==prior);
     assert(set_enabled("quick-use",true)&&mods::quick_use());assert(writes==prior);
     // A frozen profile dependency is refused before live settings or preferences change.
-    env("WWHD_NO_HOST_INPUT", nullptr);
+    env("TPHD_NO_HOST_INPUT", nullptr);
     const bool before_guard = find("direct-camera")->enabled();
     const int writes_before_guard = writes;
     builtin_change_permitted = false;

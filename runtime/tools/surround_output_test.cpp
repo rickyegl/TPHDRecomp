@@ -76,11 +76,11 @@ int main(int argc, char **argv) {
     void *memory = mmap(PPC_MEM_BASE, 0x100000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0);
 #endif
     assert(memory == PPC_MEM_BASE);
-    env("WWHD_NO_AUDIO", "1");
-    env("WWHD_AUDIO_OUTPUT", "auto");
-    env("WWHD_AUDIO_DUMP", argv[1]);
-    env("WWHD_AUDIO_VOLUME", "1");
-    env("WWHD_AUDIO_SPEAKERS", channels == 2 ? "stereo" : "surround");
+    env("TPHD_NO_AUDIO", "1");
+    env("TPHD_AUDIO_OUTPUT", "auto");
+    env("TPHD_AUDIO_DUMP", argv[1]);
+    env("TPHD_AUDIO_VOLUME", "1");
+    env("TPHD_AUDIO_SPEAKERS", channels == 2 ? "stereo" : "surround");
     audio::init();
     assert(audio::channels() == channels);
     Cpu cpu{};

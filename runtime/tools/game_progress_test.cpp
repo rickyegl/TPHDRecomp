@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Game progress (runtime/src/mods/game_progress.h): the count of a save on byte images built here from the known
 // offsets: empty, full, each part alone, the stage's working copy, the 99 % cap, the cking.sav block unpacking.
-// With WWHD_PROGRESS_SAVES=<cking.sav>[,<cking.sav>...] it also prints the count of each Quest Log in those files (a
+// With TPHD_PROGRESS_SAVES=<cking.sav>[,<cking.sav>...] it also prints the count of each Quest Log in those files (a
 // look at real saves on this machine; CI has none).
 #include <cassert>
 #include <cstdio>
@@ -192,7 +192,7 @@ int main() {
         assert(m[GP_EVENTS + 0x95] == 1 && (signed char)m[GP_STAGE_NO] == -1);
         assert(m[0x8E] == 0 && m[0x8F] == 0);  // (the gap before dSv_player_get_bag_item_c)
     }
-    if (const char* saves = getenv("WWHD_PROGRESS_SAVES")) {
+    if (const char* saves = getenv("TPHD_PROGRESS_SAVES")) {
         std::string list = saves;
         for (size_t at = 0; at <= list.size();) {
             const size_t comma = list.find(',', at);

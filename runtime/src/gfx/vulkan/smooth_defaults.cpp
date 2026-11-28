@@ -1,6 +1,6 @@
 // Vulkan renderer defaults on phones and the Steam Deck: smooth_defaults.h
 #include "smooth_defaults.h"
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
 #include "runtime.h"
 #include "overlay/hostui.h"
 #include <algorithm>
@@ -18,15 +18,15 @@ namespace {
 // (cores clocked down). With those short waits spun (vsync_hot_wait_us(), hot_wait.h) the worker half wins there too
 // (against the pacing half alone: lava +5.3 fps, p99 -0.1 ms, 1 % low +0.2 fps; cliff +7.9 fps, -2.2 ms, +3.9 fps), so
 // every build has both halves; a build can still drop the worker half by setting its kWorkerHalf to false.
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 constexpr bool kWorkerHalf = true;
-#define WWHD_SMOOTH_BUILD "decomp build fast mode"
-#elif defined(WWHD_DECOMP)
+#define TPHD_SMOOTH_BUILD "decomp build fast mode"
+#elif defined(TPHD_DECOMP)
 constexpr bool kWorkerHalf = true;
-#define WWHD_SMOOTH_BUILD "decomp build"
+#define TPHD_SMOOTH_BUILD "decomp build"
 #else
 constexpr bool kWorkerHalf = true;
-#define WWHD_SMOOTH_BUILD "normal build"
+#define TPHD_SMOOTH_BUILD "normal build"
 #endif
 #if defined(__linux__) && !defined(__ANDROID__)
 std::string first_line(const char* path) {
@@ -49,11 +49,11 @@ bool worker_half() { return worker_half_for(device() && !steam_deck(), steam_dec
 void log_once() {
     static const bool logged = [] {
         if (worker_half())
-            LOG("[vulkan smooth defaults] %s, " WWHD_SMOOTH_BUILD ": graphics on a second thread with multi-threaded "
+            LOG("[vulkan smooth defaults] %s, " TPHD_SMOOTH_BUILD ": graphics on a second thread with multi-threaded "
                 "recording, 8 submission slots, late present acknowledgment, hot vsync waits, Smooth frame pacing %s (each environment "
                 "variable still wins)", steam_deck() ? "Steam Deck" : "Android", smooth_pacing_setting() ? "on" : "off");
         else if (device())
-            LOG("[vulkan smooth defaults] %s, " WWHD_SMOOTH_BUILD ": 8 submission slots, late present acknowledgment, "
+            LOG("[vulkan smooth defaults] %s, " TPHD_SMOOTH_BUILD ": 8 submission slots, late present acknowledgment, "
                 "Smooth frame pacing %s; graphics on one thread (each environment variable still wins)",
                 steam_deck() ? "Steam Deck" : "Android", smooth_pacing_setting() ? "on" : "off");
         return true;

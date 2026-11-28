@@ -1,4 +1,4 @@
-// "Climb any wall" (Gameplay menu, off by default; WWHD_CLIMB=1 starts with it on).
+// "Climb any wall" (Gameplay menu, off by default; TPHD_CLIMB=1 starts with it on).
 //
 // Link climbs any steep wall with the game's own ivy climbing (d_a_player_climb.inc): grab, climb
 // up/down/sideways, climb onto the ledge at the top (procHangClimb), let go with A. Nothing new is
@@ -68,14 +68,14 @@ bool is_hang(int p) { return p >= kProcHangStart && p <= kProcHangWallCatch; }
 constexpr float kMinNy = -0.10f, kMaxNy = 0.50f;
 
 std::atomic<bool> g_on{[] {
-    const char* e = getenv("WWHD_CLIMB");
+    const char* e = getenv("TPHD_CLIMB");
     return e && atoi(e) != 0;
 }()};
 
-// stamina: seconds of climbing on a full wheel (WWHD_CLIMB_STAMINA), per 30 Hz step
+// stamina: seconds of climbing on a full wheel (TPHD_CLIMB_STAMINA), per 30 Hz step
 float climb_seconds() {
     static const float s = [] {
-        const char* e = getenv("WWHD_CLIMB_STAMINA");
+        const char* e = getenv("TPHD_CLIMB_STAMINA");
         float v = e ? (float)atof(e) : 0.0f;
         return v > 0 ? v : 12.0f;
     }();
@@ -101,11 +101,11 @@ std::atomic<float> g_stamina{1.0f};
 std::atomic<float> g_alpha{0.0f};
 std::atomic<bool> g_exhausted{false};
 
-// debug (WWHD_CLIMB_DEBUG=1): why a climbing step let go
+// debug (TPHD_CLIMB_DEBUG=1): why a climbing step let go
 int g_dbg_code = -1;
 float g_dbg_ny = 99;
 bool debug() {
-    static const bool d = getenv("WWHD_CLIMB_DEBUG") != nullptr;
+    static const bool d = getenv("TPHD_CLIMB_DEBUG") != nullptr;
     return d;
 }
 
@@ -334,7 +334,7 @@ extern "C" void hook_0240CDD0(Cpu* c) {
     g_prev_proc = proc;
 }
 
-#if WWHD_PORT_POINTS  // (port_points.h: the decomp build and the tests that drive the points)
+#if TPHD_PORT_POINTS  // (port_points.h: the decomp build and the tests that drive the points)
 // Decomp build: the decompiled setFrontWallType / setMoveBGCorrectClimb compares and checkBgClimbMove's ledge search ask
 // at the same instructions (the decompilation's port_hooks.h PORT_CLIMB_STEEP / PORT_CLIMB_LEDGE;
 // tools/decomp_build/port_sites.py), with the values the handlers above read there.
@@ -366,4 +366,4 @@ extern "C" double wwhd_climb_ledge(Cpu* c, unsigned sp, unsigned link, double gr
                      [&](Cpu& r) { ground = r.f[1].ps0; });
     return ground;
 }
-#endif  // WWHD_PORT_POINTS
+#endif  // TPHD_PORT_POINTS

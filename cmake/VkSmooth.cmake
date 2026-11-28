@@ -5,11 +5,11 @@
 # renderer (the normal build and the decomp build); on by default only on phones and the Steam Deck
 # (smooth_defaults.cpp), each piece with its own environment variable. OFF compiles none of it (the renderer as before).
 # The code lives in its own files; the shared files (backend.cpp, draw.cpp, record_worker.cpp, pod_commands.cpp,
-# gx2_core.cpp, interp.cpp, overlay.cpp) only call it inside #ifdef WWHD_VK_SMOOTH.
-option(WWHD_VK_SMOOTH "Vulkan renderer: smooth frame pacing and multi-threaded recording (on by default for phones and the Steam Deck only)" ON)
+# gx2_core.cpp, interp.cpp, overlay.cpp) only call it inside #ifdef TPHD_VK_SMOOTH.
+option(TPHD_VK_SMOOTH "Vulkan renderer: smooth frame pacing and multi-threaded recording (on by default for phones and the Steam Deck only)" ON)
 
-function(wwhd_vk_smooth target)
-  if(NOT WWHD_VK_SMOOTH)
+function(tphd_vk_smooth target)
+  if(NOT TPHD_VK_SMOOTH)
     return()
   endif()
   set(dir "${CMAKE_SOURCE_DIR}/runtime/src")
@@ -19,9 +19,9 @@ function(wwhd_vk_smooth target)
                "${dir}/gfx/vulkan/present_ack.cpp" "${dir}/gfx/vulkan/smooth_defaults.cpp"
                "${dir}/gfx/vulkan/backend.cpp" "${dir}/gfx/vulkan/draw.cpp" "${dir}/gx2/gx2_core.cpp"
                "${dir}/overlay/overlay.cpp" "${dir}/interp.cpp"
-               APPEND PROPERTY COMPILE_DEFINITIONS WWHD_VK_SMOOTH=1)
+               APPEND PROPERTY COMPILE_DEFINITIONS TPHD_VK_SMOOTH=1)
   # the hooks in two files the unit tests also compile (without them): for the game target only
   set_property(SOURCE "${dir}/gfx/vulkan/pod_commands.cpp" "${dir}/gfx/vulkan/record_worker.cpp"
-               APPEND PROPERTY COMPILE_DEFINITIONS "$<$<STREQUAL:$<TARGET_PROPERTY:NAME>,${target}>:WWHD_VK_SMOOTH=1>")
+               APPEND PROPERTY COMPILE_DEFINITIONS "$<$<STREQUAL:$<TARGET_PROPERTY:NAME>,${target}>:TPHD_VK_SMOOTH=1>")
   message(STATUS "Vulkan smooth frame pacing and multi-threaded recording compiled in (defaults: phones and the Steam Deck)")
 endfunction()

@@ -20,7 +20,7 @@
 // memory (msbt_waits.h). The files are found by a scan of MEM2 for "MsgStdBn" on a thread of its own (about a
 // second on a Mac), when a new message starts and the last scan is at least kRescanSeconds ago (a new place loads its message files). The
 // game's values are kept and written back when it goes off (where the wait is still a 0).
-// WWHD_INSTANT_TEXT_LOG=1 logs each message seen and how far it is laid out after 1, 2, 4 ... 64 steps.
+// TPHD_INSTANT_TEXT_LOG=1 logs each message seen and how far it is laid out after 1, 2, 4 ... 64 steps.
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -40,9 +40,9 @@ bool env_on(const char* n) {
     const char* e = std::getenv(n);
     return e && std::atoi(e) != 0;
 }
-std::atomic<bool> g_instant{env_on("WWHD_MOD_INSTANT_TEXT")};
-std::atomic<bool> g_no_pauses{env_on("WWHD_MOD_NO_TEXT_PAUSES")};
-const bool kLog = env_on("WWHD_INSTANT_TEXT_LOG");
+std::atomic<bool> g_instant{env_on("TPHD_MOD_INSTANT_TEXT")};
+std::atomic<bool> g_no_pauses{env_on("TPHD_MOD_NO_TEXT_PAUSES")};
+const bool kLog = env_on("TPHD_INSTANT_TEXT_LOG");
 
 constexpr uint32_t kMessage = 0x14;        // its message text work (HdMsgText)
 constexpr uint32_t kMode = 0x94C;          // 1: a message runs

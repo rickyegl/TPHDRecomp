@@ -60,7 +60,7 @@ int main() {
     assert((select(all, 120, 100, 0, 60, 3) == std::vector<size_t>{1}));
     // pin larger than everything: nothing goes even far over budget
     assert(select(all, 120, 100, 10, 0, 1000).empty());
-    // the sweep's policy: desktop off unless WWHD_VK_TEXTURE_BUDGET=1 (as before); Android on by default
+    // the sweep's policy: desktop off unless TPHD_VK_TEXTURE_BUDGET=1 (as before); Android on by default
     using gfxvk::texture_budget::policy;
     const uint64_t mib = 1ull << 20, gib = 1ull << 30;
     {

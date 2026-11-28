@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the guest mod translator (Mod SDK v2 prototype).
 
-Builds the example mods with a PowerPC-capable clang (WWHD_PPC_CLANG / WWHD_PPC_LLD, or clang and
+Builds the example mods with a PowerPC-capable clang (TPHD_PPC_CLANG / TPHD_PPC_LLD, or clang and
 ld.lld on PATH; skipped without one), translates them and compiles the modules with the host
 compiler. No game files are needed.
 """
@@ -21,8 +21,8 @@ sys.path.insert(0, HERE)
 import guestmod  # noqa: E402
 import build_guest_mod as builder  # noqa: E402
 
-CLANG = os.environ.get("WWHD_PPC_CLANG") or shutil.which("clang")
-LLD = os.environ.get("WWHD_PPC_LLD") or shutil.which("ld.lld")
+CLANG = os.environ.get("TPHD_PPC_CLANG") or shutil.which("clang")
+LLD = os.environ.get("TPHD_PPC_LLD") or shutil.which("ld.lld")
 FLAGS = ["--target=powerpc-unknown-eabi", "-mcpu=750", "-mstackrealign", "-O2", "-ffreestanding", "-fno-builtin", "-nostdlib",
          "-fno-jump-tables", "-ffunction-sections", "-fdata-sections",
          "-I", os.path.join(REPO, "runtime", "guest", "include")]
@@ -59,12 +59,12 @@ class GuestModTest(unittest.TestCase):
         from builds import by_name
         src = r'''
 #include "wwhd_guest.h"
-WWHD_GAME_FUNC(0x0240EBB0, void, link_execute, (void*));
-WWHD_GAME_ORIGINAL(0x0240EBB0, void, original, (void*));
+TPHD_GAME_FUNC(0x0240EBB0, void, link_execute, (void*));
+TPHD_GAME_ORIGINAL(0x0240EBB0, void, original, (void*));
 void (*volatile function_pointer)(void*) = link_execute;
-WWHD_HOOK(0x0240EBB0, mapped, (void* actor)) {
-    WWHD_GAME_DATA(0x101F84DC, u32) = 123;
-    WWHD_GAME_DATA(0x1048D0CC, f32) = 1.0f;
+TPHD_HOOK(0x0240EBB0, mapped, (void* actor)) {
+    TPHD_GAME_DATA(0x101F84DC, u32) = 123;
+    TPHD_GAME_DATA(0x1048D0CC, f32) = 1.0f;
     link_execute(actor); original(actor);
 }
 '''
@@ -93,8 +93,8 @@ WWHD_HOOK(0x0240EBB0, mapped, (void* actor)) {
         eu = by_name("EU")
         for address in (eu.differing[0][0], 0x01000000):
             with self.subTest(address=address), tempfile.TemporaryDirectory() as d:
-                for use in (f'WWHD_HOOK(0x{address:08X}, hook, (void)) {{ }}',
-                            f'WWHD_GAME_FUNC(0x{address:08X}, void, game, (void)); void mod(void) {{ game(); }}'):
+                for use in (f'TPHD_HOOK(0x{address:08X}, hook, (void)) {{ }}',
+                            f'TPHD_GAME_FUNC(0x{address:08X}, void, game, (void)); void mod(void) {{ game(); }}'):
                     elf = Path(self.build_elf('#include "wwhd_guest.h"\n' + use, d)).read_bytes()
                     with self.assertRaisesRegex(guestmod.ModError, f'0x{address:08X} on EU'):
                         builder.translator_for(elf, 0x7F000000, eu)
@@ -124,10 +124,10 @@ WWHD_HOOK(0x0240EBB0, mapped, (void* actor)) {
         src = r'''
 #include "wwhd/data.h"
 #include "wwhd/objects.h"
-u32 link_slot(void) { return *(volatile u32*)(wwhd_play_get() + WWHD_PLAY_PLAYER_OFFSET + 8); }
-u32 status0(void) { return *(volatile u32*)(wwhd_play_get() + WWHD_PLAY_PLAYER_STATUS0_OFFSET); }
-u8 event_running(void) { return *(volatile u8*)(wwhd_play_get() + WWHD_PLAY_EVENT_RUNNING_OFFSET); }
-volatile u32 offsets[] = {WWHD_PLAY_PLAYER_OFFSET, WWHD_PLAY_METRONOME_OFFSET};
+u32 link_slot(void) { return *(volatile u32*)(wwhd_play_get() + TPHD_PLAY_PLAYER_OFFSET + 8); }
+u32 status0(void) { return *(volatile u32*)(wwhd_play_get() + TPHD_PLAY_PLAYER_STATUS0_OFFSET); }
+u8 event_running(void) { return *(volatile u8*)(wwhd_play_get() + TPHD_PLAY_EVENT_RUNNING_OFFSET); }
+volatile u32 offsets[] = {TPHD_PLAY_PLAYER_OFFSET, TPHD_PLAY_METRONOME_OFFSET};
 '''
         with tempfile.TemporaryDirectory() as d:
             elf = Path(self.build_elf(src, d)).read_bytes()
@@ -172,22 +172,22 @@ volatile u32 offsets[] = {WWHD_PLAY_PLAYER_OFFSET, WWHD_PLAY_METRONOME_OFFSET};
             raw_new = '#include "wwhd/data.h"\nu32 link(void) { return *(volatile u32*)(wwhd_play_get() + 0x5B34); }\n'
             elf = Path(self.build_elf(raw_new, d)).read_bytes()
             builder.translator_for(elf, 0x7F000000, by_name("EU"))
-            with self.assertRaisesRegex(guestmod.ModError, r'raw play object offset on JP.*WWHD_GAME_INFO_OFFSET\(0x5B34\)'):
+            with self.assertRaisesRegex(guestmod.ModError, r'raw play object offset on JP.*TPHD_GAME_INFO_OFFSET\(0x5B34\)'):
                 builder.translator_for(elf, 0x7F000000, by_name("JP"))
             # Relocated halfwords (e.g. a gdata address whose low 16 bits fall in 0x5AB0..0x62F7) are not raw offsets.
-            relocated = '#include "wwhd/objects.h"\nu8 flying(void) { return WWHD_GAME_DATA(WWHD_ADDR_Medli_flying, u8); }\n'
+            relocated = '#include "wwhd/objects.h"\nu8 flying(void) { return TPHD_GAME_DATA(TPHD_ADDR_Medli_flying, u8); }\n'
             builder.translator_for(Path(self.build_elf(relocated, d)).read_bytes(), 0x7F000000, by_name("JP"))
 
     def test_play_offset_outside_the_object_refused(self):
-        src = '#include "wwhd_guest.h"\nWWHD_GAME_INFO_MEMBER(0x7000);\nu32 far(void) { return WWHD_GAME_INFO_OFFSET(0x7000); }\n'
+        src = '#include "wwhd_guest.h"\nTPHD_GAME_INFO_MEMBER(0x7000);\nu32 far(void) { return TPHD_GAME_INFO_OFFSET(0x7000); }\n'
         with tempfile.TemporaryDirectory() as d:
             elf = Path(self.build_elf(src, d)).read_bytes()
             with self.assertRaisesRegex(guestmod.ModError, 'outside the play object'):
                 builder.translator_for(elf, 0x7F000000)
 
     def test_play_offset_without_hex_prefix_refused(self):
-        # WWHD_GAME_INFO_MEMBER pastes the text of its argument: 100 would silently be 0x100
-        src = '#include "wwhd_guest.h"\nWWHD_GAME_INFO_MEMBER(100);\nu32 member(void) { return WWHD_GAME_INFO_OFFSET(100); }\n'
+        # TPHD_GAME_INFO_MEMBER pastes the text of its argument: 100 would silently be 0x100
+        src = '#include "wwhd_guest.h"\nTPHD_GAME_INFO_MEMBER(100);\nu32 member(void) { return TPHD_GAME_INFO_OFFSET(100); }\n'
         with tempfile.TemporaryDirectory() as d:
             elf = Path(self.build_elf(src, d)).read_bytes()
             with self.assertRaisesRegex(guestmod.ModError, 'in hex with 0x'):
@@ -241,12 +241,12 @@ volatile u32 offsets[] = {WWHD_PLAY_PLAYER_OFFSET, WWHD_PLAY_METRONOME_OFFSET};
     def test_relocations_and_imports(self):
         src = r'''
 #include "wwhd_guest.h"
-WWHD_GAME_FUNC(0x02001234, int, game_fn, (int));
-WWHD_GAME_ORIGINAL(0x02005678, void, orig_fn, (void));
+TPHD_GAME_FUNC(0x02001234, int, game_fn, (int));
+TPHD_GAME_ORIGINAL(0x02005678, void, orig_fn, (void));
 static int table[4] = {1, 2, 3, 4};
 int (*volatile ptr)(int) = 0;
 __attribute__((noinline)) static int helper(int x) { return table[x & 3] + game_fn(x); }
-WWHD_REPLACE(0x02005678, void, repl, (void)) { ptr = helper; orig_fn(); wwhd_log_int("v", ptr(2)); }
+TPHD_REPLACE(0x02005678, void, repl, (void)) { ptr = helper; orig_fn(); wwhd_log_int("v", ptr(2)); }
 '''
         with tempfile.TemporaryDirectory() as d:
             t = guestmod.Translator(guestmod.Elf(Path(self.build_elf(src, d)).read_bytes()), 0x7F200000)
@@ -262,27 +262,27 @@ WWHD_REPLACE(0x02005678, void, repl, (void)) { ptr = helper; orig_fn(); wwhd_log
         src = r'''
 #include "wwhd_guest.h"
 _Static_assert(sizeof(wwhd_hud_element)==72, "HUD wire ABI");
-_Static_assert(WWHD_HUD_API_VERSION==3, "HUD capability version");
+_Static_assert(TPHD_HUD_API_VERSION==3, "HUD capability version");
 static void draw(u32 list) {
-    static wwhd_hud_element element = {.kind=WWHD_HUD_RECT,.w=10,.h=20,.thickness=1,.u1=1,.v1=1,.rgba=0xFFFFFFFF};
+    static wwhd_hud_element element = {.kind=TPHD_HUD_RECT,.w=10,.h=20,.thickness=1,.u1=1,.v1=1,.rgba=0xFFFFFFFF};
     wwhd_hud_emit(list,&element);
-    element.kind=WWHD_HUD_CLIP_PUSH;wwhd_hud_clip(list,&element);
-    element.kind=WWHD_HUD_CLIP_POP;wwhd_hud_clip(list,&element);
+    element.kind=TPHD_HUD_CLIP_PUSH;wwhd_hud_clip(list,&element);
+    element.kind=TPHD_HUD_CLIP_POP;wwhd_hud_clip(list,&element);
 }
-WWHD_HOOK(0x02000000, all_services, (void)) {
+TPHD_HOOK(0x02000000, all_services, (void)) {
     static short pcm[2]={-1234,1234};
     int stream=wwhd_audio_open(48000,2);
     wwhd_audio_submit(stream,pcm,1,2);wwhd_audio_available(stream);
     wwhd_audio_close(stream);wwhd_audio_epoch();
-    wwhd_hud_register(draw,WWHD_HUD_BOTH);
-    u32 image=wwhd_hud_texture(WWHD_HUD_PACKAGE,"assets/original.png");
+    wwhd_hud_register(draw,TPHD_HUD_BOTH);
+    u32 image=wwhd_hud_texture(TPHD_HUD_PACKAGE,"assets/original.png");
     wwhd_hud_release(image);
     wwhd_log_int("hud epoch",(int)wwhd_hud_epoch());
     wwhd_log_int("mirrored",(int)wwhd_hud_mirrored_images());
     static char label[16];
     if (wwhd_game_messages()) wwhd_game_message_get("layout-message:DungeonMapUp_00/T_FloorU_00_2F",label,sizeof label);
     char* p = wwhd_malloc(64);
-    wwhd_setting_get("input.face_layout",WWHD_SETTING_STRING,p,64);
+    wwhd_setting_get("input.face_layout",TPHD_SETTING_STRING,p,64);
     wwhd_log_int("settings revision",(int)wwhd_setting_changed("input.face_layout"));
     wwhd_input_state pad;
     wwhd_input_read(&pad);
@@ -292,10 +292,10 @@ WWHD_HOOK(0x02000000, all_services, (void)) {
     wwhd_log_int("step", (int)wwhd_logic_step());
     wwhd_file_write("progress.bin", p, 64);
     wwhd_file_read("progress.bin", p, 64);
-    if (wwhd_mail_send("hello", "A friend", "Text") == WWHD_MAIL_WAITING) wwhd_log("sent");
+    if (wwhd_mail_send("hello", "A friend", "Text") == TPHD_MAIL_WAITING) wwhd_log("sent");
     wwhd_log_int("letter", wwhd_mail_state("hello"));
-    if (wwhd_chart_give("tale") == WWHD_CHART_OWNED) wwhd_log("given");
-    wwhd_chart_mark("tale", "start", WWHD_CHART_COLUMN_X('D'), WWHD_CHART_ROW_Z(2), WWHD_CHART_ICON_STORY, "Windfall");
+    if (wwhd_chart_give("tale") == TPHD_CHART_OWNED) wwhd_log("given");
+    wwhd_chart_mark("tale", "start", TPHD_CHART_COLUMN_X('D'), TPHD_CHART_ROW_Z(2), TPHD_CHART_ICON_STORY, "Windfall");
     wwhd_log_int("chart", wwhd_chart_state("tale"));
     wwhd_chart_unmark("tale", 0);
     wwhd_chart_finish("tale");
@@ -337,7 +337,7 @@ WWHD_HOOK(0x02000000, all_services, (void)) {
     def test_clip_service_refuses_old_host(self):
         src = r'''
 #include "wwhd_guest.h"
-WWHD_HOOK(0x02000000, clipping, (void)) { wwhd_hud_clip(0,0); }
+TPHD_HOOK(0x02000000, clipping, (void)) { wwhd_hud_clip(0,0); }
 '''
         driver = r'''
 /* assert() performs and checks the driver's setup: keep it in every build (zig cc -O2 defines NDEBUG) */
@@ -359,13 +359,13 @@ int main(int argc,char** argv) {
     assert(argc==2);
 #ifdef _WIN32
     HMODULE library=LoadLibraryA(argv[1]);assert(library);
-    WWHDGuestInitV1 init=(WWHDGuestInitV1)GetProcAddress(library,WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init=(WWHDGuestInitV1)GetProcAddress(library,TPHD_GUEST_INIT_SYMBOL);
 #else
     void* library=dlopen(argv[1],RTLD_NOW);assert(library);
-    WWHDGuestInitV1 init=(WWHDGuestInitV1)dlsym(library,WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init=(WWHDGuestInitV1)dlsym(library,TPHD_GUEST_INIT_SYMBOL);
 #endif
     assert(init);
-    WWHDGuestHostV1 host={0};host.size=sizeof(host);host.abi_version=WWHD_GUEST_ABI_VERSION;host.service=service;
+    WWHDGuestHostV1 host={0};host.size=sizeof(host);host.abi_version=TPHD_GUEST_ABI_VERSION;host.service=service;
     assert(!init(&host)); // v1 host without clipping cannot load this module
     supported=1;assert(init(&host));
 #ifdef _WIN32
@@ -390,13 +390,13 @@ int main(int argc,char** argv) {
 
     def test_map_hud_services_optional_on_old_host(self):
         src = r'''
-#define WWHD_MAP_HUD_DIRECT_IMPORTS 1
+#define TPHD_MAP_HUD_DIRECT_IMPORTS 1
 #include "wwhd_guest.h"
-WWHD_REPLACE(0x02000000, s32, lease, (void)) { return wwhd_hud_boat_compasses(1); }
-WWHD_REPLACE(0x02000004, s32, rect, (void)) { return wwhd_hud_boat_compasses_rect(0); }
-WWHD_REPLACE(0x02000008, s32, select_chart, (void)) { return wwhd_map_chart_select(3); }
-WWHD_REPLACE(0x0200000C, s32, selected, (void)) { return wwhd_map_chart_selected(); }
-WWHD_REPLACE(0x02000010, s32, cancel, (void)) { return wwhd_map_chart_cancel(); }
+TPHD_REPLACE(0x02000000, s32, lease, (void)) { return wwhd_hud_boat_compasses(1); }
+TPHD_REPLACE(0x02000004, s32, rect, (void)) { return wwhd_hud_boat_compasses_rect(0); }
+TPHD_REPLACE(0x02000008, s32, select_chart, (void)) { return wwhd_map_chart_select(3); }
+TPHD_REPLACE(0x0200000C, s32, selected, (void)) { return wwhd_map_chart_selected(); }
+TPHD_REPLACE(0x02000010, s32, cancel, (void)) { return wwhd_map_chart_cancel(); }
 '''
         driver = r'''
 /* assert() performs and checks the driver's setup: keep it in every build (zig cc -O2 defines NDEBUG) */
@@ -419,14 +419,14 @@ int main(int argc,char** argv) {
     assert(argc==2);
 #ifdef _WIN32
     HMODULE library=LoadLibraryA(argv[1]);assert(library);
-    WWHDGuestInitV1 init=(WWHDGuestInitV1)GetProcAddress(library,WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init=(WWHDGuestInitV1)GetProcAddress(library,TPHD_GUEST_INIT_SYMBOL);
 #else
     void* library=dlopen(argv[1],RTLD_NOW);assert(library);
-    WWHDGuestInitV1 init=(WWHDGuestInitV1)dlsym(library,WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init=(WWHDGuestInitV1)dlsym(library,TPHD_GUEST_INIT_SYMBOL);
 #endif
     assert(init);
     volatile int preempt[3]={0};
-    WWHDGuestHostV1 host={0};host.core_preempt=preempt;host.size=sizeof(host);host.abi_version=WWHD_GUEST_ABI_VERSION;host.service=service;
+    WWHDGuestHostV1 host={0};host.core_preempt=preempt;host.size=sizeof(host);host.abi_version=TPHD_GUEST_ABI_VERSION;host.service=service;
     const WWHDGuestModuleV1* module=init(&host);assert(module&&module->hook_count==5);
 #ifdef _WIN32
     assert(VirtualAlloc(ppc_ptr(0x20000000),0x10000,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE));
@@ -459,12 +459,12 @@ int main(int argc,char** argv) {
     def test_map_hud_query_transport_on_older_installer(self):
         src = r'''
 #include "wwhd_guest.h"
-WWHD_REPLACE(0x02000000, s32, lease, (void)) { return wwhd_hud_boat_compasses(1); }
+TPHD_REPLACE(0x02000000, s32, lease, (void)) { return wwhd_hud_boat_compasses(1); }
 static wwhd_boat_compasses_rect where={24,1};
-WWHD_REPLACE(0x02000004, s32, rect, (void)) { return wwhd_hud_boat_compasses_rect(&where); }
-WWHD_REPLACE(0x02000008, s32, select_chart, (void)) { return wwhd_map_chart_select(3); }
-WWHD_REPLACE(0x0200000C, s32, selected, (void)) { return wwhd_map_chart_selected(); }
-WWHD_REPLACE(0x02000010, s32, cancel, (void)) { return wwhd_map_chart_cancel(); }
+TPHD_REPLACE(0x02000004, s32, rect, (void)) { return wwhd_hud_boat_compasses_rect(&where); }
+TPHD_REPLACE(0x02000008, s32, select_chart, (void)) { return wwhd_map_chart_select(3); }
+TPHD_REPLACE(0x0200000C, s32, selected, (void)) { return wwhd_map_chart_selected(); }
+TPHD_REPLACE(0x02000010, s32, cancel, (void)) { return wwhd_map_chart_cancel(); }
 '''
         driver = r'''
 /* assert() performs and checks the driver's setup: keep it in every build (zig cc -O2 defines NDEBUG) */
@@ -487,14 +487,14 @@ int main(int argc,char** argv) {
     assert(argc==2);
 #ifdef _WIN32
     HMODULE library=LoadLibraryA(argv[1]);assert(library);
-    WWHDGuestInitV1 init=(WWHDGuestInitV1)GetProcAddress(library,WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init=(WWHDGuestInitV1)GetProcAddress(library,TPHD_GUEST_INIT_SYMBOL);
 #else
     void* library=dlopen(argv[1],RTLD_NOW);assert(library);
-    WWHDGuestInitV1 init=(WWHDGuestInitV1)dlsym(library,WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init=(WWHDGuestInitV1)dlsym(library,TPHD_GUEST_INIT_SYMBOL);
 #endif
     assert(init);
     volatile int preempt[3]={0};
-    WWHDGuestHostV1 host={0};host.core_preempt=preempt;host.size=sizeof(host);host.abi_version=WWHD_GUEST_ABI_VERSION;host.service=service;
+    WWHDGuestHostV1 host={0};host.core_preempt=preempt;host.size=sizeof(host);host.abi_version=TPHD_GUEST_ABI_VERSION;host.service=service;
     const WWHDGuestModuleV1* module=init(&host);assert(module&&module->hook_count==5);
 #ifdef _WIN32
     assert(VirtualAlloc(ppc_ptr(0x20000000),0x10000,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE));
@@ -537,11 +537,11 @@ int main(int argc,char** argv) {
         # Stack realignment may give even a leaf function a stack frame.
         src = r'''
 #include "wwhd/bindings.h"
-WWHD_REPLACE(0x02000000, wwhd_gpr_pair, pair_result, (void)) {
+TPHD_REPLACE(0x02000000, wwhd_gpr_pair, pair_result, (void)) {
     return 0x1122334455667788ULL;
 }
-WWHD_REPLACE(0x02000004, u32, pair_low, (wwhd_gpr_pair value)) {
-    return WWHD_RESULT_R4(value);
+TPHD_REPLACE(0x02000004, u32, pair_low, (wwhd_gpr_pair value)) {
+    return TPHD_RESULT_R4(value);
 }
 '''
         driver = r'''
@@ -559,15 +559,15 @@ int main(int argc, char** argv) {
     assert(argc == 2);
 #ifdef _WIN32
     HMODULE library = LoadLibraryA(argv[1]); assert(library);
-    WWHDGuestInitV1 init = (WWHDGuestInitV1)GetProcAddress(library, WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init = (WWHDGuestInitV1)GetProcAddress(library, TPHD_GUEST_INIT_SYMBOL);
 #else
     void* library = dlopen(argv[1], RTLD_NOW); assert(library);
-    WWHDGuestInitV1 init = (WWHDGuestInitV1)dlsym(library, WWHD_GUEST_INIT_SYMBOL);
+    WWHDGuestInitV1 init = (WWHDGuestInitV1)dlsym(library, TPHD_GUEST_INIT_SYMBOL);
 #endif
     assert(init);
     volatile int preempt[3] = {0};
     WWHDGuestHostV1 host = {0}; host.size = sizeof(host);
-    host.abi_version = WWHD_GUEST_ABI_VERSION; host.core_preempt = preempt;
+    host.abi_version = TPHD_GUEST_ABI_VERSION; host.core_preempt = preempt;
     const WWHDGuestModuleV1* module = init(&host); assert(module && module->hook_count == 2);
 #ifdef _WIN32
     void* stack = VirtualAlloc(ppc_ptr(0x20000000), 0x10000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
@@ -647,9 +647,9 @@ int main(int argc, char** argv) {
         # Native callers can instead keep a live pair in those registers.
         values = "\n".join(f"f32 v{i}=source[{i}];" for i in range(18))
         src = ('#include "wwhd/bindings.h"\n'
-               'WWHD_GAME_FUNC(0x02000010,void,native_call,(void));\n'
+               'TPHD_GAME_FUNC(0x02000010,void,native_call,(void));\n'
                'volatile f32 source[18]={' + ','.join(str(i+1) for i in range(18)) + '};\n'
-               'WWHD_REPLACE(0x02000000,f32,pair_test,(void)){' + values +
+               'TPHD_REPLACE(0x02000000,f32,pair_test,(void)){' + values +
                '\nnative_call();return ' + '+'.join(f'v{i}' for i in range(18)) + ';}\n')
         import shlex
         with tempfile.TemporaryDirectory() as d:
@@ -677,7 +677,7 @@ int main(int argc, char** argv) {
         src = r'''
 #include "wwhd/bindings.h"
 typedef struct __attribute__((aligned(16))) { u32 words[4]; } Local;
-WWHD_GAME_FUNC(0x02000010,u32,native,(Local*,u32*,u32*,u32,u32));
+TPHD_GAME_FUNC(0x02000010,u32,native,(Local*,u32*,u32*,u32,u32));
 #define PARAMETERS u32* out,u32 a,u32 b,u32 c,u32 d,u32 e,u32 f,u32 g,u32 ninth,u32 tenth,u32* escaped
 #define ARGUMENTS out,a,b,c,d,e,f,g,ninth,tenth,escaped
 static u32 body(PARAMETERS) {
@@ -686,9 +686,9 @@ static u32 body(PARAMETERS) {
  *out+=a+b+c+d+e+f+g;
  return result;
 }
-WWHD_REPLACE(0x02000000,u32,legacy,(PARAMETERS)) { return body(ARGUMENTS); }
-WWHD_HOOK(0x02000004,legacy_entry,(PARAMETERS)) { (void)body(ARGUMENTS); }
-WWHD_HOOK_RETURN(0x02000004,legacy_return,(PARAMETERS)) { (void)body(ARGUMENTS); }
+TPHD_REPLACE(0x02000000,u32,legacy,(PARAMETERS)) { return body(ARGUMENTS); }
+TPHD_HOOK(0x02000004,legacy_entry,(PARAMETERS)) { (void)body(ARGUMENTS); }
+TPHD_HOOK_RETURN(0x02000004,legacy_return,(PARAMETERS)) { (void)body(ARGUMENTS); }
 '''
         import shlex
         with tempfile.TemporaryDirectory() as d:

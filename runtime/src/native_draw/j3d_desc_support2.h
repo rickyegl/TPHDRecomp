@@ -1,6 +1,6 @@
 // native_draw/j3d_desc_support2.h: a described draw's support bytes built straight into their upload slice
-// (WWHD_NATIVE_J3D_DESC_SUPPORT2, with WWHD_NATIVE_J3D_DESC=2; default on since 2026-11-17, =0 off). Included by j3d_desc_vk.h inside
-// namespace gfxvk::j3ddescvk, after support_patch. Decomp build, fast mode, WWHD_NATIVE_DRAW=ON only.
+// (TPHD_NATIVE_J3D_DESC_SUPPORT2, with TPHD_NATIVE_J3D_DESC=2; default on since 2026-11-17, =0 off). Included by j3d_desc_vk.h inside
+// namespace gfxvk::j3ddescvk, after support_patch. Decomp build, fast mode, TPHD_NATIVE_DRAW=ON only.
 //
 // Exact by construction: the slice holds the bytes snapshot(support_bytes(S, in)) makes (the template, each kcache entry
 // copied as support_patch copies it, the gather grid patch, zero padding), built in place:
@@ -15,7 +15,7 @@
 #pragma once
 
 bool support2_on() {
-  static const bool v = native_draw::switch_value("WWHD_NATIVE_J3D_DESC_SUPPORT2", 1) != 0;
+  static const bool v = native_draw::switch_value("TPHD_NATIVE_J3D_DESC_SUPPORT2", 1) != 0;
   return v;
 }
 
@@ -48,7 +48,7 @@ UploadSlice support2(Stage& S, const In& in) {
   for (const auto& run : S.supRuns)
     if (run.block < 16 && addr[run.block] && !(sub[run.block] && run.src + run.len <= size[run.block])) keepable = false;
   const uint64_t uid = gx2::submitted_uniforms_id();
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   // (cheapib b1: a captured call's slice is built and noted as support_bytes + snapshot note it; no kept slice then)
   const bool b1cap = ::cheapib::g_b1_capturing;
 #else
@@ -70,14 +70,14 @@ UploadSlice support2(Stage& S, const In& in) {
   uint8_t* bytes = static_cast<uint8_t*>(slice.mapped);
   if (n) std::memcpy(bytes, S.sup.data(), n);
   if (slice.size > n) std::memset(bytes + n, 0, slice.size - n);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   if (b1cap) ::cheapib::b1_src_arm(bytes, 3);
 #endif
   for (const auto& run : S.supRuns) {
     const uint32_t a = run.block < 16 ? addr[run.block] : 0;
     if (!a) { std::memset(bytes + run.dst, 0, run.len); continue; }
     const uint8_t* sb = sub[run.block];
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (b1cap) {  // (support_patch's notes, entry by entry)
       for (uint32_t o = 0; o < run.len; o += 16) {
         const bool fromSub = sb && run.src + o + 16 <= size[run.block];
@@ -101,7 +101,7 @@ UploadSlice support2(Stage& S, const In& in) {
             ::gfx::area_sample::scale_gather_grid(reinterpret_cast<float*>(bytes + c.dst), 1, x.surface->width,
                                                   x.surface->height, x.surface->sx, x.surface->sy);
   d1::count(d1::cSupBuilt);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   if (b1cap) {
     b1_note_support_regs(S, bytes);
     if (n) ::cheapib::b1_note_upload(uint64_t(slice.buffer), slice.offset, slice.size, bytes, n);

@@ -7,12 +7,12 @@
 // draws whose registers changed only in buffer pointers / ALU constants / dynamic words since the previous draw
 // (candidates for a continued-draw fast path).
 //
-// Every 120 swaps the counters are turned into a text report: logged with WWHD_PROFILE=1,
-// WWHD_VK_STATS or WWHD_VK_CPU_ONLY_STATS=1, and kept for the overlay's "Copy performance report"
+// Every 120 swaps the counters are turned into a text report: logged with TPHD_PROFILE=1,
+// TPHD_VK_STATS or TPHD_VK_CPU_ONLY_STATS=1, and kept for the overlay's "Copy performance report"
 // button (latest_report()).
 //
 // Off by default. Settings > Graphics > "Detailed performance profiling" turns it on (saved as
-// detailedProfiling); WWHD_PROFILE=1 forces it on and WWHD_PROFILE=0 off for that start (the setting
+// detailedProfiling); TPHD_PROFILE=1 forces it on and TPHD_PROFILE=0 off for that start (the setting
 // is then not used). A change takes effect at the next swap, between two frames on the render
 // thread (frame_end): turning it on starts the counters afresh (the first report follows 120 frames
 // later), turning it off drops the last report.
@@ -20,7 +20,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string>
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 #include "drawoff/drawoff.h"
 #endif
 
@@ -38,8 +38,8 @@ enum Sync : int { kSyncDrawDone, kSyncCopySurface, kSyncFlip, kSyncOther, kSyncs
 
 bool enabled();               // collecting now (any thread)
 constexpr const char* kSettingKey = "detailedProfiling";  // hostui setting: "1" on, "0" off
-const char* env_override();   // WWHD_PROFILE when set (it wins over the setting), else nullptr
-bool requested();             // what is in effect from the next swap on: WWHD_PROFILE, else the setting
+const char* env_override();   // TPHD_PROFILE when set (it wins over the setting), else nullptr
+bool requested();             // what is in effect from the next swap on: TPHD_PROFILE, else the setting
 void set_requested(bool on);  // the setting changed (any thread); applied at the next swap
 void start(bool saved);       // start-up, before the first frame: the saved setting; logs the state
 // the performance report's detailed part: the latest report, or one line saying why there is none
@@ -64,7 +64,7 @@ void sub_end_slow(SubPhase p, uint64_t started);
 inline void sub_end(SubPhase p, uint64_t started) {
     if (started) sub_end_slow(p, started);
 }
-// WWHD_VK_PROF_SPLIT=1 (Vulkan): the phases of sampled draws are also summed by fast-path class
+// TPHD_VK_PROF_SPLIT=1 (Vulkan): the phases of sampled draws are also summed by fast-path class
 // (draw.cpp sets the class of each top-level draw before its first phase mark)
 enum DrawClass : int { kClassNone, kClassContinued, kClassFullRegisters, kDrawClasses };
 extern int g_draw_class;
@@ -92,7 +92,7 @@ extern bool g_track_unique;
 void guest_read_slow(Upload kind, uint32_t addr, uint64_t size);
 inline void guest_read(Upload kind, uint32_t addr, uint64_t size) {
     if (g_track_unique) guest_read_slow(kind, addr, size);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     drawoff::read(kind, addr, size);  // (drawoff/drawoff.h census; kinds are rprof's)
 #endif
 }
@@ -129,7 +129,7 @@ void add_sync(Sync site, uint64_t ns);
 void add_write_back(uint64_t walkNs, uint32_t surfaces, uint64_t bytes, uint64_t readNs);
 
 // texture cache (render thread): a full check of a CPU texture's guest bytes (hashedBytes; changed: uploaded again,
-// else the cached image served), and the texture budget's releases and remakes (Vulkan WWHD_VK_TEXTURE_BUDGET)
+// else the cached image served), and the texture budget's releases and remakes (Vulkan TPHD_VK_TEXTURE_BUDGET)
 void add_texture_check(uint64_t hashedBytes, bool changed);
 void add_texture_release(uint64_t bytes);
 void add_texture_remake();

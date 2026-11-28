@@ -31,7 +31,7 @@ int main() {
     check(memory_trim::save_refused(0, memory_trim::kSaveMinHeadroomMb), "at the line: refused");
     check(!memory_trim::save_refused(96, memory_trim::kSaveMinHeadroomMb), "96 MB: saved");
     check(!memory_trim::save_refused(4000, memory_trim::kSaveMinHeadroomMb), "plenty: saved");
-    check(memory_trim::save_refused(4000, 100000), "WWHD_STATE_MIN_HEADROOM_MB=100000: refused");
+    check(memory_trim::save_refused(4000, 100000), "TPHD_STATE_MIN_HEADROOM_MB=100000: refused");
     std::puts("memory_trim_test: ok");
     return 0;
 }

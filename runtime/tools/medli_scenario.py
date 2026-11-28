@@ -96,27 +96,27 @@ def main():
     pokes += [f"{CHIEF_ENTER}:104741F0:" + warp(0, 0, "Atorizk")]
     pokes += restart(UPPER_ENTER, "Atorizk", 0, (1350,700,-1146), -16384)
     env = {
-        "WWHD_PRESS": scenario.presses(), "WWHD_TEST_ORIGIN": str(ORIGIN),
-        "WWHD_INTERP": "0", "WWHD_INTERP_FPS": str(max(60, fps)), "WWHD_DISPLAY_HZ": "0",
-        "WWHD_TEST_MODE": f"{mode}@0", "WWHD_TEST_END": str(END),
-        "WWHD_TEST_PRESS": ",".join(f"{t}-{t+.15}:8000" for t in pulse_times),
-        "WWHD_TEST_POKE": ",".join(pokes),
-        "WWHD_TEST_STICK": f"{CHIEF_ENTER+7}-{CHIEF_ENTER+11}:0:1",
-        "WWHD_TEST_GOTO": f"{ORIGIN/30+UPPER_ENTER+7}:1290:-1146",
-        "WWHD_ACTOR_DUMP": "medli.bin:02289E28:100", "WWHD_LINK_TRACE": "link.txt",
-        "WWHD_SAVEINFO_DUMP": "saveinfo.bin", "WWHD_SAVEINFO_AT": ",".join(map(str, checkpoints)),
-        "WWHD_PORTABLE_SAVE_AT": ",".join(f"{ORIGIN+fps*t}:{i+1}" for i,t in enumerate(checkpoints)),
-        "WWHD_DUMP_FRAMES": ",".join(str(ORIGIN+fps*t) for t in checkpoints),
-        "WWHD_RENDERER_RUNTIME": a.renderer,
-        "WWHD_SHADER_CACHE": str(a.cache_dir / "medli-metal.bin"),
-        "WWHD_VK_SHADER_CACHE": str(a.cache_dir / "medli-vulkan"),
-        "WWHD_MOD_QUICK_DOORS": "1" if a.turbo else "0",
-        "WWHD_MOD_FAST_SCENES": "1" if a.turbo else "0",
+        "TPHD_PRESS": scenario.presses(), "TPHD_TEST_ORIGIN": str(ORIGIN),
+        "TPHD_INTERP": "0", "TPHD_INTERP_FPS": str(max(60, fps)), "TPHD_DISPLAY_HZ": "0",
+        "TPHD_TEST_MODE": f"{mode}@0", "TPHD_TEST_END": str(END),
+        "TPHD_TEST_PRESS": ",".join(f"{t}-{t+.15}:8000" for t in pulse_times),
+        "TPHD_TEST_POKE": ",".join(pokes),
+        "TPHD_TEST_STICK": f"{CHIEF_ENTER+7}-{CHIEF_ENTER+11}:0:1",
+        "TPHD_TEST_GOTO": f"{ORIGIN/30+UPPER_ENTER+7}:1290:-1146",
+        "TPHD_ACTOR_DUMP": "medli.bin:02289E28:100", "TPHD_LINK_TRACE": "link.txt",
+        "TPHD_SAVEINFO_DUMP": "saveinfo.bin", "TPHD_SAVEINFO_AT": ",".join(map(str, checkpoints)),
+        "TPHD_PORTABLE_SAVE_AT": ",".join(f"{ORIGIN+fps*t}:{i+1}" for i,t in enumerate(checkpoints)),
+        "TPHD_DUMP_FRAMES": ",".join(str(ORIGIN+fps*t) for t in checkpoints),
+        "TPHD_RENDERER_RUNTIME": a.renderer,
+        "TPHD_SHADER_CACHE": str(a.cache_dir / "medli-metal.bin"),
+        "TPHD_VK_SHADER_CACHE": str(a.cache_dir / "medli-vulkan"),
+        "TPHD_MOD_QUICK_DOORS": "1" if a.turbo else "0",
+        "TPHD_MOD_FAST_SCENES": "1" if a.turbo else "0",
     }
     if a.cheat:
-        env["WWHD_CHEAT"] = "sword"
+        env["TPHD_CHEAT"] = "sword"
     if a.portable:
-        env["WWHD_PORTABLE_LOAD"] = str(a.portable.resolve())
+        env["TPHD_PORTABLE_LOAD"] = str(a.portable.resolve())
     log = scenario.run_game(str(a.binary), str(a.game), str(d), env,
                             lambda text: (d / "test_done").exists(), 600)
     sys_path = Path(__file__).resolve().parents[2] / "tools/savegame"

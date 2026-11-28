@@ -17,8 +17,8 @@
 #include <type_traits>
 namespace gfxvk {
 #define DEFINE(name) PFN_##name name=nullptr;
-WWHD_VK_DEVICE_FUNCTIONS(DEFINE)
-WWHD_VK_RENDERING_FUNCTIONS(DEFINE)
+TPHD_VK_DEVICE_FUNCTIONS(DEFINE)
+TPHD_VK_RENDERING_FUNCTIONS(DEFINE)
 #undef DEFINE
 }
 namespace {
@@ -91,19 +91,19 @@ int main(int argc,char** argv) {
         assert(setenv(key,value,1)==0);
 #endif
     };
-    option("WWHD_R5_NO_RECORD_BOOST",noBoost?"1":"0");
-    option("WWHD_R5_SLOW_RENDER","0");
+    option("TPHD_R5_NO_RECORD_BOOST",noBoost?"1":"0");
+    option("TPHD_R5_SLOW_RENDER","0");
 #ifdef _WIN32
-    _putenv_s("WWHD_VK_RECORD_WORKER",off?"0":"1");
+    _putenv_s("TPHD_VK_RECORD_WORKER",off?"0":"1");
 #else
-    setenv("WWHD_VK_RECORD_WORKER",off?"0":"1",1);
+    setenv("TPHD_VK_RECORD_WORKER",off?"0":"1",1);
 #endif
     using namespace gfxvk;
     setup();const auto cmd=handle<VkCommandBuffer>(1);const auto producer=std::this_thread::get_id();
     if(off) {
         const auto statsPath=std::filesystem::temp_directory_path()/ ("wwhd-worker-off-stats-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".json");
         assert(!std::filesystem::exists(statsPath));
-        option("WWHD_VK_FALLBACK_STATS",statsPath.string().c_str());
+        option("TPHD_VK_FALLBACK_STATS",statsPath.string().c_str());
         start_record_worker();assert(!record_worker_active() && !active_deferred_commands);
         assert(!fallback_stats::initialized && !fallback_stats::storage);
         record::vkCmdDraw(cmd,3,1,0,0);assert(calls==std::vector<int>{3} && threads[0]==producer);

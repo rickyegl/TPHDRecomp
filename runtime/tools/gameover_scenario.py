@@ -6,7 +6,7 @@ Usage: gameover_scenario.py BINARY GAME SAVE WORK [--renderer metal|vulkan]
        [--checkpoint FULL_STATE.bin | --capture-opening] [--activate-after-step 1]
        [--interpolate-before-load]
 
-BINARY must include WWHD_TEST_GAMEOVER_TRACE (this branch).
+BINARY must include TPHD_TEST_GAMEOVER_TRACE (this branch).
 SAVE must contain user/cking.sav, with Quest Log 1 already in gameplay.
 The tested public Forbidden Woods save works. The harness copies it, sets health
 to zero using the existing test poke, then presses A through the save prompt
@@ -86,45 +86,45 @@ def main():
     control_at, end = (16, 20) if args.checkpoint else (28, 35)
     presses = (7, 10, 13) if args.checkpoint else (10, 13, 16, 19)
     env = {
-        "WWHD_USER_DIR": str(directory / "user"),
-        "WWHD_SETTINGS": str(directory / "settings.ini"),
-        "WWHD_DISPLAY_SETTINGS": str(directory / "display.plist"),
-        "WWHD_SHADER_CACHE": str(directory / "shaders.bin"),
-        "WWHD_VK_SHADER_CACHE": str(directory / "vk-shaders"),
-        "WWHD_RENDERER_RUNTIME": args.renderer, "WWHD_NO_CONTROLLERS": "1",
-        "WWHD_INTERP": "0", "WWHD_DISPLAY_HZ": "0",
-        "WWHD_INTERP_FPS": str(60 if args.fps == 30 else args.fps),
-        "WWHD_INTERP_PACED": str(int(args.paced)), "WWHD_UNCAPPED": str(int(args.uncapped)),
-        "WWHD_TEST_MODE": f"{int(args.fps != 30)}@{args.activate_after_step / 30:.9f}",
-        "WWHD_PRESS": scenario.presses(), "WWHD_TEST_ORIGIN": "3300",
-        "WWHD_TEST_POKE": f"2:*{health:08X}+22:0000",
-        "WWHD_TEST_PRESS": ",".join(f"{t}-{t + .15}:8000" for t in presses),
-        "WWHD_TEST_STICK": f"{control_at}-{control_at + 1}:0:1",
-        "WWHD_TEST_END": str(end), "WWHD_TEST_DEBUG": "1",
-        "WWHD_TEST_GAMEOVER_TRACE": str(directory / "gameover.txt"),
-        "WWHD_LINK_TRACE": str(directory / "link.txt"),
-        "WWHD_CAM_TRACE": str(directory / "camera.txt"),
-        "WWHD_RNG_TRACE": str(directory / "rng.txt"),
-        "WWHD_PROC_DIGEST": str(directory / "processes.txt"),
-        "WWHD_SAVEINFO_DUMP": str(directory / "save-info.bin"),
-        "WWHD_INTERP_FADER_TRACE": "3000", "WWHD_INTERP_FADE_PASSES": "5000",
-        "WWHD_DUMP_FRAMES": ",".join(str(3300 + args.fps * t) for t in (15, 18, 22, 30)),
+        "TPHD_USER_DIR": str(directory / "user"),
+        "TPHD_SETTINGS": str(directory / "settings.ini"),
+        "TPHD_DISPLAY_SETTINGS": str(directory / "display.plist"),
+        "TPHD_SHADER_CACHE": str(directory / "shaders.bin"),
+        "TPHD_VK_SHADER_CACHE": str(directory / "vk-shaders"),
+        "TPHD_RENDERER_RUNTIME": args.renderer, "TPHD_NO_CONTROLLERS": "1",
+        "TPHD_INTERP": "0", "TPHD_DISPLAY_HZ": "0",
+        "TPHD_INTERP_FPS": str(60 if args.fps == 30 else args.fps),
+        "TPHD_INTERP_PACED": str(int(args.paced)), "TPHD_UNCAPPED": str(int(args.uncapped)),
+        "TPHD_TEST_MODE": f"{int(args.fps != 30)}@{args.activate_after_step / 30:.9f}",
+        "TPHD_PRESS": scenario.presses(), "TPHD_TEST_ORIGIN": "3300",
+        "TPHD_TEST_POKE": f"2:*{health:08X}+22:0000",
+        "TPHD_TEST_PRESS": ",".join(f"{t}-{t + .15}:8000" for t in presses),
+        "TPHD_TEST_STICK": f"{control_at}-{control_at + 1}:0:1",
+        "TPHD_TEST_END": str(end), "TPHD_TEST_DEBUG": "1",
+        "TPHD_TEST_GAMEOVER_TRACE": str(directory / "gameover.txt"),
+        "TPHD_LINK_TRACE": str(directory / "link.txt"),
+        "TPHD_CAM_TRACE": str(directory / "camera.txt"),
+        "TPHD_RNG_TRACE": str(directory / "rng.txt"),
+        "TPHD_PROC_DIGEST": str(directory / "processes.txt"),
+        "TPHD_SAVEINFO_DUMP": str(directory / "save-info.bin"),
+        "TPHD_INTERP_FADER_TRACE": "3000", "TPHD_INTERP_FADE_PASSES": "5000",
+        "TPHD_DUMP_FRAMES": ",".join(str(3300 + args.fps * t) for t in (15, 18, 22, 30)),
     }
     if args.checkpoint:
-        env.update({"WWHD_STATE_LOAD_AT": "1800:1", "WWHD_TEST_ORIGIN_LOAD": "1",
-                    "WWHD_TEST_FIXED_SEED": "1", "WWHD_TEST_POKE": "",
-                    "WWHD_PRESS": ",".join(part for part in scenario.presses().split(",")
+        env.update({"TPHD_STATE_LOAD_AT": "1800:1", "TPHD_TEST_ORIGIN_LOAD": "1",
+                    "TPHD_TEST_FIXED_SEED": "1", "TPHD_TEST_POKE": "",
+                    "TPHD_PRESS": ",".join(part for part in scenario.presses().split(",")
                                            if int(part.split("-", 1)[0]) < 1800),
-                    "WWHD_DUMP_LOAD_FRAMES": ",".join(str(int(args.fps * t))
+                    "TPHD_DUMP_LOAD_FRAMES": ",".join(str(int(args.fps * t))
                                                      for t in (10.4, 10.6, 10.8, 11, 11.2, 11.4, 12, 18))})
     if args.capture_opening:
-        env.update({"WWHD_TEST_GAMEOVER_SAVE": "1", "WWHD_FULL_SAVE_STATES": "1",
-                    "WWHD_TEST_FIXED_SEED": "1"})
+        env.update({"TPHD_TEST_GAMEOVER_SAVE": "1", "TPHD_FULL_SAVE_STATES": "1",
+                    "TPHD_TEST_FIXED_SEED": "1"})
     if args.interpolate_before_load and args.fps != 30:
         # Boot/file select still run at 30 fps; enable before the checkpoint is
         # restored, so its first pending Game Over request gets hold draws too.
-        env.pop("WWHD_TEST_MODE")
-        env["WWHD_INTERP_AT_STEP"] = "1770"
+        env.pop("TPHD_TEST_MODE")
+        env["TPHD_INTERP_AT_STEP"] = "1770"
     log = scenario.run_game(str(args.binary), str(args.game), str(directory), env,
                             lambda _: (directory / "test_done").exists(), 300)
     result = {"renderer": args.renderer, "fps": args.fps, "paced": args.paced,

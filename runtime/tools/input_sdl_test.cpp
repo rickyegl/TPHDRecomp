@@ -173,7 +173,7 @@ static int menu_matrix(){
 static int background_controllers(){
  // a scratch user folder: input::init() reads controls.json from it, never the player's
  const auto userDir=std::filesystem::temp_directory_path()/"wwhd-input-sdl-test-267";
- std::filesystem::create_directories(userDir);set_env("WWHD_USER_DIR",userDir.string().c_str());
+ std::filesystem::create_directories(userDir);set_env("TPHD_USER_DIR",userDir.string().c_str());
  SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");assert(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS));
  assert(!input_map::Mapping::defaults().background_controllers);  // off by default
  input::init();input_map::set_current(input_map::Mapping::defaults(),false);
@@ -244,7 +244,7 @@ static int focus_rule(){
  static_assert(window_focus::keyboard_and_mouse(Front::TV)&&window_focus::keyboard_and_mouse(Front::GamePad));
  static_assert(!window_focus::keyboard_and_mouse(Front::None)&&!window_focus::keyboard_and_mouse(Front::NoWindows));
  const auto userDir=std::filesystem::temp_directory_path()/"wwhd-input-sdl-test-406";
- std::filesystem::create_directories(userDir);set_env("WWHD_USER_DIR",userDir.string().c_str());
+ std::filesystem::create_directories(userDir);set_env("TPHD_USER_DIR",userDir.string().c_str());
  SDL_SetHint(SDL_HINT_VIDEO_DRIVER,"dummy");assert(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS));
  input::init();input_map::set_current(input_map::Mapping::defaults(),false);
  assert(window_focus::front(nullptr,nullptr)==Front::NoWindows);
@@ -388,7 +388,7 @@ static int gamecube_auto_prompts() {
  assert(SDL_Init(SDL_INIT_EVENTS|SDL_INIT_VIDEO));input::init();input::release_keys();
  auto m=input_map::Mapping::defaults();input_map::set_face_auto(m,true);input_map::set_current(m,false);
  assert(!input_map::gamecube_pad());
- set_env("WWHD_TEST_VIRTUAL_GAMEPAD_DETECTION","1");
+ set_env("TPHD_TEST_VIRTUAL_GAMEPAD_DETECTION","1");
  SDL_VirtualJoystickDesc d;SDL_INIT_INTERFACE(&d);
  d.type=SDL_JOYSTICK_TYPE_GAMEPAD;d.naxes=6;d.nbuttons=12;d.vendor_id=0x057e;d.product_id=0x0337;
  d.name="GameCube WUP-028 automatic fixture";
@@ -409,7 +409,7 @@ static int gamecube_auto_prompts() {
  assert(input_map::prompt_style(view,input_map::PadFamily::kNintendo).face==input_map::FaceStyle::kGameCube);
  SDL_DetachVirtualJoystick(id);
  for(SDL_Event e;SDL_PollEvent(&e);)input::handle_event(e);
- set_env("WWHD_TEST_VIRTUAL_GAMEPAD_DETECTION",nullptr);
+ set_env("TPHD_TEST_VIRTUAL_GAMEPAD_DETECTION",nullptr);
  assert(!input_map::gamecube_pad());
  assert(input_map::prompt_style(input_map::Mapping::defaults(),input_map::PadFamily::kXbox).face==input_map::FaceStyle::kXbox);
  SDL_Quit();
@@ -550,7 +550,7 @@ int main(int argc,char** argv){
  {auto m=input_map::current();m.keys[input_map::kScreenshot]={input_map::key_from_id("F9"),input_map::kNoKey};input_map::set_current(m,false);
   graphicsEvent(SDL_SCANCODE_F10,game);assert(shots==1);graphicsEvent(SDL_SCANCODE_F9,game);assert(shots==2);
   m.keys[input_map::kScreenshot]={input_map::key_from_id("F10"),input_map::kNoKey};input_map::set_current(m,false);input::release_keys();}
- set_env("WWHD_NO_HOST_INPUT","1");graphicsEvent(SDL_SCANCODE_R,game);assert(graphicsRequests==6);set_env("WWHD_NO_HOST_INPUT",nullptr);
+ set_env("TPHD_NO_HOST_INPUT","1");graphicsEvent(SDL_SCANCODE_R,game);assert(graphicsRequests==6);set_env("TPHD_NO_HOST_INPUT",nullptr);
  // the text prompt: typed text goes to it, keys of every game window to overlay::key, none to the game
  promptShown=true;input::update();
  SDL_Event typed{};typed.type=SDL_EVENT_TEXT_INPUT;typed.text.text="Link";input::handle_event(typed);assert(promptText=="Link");

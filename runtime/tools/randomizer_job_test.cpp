@@ -119,9 +119,9 @@ status({'state': 'ready', 'fingerprint': 'f' * 64, 'exe': '/x', 'seed': '0123456
     config["data_dir"] = data.string();
     const auto path = root / "guest-sdk.json";
     std::ofstream(path) << mods::json::dump(config);
-    env("WWHD_GUEST_BUILD_CONFIG", path.string());
-    clear_env("WWHD_RANDO_EXE");
-    env("WWHD_CODE_MODS", "0");
+    env("TPHD_GUEST_BUILD_CONFIG", path.string());
+    clear_env("TPHD_RANDO_EXE");
+    env("TPHD_CODE_MODS", "0");
     auto args = [&] { return mods::json::parse(read(data / "args.json")); };
     auto has = [&](const mods::json::Value& a, const std::string& x) {
         for (const auto& v : a.array)
@@ -165,7 +165,7 @@ status({'state': 'ready', 'fingerprint': 'f' * 64, 'exe': '/x', 'seed': '0123456
     assert(!randomizer_job::status().ready);
 
     // a seed name; the game's code-mod choice goes with it
-    env("WWHD_CODE_MODS", "1");
+    env("TPHD_CODE_MODS", "1");
     r.seed = "Ganon Seed";
     assert(randomizer_job::start(r, why));
     assert(wait_for([] { return randomizer_job::status().total == 10; }));
@@ -217,11 +217,11 @@ status({'state': 'ready', 'fingerprint': 'f' * 64, 'exe': '/x', 'seed': '0123456
     assert(!s.running && !s.ready && s.error.empty());
 
     // without setup's tools the page says why
-    env("WWHD_GUEST_BUILD_CONFIG", (root / "missing.json").string());
+    env("TPHD_GUEST_BUILD_CONFIG", (root / "missing.json").string());
     assert(!randomizer_job::unavailable().empty());
     assert(!randomizer_job::start(r, why) && !why.empty());
-    clear_env("WWHD_GUEST_BUILD_CONFIG");
-    clear_env("WWHD_CODE_MODS");
+    clear_env("TPHD_GUEST_BUILD_CONFIG");
+    clear_env("TPHD_CODE_MODS");
     fs::remove_all(root);
     std::puts("randomizer job: ok");
 }

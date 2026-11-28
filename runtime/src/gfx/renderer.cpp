@@ -31,7 +31,7 @@
 #endif
 
 #include "runtime.h"
-#ifdef WWHD_SDL_HOST
+#ifdef TPHD_SDL_HOST
 #include <SDL3/SDL_messagebox.h>
 #ifdef __ANDROID__
 #include <SDL3/SDL_timer.h>
@@ -39,7 +39,7 @@
 #endif
 #endif
 
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
 // AppKit host (gfx/display.mm): persistent settings, start-up message on the TV window
 namespace gfx {
 bool host_setting(const char* key, std::string& value);
@@ -54,41 +54,41 @@ namespace render {
 
 namespace {
 std::atomic<float> g_bloom{[] {
-    const char* e = std::getenv("WWHD_BLOOM_STRENGTH");
+    const char* e = std::getenv("TPHD_BLOOM_STRENGTH");
     const float v = e ? std::strtof(e, nullptr) : 1.0f;
     return std::isfinite(v) ? std::clamp(v, 0.0f, 2.0f) : 1.0f;
 }()};
-// horizon haze (the sky's haze band): 1 = the original game, 0 = removed; WWHD_HORIZON_HAZE, or the
-// research name WWHD_SKY_HAZE (the amount removed, 0..1)
-std::atomic<float> g_haze{sky::haze_from_env(std::getenv("WWHD_HORIZON_HAZE"), std::getenv("WWHD_SKY_HAZE"))};
-// tall grass draw distance from the camera (0 = the original game, every patch drawn); WWHD_GRASS_DISTANCE
+// horizon haze (the sky's haze band): 1 = the original game, 0 = removed; TPHD_HORIZON_HAZE, or the
+// research name TPHD_SKY_HAZE (the amount removed, 0..1)
+std::atomic<float> g_haze{sky::haze_from_env(std::getenv("TPHD_HORIZON_HAZE"), std::getenv("TPHD_SKY_HAZE"))};
+// tall grass draw distance from the camera (0 = the original game, every patch drawn); TPHD_GRASS_DISTANCE
 std::atomic<int> g_grass{[] {
-    const char* e = std::getenv("WWHD_GRASS_DISTANCE");
+    const char* e = std::getenv("TPHD_GRASS_DISTANCE");
     return e ? std::clamp(std::atoi(e), 0, 100000) : 0;
 }()};
 }  // namespace
 int grass_distance() { return g_grass.load(std::memory_order_relaxed); }
 void set_grass_distance(int d) { g_grass.store(std::clamp(d, 0, 100000), std::memory_order_relaxed); }
 std::atomic<bool> g_cloud_shadows{[] {
-    const char* e = std::getenv("WWHD_CLOUD_SHADOWS");
+    const char* e = std::getenv("TPHD_CLOUD_SHADOWS");
     return e && *e && std::strcmp(e, "0") != 0;
 }()};
 std::atomic<int> g_cloud_style{[] {
-    const char* e = std::getenv("WWHD_CLOUD_STYLE");
+    const char* e = std::getenv("TPHD_CLOUD_STYLE");
     return e ? std::clamp(std::atoi(e), 0, 2) : 0;
 }()};
 int cloud_style() { return g_cloud_style.load(std::memory_order_relaxed); }
 void set_cloud_style(int style) { g_cloud_style.store(std::clamp(style, 0, 2), std::memory_order_relaxed); }
 bool cloud_shadows() { return g_cloud_shadows.load(std::memory_order_relaxed); }
 // Full-size torchlight: on by default, off on Android like full-size occlusion depth, where the phone GPU is the
-// limit in heavy views (issue #56); a saved choice or WWHD_FULL_LIGHT wins
+// limit in heavy views (issue #56); a saved choice or TPHD_FULL_LIGHT wins
 std::atomic<bool> g_full_light{[] {
 #ifdef __ANDROID__
     constexpr bool kDefault = false;
 #else
     constexpr bool kDefault = true;
 #endif
-    const char* e = std::getenv("WWHD_FULL_LIGHT");
+    const char* e = std::getenv("TPHD_FULL_LIGHT");
     return e ? std::strcmp(e, "0") != 0 : kDefault;
 }()};
 bool full_light() { return g_full_light.load(std::memory_order_relaxed); }
@@ -168,10 +168,10 @@ bool parse(const char* s, Api& out) {
 }
 
 const Backend* backend_for(Api a) {
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
     if (a == Api::Metal) return &metal_backend();
 #endif
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     if (a == Api::Vulkan) return &vulkan_backend();
 #endif
     if (a == Api::Platform && ext::registered()) return ext::registered()->table;
@@ -180,12 +180,12 @@ const Backend* backend_for(Api a) {
 
 Api default_api() {
     if (const ext::PlatformBackend* p = ext::registered(); p && p->make_default) return Api::Platform;
-#if defined(WWHD_HAS_METAL) && defined(WWHD_DECOMP) && defined(WWHD_HAS_VULKAN)
+#if defined(TPHD_HAS_METAL) && defined(TPHD_DECOMP) && defined(TPHD_HAS_VULKAN)
     // the decomp version on the Mac (docs/decomp-build.md, user decision 2026-11-16): Vulkan (MoltenVK) by default, so
     // fast mode's native draw packets (Vulkan only) are used; the normal build keeps Metal. A saved Graphics > Renderer
-    // choice, --renderer and WWHD_RENDERER_RUNTIME still win, and a Vulkan start-up failure falls back to Metal
+    // choice, --renderer and TPHD_RENDERER_RUNTIME still win, and a Vulkan start-up failure falls back to Metal
     return Api::Vulkan;
-#elif defined(WWHD_HAS_METAL)
+#elif defined(TPHD_HAS_METAL)
     return Api::Metal;
 #else
     return Api::Vulkan;
@@ -210,7 +210,7 @@ uint64_t frame_count() { return g_backend ? g_backend->frame_count() : 0; }
 
 Api preferred() {
     Api a = default_api();
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
     std::string v;
     if (gfx::host_setting("renderer", v)) parse(v.c_str(), a);
 #endif
@@ -221,7 +221,7 @@ bool restart_pending() { return g_pref_changed && preferred() != active(); }
 
 void set_preferred(Api a) {
     g_pref_changed = true;
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
     gfx::set_host_setting("renderer", api_key(a));
 #endif
     LOG("[gfx] renderer for the next start: %s", api_name(a));
@@ -231,11 +231,11 @@ void choose(int argc, char** argv) {
     ext::seal();
     Api a = preferred();
     const char* why = "default";
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
     std::string saved;
     if (gfx::host_setting("renderer", saved)) why = "saved setting";
 #endif
-    if (parse(getenv("WWHD_RENDERER_RUNTIME"), a)) why = "WWHD_RENDERER_RUNTIME";
+    if (parse(getenv("TPHD_RENDERER_RUNTIME"), a)) why = "TPHD_RENDERER_RUNTIME";
     for (int i = 1; i < argc; i++) {
         const char* v = nullptr;
         if (!strncmp(argv[i], "--renderer=", 11)) v = argv[i] + 11;
@@ -282,16 +282,16 @@ void init() {
         g_reason = "unknown error";
     }
     const Backend* fallback = nullptr;
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
     if (b->api != Api::Metal) fallback = &metal_backend();
 #endif
     if (!fallback) {
-#ifdef WWHD_SDL_HOST
+#ifdef TPHD_SDL_HOST
         // a player starts the game from the launcher, without a terminal: say why in a message box
         // (old graphics driver, no Vulkan) and end without a crash report
         LOG("FATAL: %s renderer could not start: %s", api_name(b->api), g_reason.c_str());
         const std::string text = std::string("The ") + api_name(b->api) + " renderer could not start.\n\n" + g_reason;
-        const char* hidden = getenv("WWHD_HIDDEN_WINDOWS");  // test runs: nothing pops up
+        const char* hidden = getenv("TPHD_HIDDEN_WINDOWS");  // test runs: nothing pops up
 #ifdef __ANDROID__
         // An Adreno GPU whose system driver is too old can run a custom driver (Mesa Turnip, for
         // example), but the settings overlay that installs one needs a running renderer: the error
@@ -331,7 +331,7 @@ void init() {
     g_backend = fallback;
     fallback->init();  // Metal: a failure here is fatal (no Metal device)
     LOG("[gfx] %s renderer started (fallback)", api_name(fallback->api));
-#ifdef WWHD_HAS_METAL
+#ifdef TPHD_HAS_METAL
     gfx::show_startup_notice(std::string(api_name(b->api)) + " could not start",
                              "The game is running with " + std::string(api_name(fallback->api)) + " instead.\n\n" + g_reason +
                                  "\n\nGraphics > Renderer selects the renderer for the next start.");
@@ -376,8 +376,8 @@ bool restart() {
     std::vector<char*> av;
     for (auto& s : g_args) av.push_back(const_cast<char*>(s.c_str()));
     av.push_back(nullptr);
-    // the environment's WWHD_RENDERER_RUNTIME would override the new choice
-    unsetenv("WWHD_RENDERER_RUNTIME");
+    // the environment's TPHD_RENDERER_RUNTIME would override the new choice
+    unsetenv("TPHD_RENDERER_RUNTIME");
     fflush(stdout);
     fflush(stderr);
     execv(exe.c_str(), av.data());

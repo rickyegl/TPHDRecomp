@@ -8,7 +8,7 @@
  *  - against TWWHD Randomizer's vanilla data (SuperDude88 and contributors, MIT; THIRD-PARTY notice in
  *    docs/third-party/twwhd-randomizer.md): the square of every heart piece, chart and sunken treasure
  *    (location_data.yaml, area_names.yaml, roomNumToDefaultChart in logic/GameItem.cpp); the facts only, no file of it;
- *  - against real saves (WWHD_PROGRESS_SAVES): the found hearts, bottles and charts agree with the count.
+ *  - against real saves (TPHD_PROGRESS_SAVES): the found hearts, bottles and charts agree with the count.
  * Flags: a stage table's chest / item bit / dungeon item bit (dSv_memBit_c mTbox +0, mItem +0x14, mDungeonItem +0x21),
  * a square's ocean bit (dSv_ocean_c, save + 0x5C0, u16 per square), an event flag 0xBBMM (all of mask MM in event byte
  * BB), an event register (byte a, all of mask b; GE: (byte & b >> 8) >= (b & 0xFF)), a chart got / its treasure salvaged
@@ -18,8 +18,8 @@
  * The four bottles have no flags of their own but the submarine's chest and Beedle's sale; the others count in story
  * order.
  */
-#ifndef WWHD_GAME_PROGRESS_PLACES_H
-#define WWHD_GAME_PROGRESS_PLACES_H
+#ifndef TPHD_GAME_PROGRESS_PLACES_H
+#define TPHD_GAME_PROGRESS_PLACES_H
 
 #include "game_progress.h"
 

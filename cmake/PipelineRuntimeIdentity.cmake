@@ -2,7 +2,7 @@
 # code that interprets them, and should survive every other change (an update that leaves the renderer as
 # it was keeps the player's prepared shaders). The inputs: cmake/pipeline_identity_inputs.txt (why those).
 # Hash public runtime sources, never generated game code or local cache data.
-function(wwhd_pipeline_runtime_identity source_root output)
+function(tphd_pipeline_runtime_identity source_root output)
   set(list_file "${source_root}/cmake/pipeline_identity_inputs.txt")
   if(NOT EXISTS "${list_file}")
     set(list_file "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/pipeline_identity_inputs.txt")

@@ -340,9 +340,9 @@ void test_view_selection_and_mode() {
 
 void test_configure() {
 #ifdef _WIN32
-    _putenv_s("WWHD_NOTEBOOK_LAYOUT", "");
+    _putenv_s("TPHD_NOTEBOOK_LAYOUT", "");
 #else
-    unsetenv("WWHD_NOTEBOOK_LAYOUT");
+    unsetenv("TPHD_NOTEBOOK_LAYOUT");
 #endif
     set_layout_description("/nowhere/notebook_layout.json", "/nowhere/data");
     CHECK(nl::configure());

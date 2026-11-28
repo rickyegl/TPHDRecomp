@@ -45,8 +45,8 @@ void pad_play_rules(input::PadState& p) {
     const uint32_t acting = (jump_anywhere() ? p.virt & input::kVirtJump : 0) |
                             (infinite(kMoonJump) ? p.virt & input::kVirtMoonJump : 0);
     p.buttons = input_map::play_buttons(m, p.buttons, in_play, acting);
-    // debug: WWHD_PLAY_RULES_LOG=1 logs each change of what the rules hold back
-    static const bool log = getenv("WWHD_PLAY_RULES_LOG") != nullptr;
+    // debug: TPHD_PLAY_RULES_LOG=1 logs each change of what the rules hold back
+    static const bool log = getenv("TPHD_PLAY_RULES_LOG") != nullptr;
     static uint32_t last = 0;
     if (log && (before & ~p.buttons) != last) {
         last = before & ~p.buttons;

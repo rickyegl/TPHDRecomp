@@ -114,7 +114,7 @@ void log_msg(const char* fmt,...) {
 int main() {
     @autoreleasepool {
         const auto path = std::filesystem::temp_directory_path()/ ("wwhd-controls-165-"+std::to_string(getpid())+".json");
-        setenv("WWHD_CONTROLS",path.c_str(),1);setenv("WWHD_NO_HOST_INPUT","1",1);
+        setenv("TPHD_CONTROLS",path.c_str(),1);setenv("TPHD_NO_HOST_INPUT","1",1);
         [NSApplication sharedApplication];
         input_map::set_current(input_map::Mapping::defaults(),false);
         g_controls = [[WWControls alloc] init];

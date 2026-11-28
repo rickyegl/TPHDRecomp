@@ -40,7 +40,7 @@ inline std::string environment_utf8(const wchar_t* name) {
  std::wstring value(count,0);DWORD used=GetEnvironmentVariableW(name,value.data(),count);value.resize(used);return utf8(value);
 }
 #endif
-#if defined(__APPLE__) && defined(WWHD_HAS_VULKAN)
+#if defined(__APPLE__) && defined(TPHD_HAS_VULKAN)
 // Render command batches can create Objective-C temporaries inside MoltenVK.
 void with_autorelease_pool(void (*fn)());
 void with_autorelease_pool(void (*fn)(void*), void* context);
@@ -81,9 +81,9 @@ inline void set_thread_name(const char* name) noexcept {
 // user-interactive (the default QoS let macOS park them on efficiency cores). Windows: above-normal
 // priority and no power throttling (hybrid P/E-core CPUs otherwise move busy threads to E-cores).
 // Linux: a small nice boost where the process may raise priority (needs CAP_SYS_NICE; otherwise a
-// logged failure). WWHD_NO_QOS=1 leaves the thread untouched on every platform.
+// logged failure). TPHD_NO_QOS=1 leaves the thread untouched on every platform.
 inline void boost_thread_priority() {
- if(getenv("WWHD_NO_QOS")) return;
+ if(getenv("TPHD_NO_QOS")) return;
 #ifdef __APPLE__
  const int error = pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE,0);
  if(error) std::fprintf(stderr,"[thread priority] thread=%s operation=set_qos error=%d\n",thread_label.c_str(),error);
@@ -112,9 +112,9 @@ inline void boost_thread_priority() {
 }
 // Background compile and prefetch threads: below the game, so its own threads always win. macOS: QoS utility.
 // Windows: below-normal priority. Linux and Android: nice +10 for this thread (raising nice needs no privilege).
-// WWHD_NO_QOS=1 leaves the thread untouched on every platform.
+// TPHD_NO_QOS=1 leaves the thread untouched on every platform.
 inline void lower_thread_priority() {
- if(getenv("WWHD_NO_QOS")) return;
+ if(getenv("TPHD_NO_QOS")) return;
 #ifdef __APPLE__
  const int error = pthread_set_qos_class_self_np(QOS_CLASS_UTILITY,0);
  if(error) std::fprintf(stderr,"[thread priority] thread=%s operation=lower_qos error=%d\n",thread_label.c_str(),error);
@@ -218,9 +218,9 @@ inline std::string exe_dir() {
 inline const std::string& portable_user_dir() {
  static const std::string dir=[]{
 #ifdef _WIN32
-  const auto override=environment_utf8(L"WWHD_USER_DIR");if(!override.empty())return override;
+  const auto override=environment_utf8(L"TPHD_USER_DIR");if(!override.empty())return override;
 #else
-  if(const char* override=std::getenv("WWHD_USER_DIR"))return std::string(override);
+  if(const char* override=std::getenv("TPHD_USER_DIR"))return std::string(override);
 #endif
   std::string e=exe_dir();
   if(e.empty()) return std::string();
@@ -244,9 +244,9 @@ inline std::string xdg_config_dir(const char* xdg, const char* home) {
 }
 inline std::string config_dir() {
 #ifdef _WIN32
- const auto override=environment_utf8(L"WWHD_USER_DIR");if(!override.empty())return override;
+ const auto override=environment_utf8(L"TPHD_USER_DIR");if(!override.empty())return override;
 #else
- if(const char* override=getenv("WWHD_USER_DIR"))return override;
+ if(const char* override=getenv("TPHD_USER_DIR"))return override;
 #endif
  if(portable()) return portable_user_dir();
 #ifdef __APPLE__

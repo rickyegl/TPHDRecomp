@@ -12,7 +12,7 @@ int main(int argc, char** argv) {
     assert(enabled_value("1"));
 #ifdef __APPLE__
     const bool on = argc == 2 && !std::strcmp(argv[1], "on");
-    assert(setenv("WWHD_R5_SLOW_RENDER", on ? "1" : "0", 1) == 0);
+    assert(setenv("TPHD_R5_SLOW_RENDER", on ? "1" : "0", 1) == 0);
     assert(pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0) == 0);
     qos_class_t guest_before = QOS_CLASS_UNSPECIFIED;
     int relative = 0;
@@ -20,7 +20,7 @@ int main(int argc, char** argv) {
     assert(guest_before == QOS_CLASS_USER_INTERACTIVE);
     assert(requested() == on);
     // The option is cached for the process, including the disabled path.
-    assert(setenv("WWHD_R5_SLOW_RENDER", on ? "0" : "1", 1) == 0);
+    assert(setenv("TPHD_R5_SLOW_RENDER", on ? "0" : "1", 1) == 0);
     assert(requested() == on);
     std::thread worker([&] {
         qos_class_t before = QOS_CLASS_UNSPECIFIED, after = QOS_CLASS_UNSPECIFIED;

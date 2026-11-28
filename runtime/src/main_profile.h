@@ -1,5 +1,5 @@
 #pragma once
-// Main-thread profile (WWHD_MAIN_SAMPLER=1, also from Android's env.txt) and its pure report maths.
+// Main-thread profile (TPHD_MAIN_SAMPLER=1, also from Android's env.txt) and its pure report maths.
 //
 // The game's main thread builds every frame; where its time goes decides the frame rate on phones.
 // While on, the main thread names what it is in: the runtime call (each HLE function, by name), a

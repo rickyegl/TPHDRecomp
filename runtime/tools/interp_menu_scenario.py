@@ -7,7 +7,7 @@ usage: interp_menu_scenario.py BINARY GAME SAVE WORK [--renderer metal|vulkan|bo
 Uses copies of SAVE, private state/cache/screenshot paths and posted F10 events
 through the normal input handler. Portable save refusal while paused, followed by
 successful saves after each close, checks that #64 does not reopen the menu.
-WWHD_DISPLAY_HZ=0 and WWHD_INTERP_PACED=0 force every requested pass; this
+TPHD_DISPLAY_HZ=0 and TPHD_INTERP_PACED=0 force every requested pass; this
 checks behavior, not physical 240 Hz display delivery or performance.
 """
 import argparse
@@ -29,17 +29,17 @@ def run_case(args, renderer, fps):
     presses = [f"{t}-{t + .15}:8000" for t in (5, 8, 11, 14, 17, 20)]
     presses += [f"{t}-{t + .15}:0008" for t in (30, 38, 42, 46)]
     env = {
-        "WWHD_LANGUAGE": "3", "WWHD_RENDERER_RUNTIME": renderer,
-        "WWHD_INTERP": "0", "WWHD_INTERP_FPS": str(fps), "WWHD_DISPLAY_HZ": "0",
-        "WWHD_INTERP_PACED": "0", "WWHD_DRC_MODE": "pip",
-        "WWHD_CONTROLS": directory + "/controls.json",
-        "WWHD_TEST_ORIGIN": "600", "WWHD_TEST_MODE": "1@28", "WWHD_TEST_END": "50",
-        "WWHD_TEST_PRESS": ",".join(presses),
-        "WWHD_PORTABLE_SAVE_AT": ",".join(f"{frame(t)}:{s}" for t, s in ((34, 1), (40, 2), (44, 3), (48, 4))),
-        "WWHD_TEST_POST_KEYS": f"{frame(34)}:F10,{frame(48)}:F10",
-        "WWHD_SCREENSHOT_DIR": directory + "/shots", "WWHD_SCREENSHOT_GAMEPAD": "1",
-        "WWHD_DUMP_FRAMES": ",".join(str(frame(t)) for t in (34, 40, 44, 48)),
-        "WWHD_TEST_DEBUG": "1",
+        "TPHD_LANGUAGE": "3", "TPHD_RENDERER_RUNTIME": renderer,
+        "TPHD_INTERP": "0", "TPHD_INTERP_FPS": str(fps), "TPHD_DISPLAY_HZ": "0",
+        "TPHD_INTERP_PACED": "0", "TPHD_DRC_MODE": "pip",
+        "TPHD_CONTROLS": directory + "/controls.json",
+        "TPHD_TEST_ORIGIN": "600", "TPHD_TEST_MODE": "1@28", "TPHD_TEST_END": "50",
+        "TPHD_TEST_PRESS": ",".join(presses),
+        "TPHD_PORTABLE_SAVE_AT": ",".join(f"{frame(t)}:{s}" for t, s in ((34, 1), (40, 2), (44, 3), (48, 4))),
+        "TPHD_TEST_POST_KEYS": f"{frame(34)}:F10,{frame(48)}:F10",
+        "TPHD_SCREENSHOT_DIR": directory + "/shots", "TPHD_SCREENSHOT_GAMEPAD": "1",
+        "TPHD_DUMP_FRAMES": ",".join(str(frame(t)) for t in (34, 40, 44, 48)),
+        "TPHD_TEST_DEBUG": "1",
     }
     print("START", tag, flush=True)
     done = lambda log: os.path.exists(directory + "/test_done")

@@ -1,5 +1,5 @@
 // MT recording stage 1: record_mt.h
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
 #include "record_mt.h"
 #include "record_tokens.h"
 #include "pipeline_future.h"
@@ -9,7 +9,7 @@
 #include "smooth_defaults.h"
 #include "backend.h"
 #include "runtime.h"
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
 #include "../../native_draw/pardecide_ops.h"
 #include "../../cheapib/cheapib.h"  // cheapib b2: secondary command buffers (cheapib_b2.h)
 #endif
@@ -42,11 +42,11 @@ void slot_reset(const SlotReset& s) {
 unsigned bits() {
   static const unsigned value = [] {
     unsigned v = 0;
-    if (const char* e = std::getenv("WWHD_VK_RECORD_MT")) v = !std::strcmp(e, "all") ? 127u : unsigned(std::atoi(e)) & 127u;
+    if (const char* e = std::getenv("TPHD_VK_RECORD_MT")) v = !std::strcmp(e, "all") ? 127u : unsigned(std::atoi(e)) & 127u;
     else v = smooth_defaults::record_mt();  // (smooth_defaults.h: phones and the Steam Deck)
-    if (const char* e = std::getenv("WWHD_VK_RECORD_DESCRIPTORS"); e && *e == '1') v |= kTokens;
-    if (const char* e = std::getenv("WWHD_VK_RECORD_PIPELINE_FUTURES"); e && *e == '1') v |= kFutures;
-    LOG("[vulkan record mt] WWHD_VK_RECORD_MT=%u: emitter pool reset %u, publish at pass cuts %u, recycled buffers %u, "
+    if (const char* e = std::getenv("TPHD_VK_RECORD_DESCRIPTORS"); e && *e == '1') v |= kTokens;
+    if (const char* e = std::getenv("TPHD_VK_RECORD_PIPELINE_FUTURES"); e && *e == '1') v |= kFutures;
+    LOG("[vulkan record mt] TPHD_VK_RECORD_MT=%u: emitter pool reset %u, publish at pass cuts %u, recycled buffers %u, "
         "native present default %u, descriptor tokens %u, pipeline futures %u, no draw-batch submissions %u; spin %u us; "
         "check %u (with the record worker only)", v, v & 1, (v >> 1) & 1, (v >> 2) & 1, (v >> 3) & 1, (v >> 4) & 1,
         (v >> 5) & 1, (v >> 6) & 1, spin_us(),
@@ -58,28 +58,28 @@ unsigned bits() {
 bool on(unsigned bit) { return (bits() & bit) && record_worker_active(); }
 unsigned spin_us() {
   static const unsigned value = [] {
-    const char* e = std::getenv("WWHD_VK_RECORD_SPIN_US");
+    const char* e = std::getenv("TPHD_VK_RECORD_SPIN_US");
     return e && *e ? unsigned(std::atoi(e)) : 30u;
   }();
   return value;
 }
 bool check() {
   static const bool value = [] {
-    const char* e = std::getenv("WWHD_VK_RECORD_CHECK");
+    const char* e = std::getenv("TPHD_VK_RECORD_CHECK");
     return e && *e == '1';
   }();
   return value;
 }
 void emitter_started() {
   emitterThread = true;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   cheapib::note_emitter_thread();  // (its CPU time in cheapib's stats lines)
 #endif
 }
 bool on_emitter() { return emitterThread; }
 
 bool defer_command_pool_reset(const void* slot, VkCommandPool commands) {
-  // (not for a slot the WWHD_VK_ASYNC_POOL_RESET reset thread owns: one the render thread submitted itself; the record
+  // (not for a slot the TPHD_VK_ASYNC_POOL_RESET reset thread owns: one the render thread submitted itself; the record
   // worker's submissions are left to the emitter)
   if (!on(kPoolReset) || pool_reset::queued(slot)) return false;
   deferredResets[slot] = commands;
@@ -156,7 +156,7 @@ void replay_extension(const std::byte* bytes, size_t size, bool execute) {
   }
   case Ext::DefineSet: record_tokens::replay_define(bytes, size, execute); break;
   case Ext::BindFuture: pipeline_future::replay(bytes, size, execute); break;
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
   case Ext::PardecideDesc: native_draw::pardecide::replay_desc(bytes, size, execute); break;
   case Ext::CheapibB2Exec: case Ext::CheapibB2Free: cheapib::b2_ext(code, bytes, size, execute); break;  // (cheapib_b2.h)
 #endif

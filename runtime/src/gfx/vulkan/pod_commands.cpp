@@ -1,7 +1,7 @@
 #include "pod_commands.h"
 #include "handoff_trace.h"
 #include "render_prof.h"
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
 #include "record_mt.h"
 #endif
 #include <algorithm>
@@ -12,7 +12,7 @@
 #include <new>
 #include <stdexcept>
 #include <type_traits>
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 #include "../../cheapib/cheapib.h"  // cheapib b1: the commands of a logic pass's display-list calls are captured
 #endif
 namespace gfxvk {
@@ -125,7 +125,7 @@ void checked(VkResult r) {
 } // namespace
 bool PodCommands::append(uint32_t opcode,
                          std::span<const std::byte> payload) {
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   if (cheapib::g_b2_guard) cheapib::b2_guard(this, opcode);
 #endif
   if (commands_ >= limits_.maxCommands)
@@ -145,7 +145,7 @@ bool PodCommands::append(uint32_t opcode,
     bytes_.insert(bytes_.end(), header, header + sizeof h);
     bytes_.insert(bytes_.end(), payload.begin(), payload.end());
     ++commands_;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (cheapib::g_b1_capturing) cheapib::b1_capture(this, opcode, payload.data(), payload.size());
     if (cheapib::g_b2_shadow) cheapib::b2_shadow(this, opcode, payload.data(), payload.size());
 #endif
@@ -159,7 +159,7 @@ template<class... T>
 bool PodCommands::append_scalars(uint32_t opcode, const T&... values) {
   static_assert((std::is_trivially_copyable_v<T> && ...));
   constexpr size_t payload = (sizeof(T) + ... + 0);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
   if (cheapib::g_b2_guard) cheapib::b2_guard(this, opcode);
 #endif
   if (payload > limits_.maxPayloadBytes) return reject(PodFailureReason::ByteBudgetOrOverflow);
@@ -169,7 +169,7 @@ bool PodCommands::append_scalars(uint32_t opcode, const T&... values) {
       payload > limits_.maxPayloadBytes - bytes_.size() - sizeof(Header))
     return reject(PodFailureReason::ByteBudgetOrOverflow);
   try {
-#ifdef WWHD_POD_SCALAR_TEST
+#ifdef TPHD_POD_SCALAR_TEST
     if (failDirectGrowth_) { failDirectGrowth_ = false; throw std::bad_alloc(); }
 #endif
     const size_t old = bytes_.size();
@@ -182,7 +182,7 @@ bool PodCommands::append_scalars(uint32_t opcode, const T&... values) {
     };
     (put(values), ...); // Only nonthrowing field copies after successful growth.
     ++commands_;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (cheapib::g_b1_capturing) cheapib::b1_capture(this, opcode, bytes_.data() + old + sizeof(Header), payload);
     if (cheapib::g_b2_shadow) cheapib::b2_shadow(this, opcode, bytes_.data() + old + sizeof(Header), payload);
 #endif
@@ -1190,7 +1190,7 @@ void PodCommands::replay(const std::vector<std::byte> &bytes) {
           pod_draw_indexed_indirect(cmd, buffer, offset, drawCount, stride);
         break;
       }
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
       case 31:  // (record_mt.h)
         record_mt::replay_extension(r.bytes, r.remaining, execute);
         break;

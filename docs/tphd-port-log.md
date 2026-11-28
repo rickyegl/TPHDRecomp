@@ -191,3 +191,14 @@ Entries are only ever appended; earlier entries are never edited. Newest at the 
 - Verification:
   - `ctest --test-dir build/win -R "quit_prompt|quit_menu_ui|controls_options_ui|controller_setup"` passed 4/4 (`quit_prompt`, `quit_menu_ui`, `controls_options_ui`, `controller_setup`).
   - Captured and visually inspected all 5 Settings overlay tabs via `WWHD_DUMP_PRESENT=1` at frame 1920 (`run/step4_saves.png`, `run/step4_graphics.png`, `run/step4_display.png`, `run/step4_controls.png`, `run/step4_about.png`).
+
+
+## 2026-11-28 (10) Rename wwhd to tphd across build, runtime, tools, and README
+
+- Replaced `\bWWHD_` and `-DWWHD_` prefixes with `TPHD_` / `-DTPHD_` across `CMakeLists.txt`, `cmake/`, `runtime/src/`, `runtime/include/`, `runtime/tools/`, `runtime/guest/`, `tools/recomp/*.py`, `tools/wudextract/`, `tools/guestmod/`, `tools/tphd_env.sh`, and `tools/tphd_run.sh` (excluding `docs/`, `runtime/third_party/`, `decomp/`, `tools/recomp/ww_reference/`, `tools/rando/`, `tools/verify/`, and installer `WWHD-PROGRESS ` strings).
+- Updated CMake project/targets/functions/test scripts (`project(tphd_recomp C CXX)`, `tphd`, `tphd-extract`, `tphd-setup`, `tphd_build_info`, `tphd_gcmodel`, `tphd_state_codecs`, `tphd_zstd`, `tphd_yaz0`, `tphd_windows_resources*`, `tphd_vk_smooth`, `tphd_decomp_*`, `tphd_pipeline_runtime_identity`, `runtime_error_test.cmake`, `crash_log_test.cmake`, `cmake/windows/app.rc.in`, `cmake/windows/console.manifest`).
+- Updated runtime log paths and Vulkan application metadata (`captures/tphd.log`, `captures/tphd-previous.log` in `main.cpp`, `overlay/overlay.cpp`, `core.cpp`, `snan_count.cpp`; `pApplicationName = "TPHD Vulkan"` in `gfx/vulkan/backend.cpp`; usage text in `tools/wudextract/wwhd_extract.cpp`).
+- Rewrote `README.md` for *The Legend of Zelda: Twilight Princess HD* (`TPHDRecomp`).
+- Verification after in-place CMake reconfigure (`-- TPHD renderers: VULKAN`) and Ninja rebuild (`tphd`, `tphd-extract`, and test targets):
+  - CTest: 6/6 TPHD/host tests passed (`controller_setup`, `quit_prompt`, `runtime_error_log`, `crash_log_module`, `quit_menu_ui`, `controls_options_ui`); WW-only `build_coverage` remains failing due to Wind Waker HD address-map/hook-hash assertions (`EU`, lowercase title ID regex, WW `hooks_sha256`).
+  - End-to-end runtime verification with `TPHD_*` switches (`TPHD_UNCAPPED=1`, `TPHD_TEST_OVERLAY=open:about@1900`, `TPHD_DUMP_PRESENT=1` -> `run/step5_about.png`; and `TPHD_PRESS=...` reloading Quest Log 1 into Ordon Village `F_SP103` -> `run/frame_4900.png` + `run/frame_4900_drc.png`), confirming `captures/tphd.log`, `[config] game languages (USA): Japanese, English, French, German, Italian, Spanish`, and zero runtime errors.

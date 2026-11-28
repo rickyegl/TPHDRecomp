@@ -17,9 +17,9 @@ using namespace gfxvk;
 namespace stats = gfxvk::fallback_stats;
 static void env(const std::string& value) {
 #ifdef _WIN32
-    assert(_putenv_s("WWHD_VK_FALLBACK_STATS",value.c_str())==0);
+    assert(_putenv_s("TPHD_VK_FALLBACK_STATS",value.c_str())==0);
 #else
-    assert(setenv("WWHD_VK_FALLBACK_STATS",value.c_str(),1)==0);
+    assert(setenv("TPHD_VK_FALLBACK_STATS",value.c_str(),1)==0);
 #endif
 }
 static std::string contents(const fs::path& p) {

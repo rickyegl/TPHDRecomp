@@ -6,12 +6,12 @@
 #endif
 
 namespace window_focus {
-#ifdef WWHD_TEST_WINDOW_FOCUS
+#ifdef TPHD_TEST_WINDOW_FOCUS
 static SDL_Window* g_test_foreground = nullptr;
 void test_set_os_foreground(SDL_Window* window) { g_test_foreground = window; }
 #endif
 bool os_foreground(SDL_Window* window) {
-#ifdef WWHD_TEST_WINDOW_FOCUS
+#ifdef TPHD_TEST_WINDOW_FOCUS
     if (g_test_foreground) return window == g_test_foreground;
 #endif
 #ifdef _WIN32

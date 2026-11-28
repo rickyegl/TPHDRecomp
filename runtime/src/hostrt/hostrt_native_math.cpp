@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Decomp build, fast mode (cmake WWHD_DECOMP_FAST_NATIVE_MATH; OFF: not compiled): native versions of the game's hot
+// Decomp build, fast mode (cmake TPHD_DECOMP_FAST_NATIVE_MATH; OFF: not compiled): native versions of the game's hot
 // GHS libm functions (hostrt_native_math.h). Each one follows its recompiled original (the game's code as the port
 // runs it in every build) operation by operation: the same double / single rounding points (to_single where the
 // original rounds with frsp or a single-precision instruction), the same fused and unfused multiply-adds (the
@@ -12,7 +12,7 @@
 // Proof: tools/host_runtime/difftest/nativemath.cpp runs each function next to its recompiled original: every one of
 // the 2^32 single inputs for the one-argument functions, random doubles and an edge grid for all, random pairs and
 // grids for fmod (results/native_math.txt).
-#if defined(WWHD_DECOMP_FAST_NATIVE_MATH) || defined(WWHD_NATIVE_MATH_TEST)
+#if defined(TPHD_DECOMP_FAST_NATIVE_MATH) || defined(TPHD_NATIVE_MATH_TEST)
 #include "hostrt_native_math.h"
 
 #include <cmath>
@@ -20,7 +20,7 @@
 #include "ppc.h"
 
 namespace hostrt::nmath {
-#ifdef WWHD_NATIVE_MATH_TEST
+#ifdef TPHD_NATIVE_MATH_TEST
 thread_local uint32_t g_fmod_round_cap = 4096;
 thread_local bool g_fmod_capped = false;
 #endif
@@ -231,14 +231,14 @@ double fmod_n(double x, double y, uint32_t& err) {
     if (ex == 0 || ex == 255) return x;
     if (ey == 255) return y;
     const uint32_t by = ey - 126;
-#ifdef WWHD_NATIVE_MATH_TEST
+#ifdef TPHD_NATIVE_MATH_TEST
     // proof tool only: the original's loop never ends for some arguments the game does not pass (a non-single double
     // beyond single range: inf - inf); nativemath.cpp stops after this many rounds and checks that the original
     // does not return either
     uint32_t rounds = 0;
 #endif
     for (;;) {
-#ifdef WWHD_NATIVE_MATH_TEST
+#ifdef TPHD_NATIVE_MATH_TEST
         if (++rounds > g_fmod_round_cap) { g_fmod_capped = true; return 0.0; }
 #endif
         if (ax < ay) return x < zero ? -ax : ax;

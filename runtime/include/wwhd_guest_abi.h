@@ -15,10 +15,10 @@
 extern "C" {
 #endif
 
-#define WWHD_GUEST_ABI_VERSION 2
+#define TPHD_GUEST_ABI_VERSION 2
 /* ABI 2: imported service calls set Cpu::pc to their originating mod instruction. */
 
-enum { WWHD_GUEST_REPLACE = 1, WWHD_GUEST_HOOK_ENTRY = 2, WWHD_GUEST_HOOK_RETURN = 3 };
+enum { TPHD_GUEST_REPLACE = 1, TPHD_GUEST_HOOK_ENTRY = 2, TPHD_GUEST_HOOK_RETURN = 3 };
 
 typedef struct WWHDGuestHostV1 {
     uint32_t size, abi_version;
@@ -51,7 +51,7 @@ typedef struct WWHDGuestModuleV1 {
 
 /* exported by every module; returns null when the host is incompatible */
 typedef const WWHDGuestModuleV1* (*WWHDGuestInitV1)(const WWHDGuestHostV1* host);
-#define WWHD_GUEST_INIT_SYMBOL "wwhd_guest_module_v1"
+#define TPHD_GUEST_INIT_SYMBOL "wwhd_guest_module_v1"
 
 #ifdef __cplusplus
 }

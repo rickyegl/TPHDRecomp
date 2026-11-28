@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Decomp build fast mode, WWHD_DECOMP_FAST_MUTEX: the actual threads.cpp OSMutex code with the lock-free address
+// Decomp build fast mode, TPHD_DECOMP_FAST_MUTEX: the actual threads.cpp OSMutex code with the lock-free address
 // cache (addr_cache.h) and the imports' direct host entries (gabi.h GABI_FAST_MUTEX).
 //  1. direct entries == the imports: the same sequence of lock / trylock / unlock calls (recursion, a second thread
 //     refused and blocked, unlock order) through each import (argument in r3, as ppc_host_call runs it) and through
@@ -8,8 +8,8 @@
 //     new mutexes are created, including more addresses than the cache holds and colliding probe windows; every answer
 //     is the table's own object for that address;
 //  3. fast_mutex_entries pairs each import with its direct entry.
-#define WWHD_DECOMP_FAST 1
-#define WWHD_DECOMP_FAST_MUTEX 1
+#define TPHD_DECOMP_FAST 1
+#define TPHD_DECOMP_FAST_MUTEX 1
 #include "runtime.h"
 #include <string>
 #include <cstdint>

@@ -32,7 +32,7 @@ bool validate_module(const WWHDGuestModuleV1& m, const std::string& owner,
     }
     for (uint32_t i = 0; i < m.hook_count; ++i) {
         const auto& h = m.hooks[i];
-        if (h.kind < WWHD_GUEST_REPLACE || h.kind > WWHD_GUEST_HOOK_RETURN ||
+        if (h.kind < TPHD_GUEST_REPLACE || h.kind > TPHD_GUEST_HOOK_RETURN ||
             !h.fn || !functions.count(h.func)) {
             error = "module has an invalid hook descriptor"; return false;
         }
@@ -43,7 +43,7 @@ bool validate_module(const WWHDGuestModuleV1& m, const std::string& owner,
             char b[96]; std::snprintf(b, sizeof b, "hook target %08X is not a game function", h.target);
             error = b; return false;
         }
-        if (h.kind == WWHD_GUEST_REPLACE) {
+        if (h.kind == TPHD_GUEST_REPLACE) {
             std::string prior = existing_replacement(h.target);
             if (!replacements.insert(h.target).second) prior = owner;
             if (!prior.empty()) {

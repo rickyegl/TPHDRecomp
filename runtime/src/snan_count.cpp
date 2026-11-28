@@ -1,11 +1,11 @@
-// Signalling-NaN counter (local diagnostic): built only with the CMake option WWHD_SNAN_COUNT=ON, logs
-// only with the environment variable WWHD_SNAN_COUNT=1. ppc.h calls wwhd_snan_hit() when a float load
+// Signalling-NaN counter (local diagnostic): built only with the CMake option TPHD_SNAN_COUNT=ON, logs
+// only with the environment variable TPHD_SNAN_COUNT=1. ppc.h calls wwhd_snan_hit() when a float load
 // (lfs, psq_l) or store (stfs, psq_st) of the game code meets a signalling-NaN bit pattern (ppc.h moves
 // it bit-exactly like the original hardware; a host f32 <-> f64 conversion would quiet it). Each call site
 // (the game function and the host offset in it) is counted. Raw lfs -> stfs copies (tools/recomp/rawstore.py)
 // load and store the word without these checks.
 //
-// captures/snan.log (next to wwhd.log; appended, one block per session):
+// captures/snan.log (next to tphd.log; appended, one block per session):
 //   # session <local time> build <version> <commit> pid <pid>
 //   HIT <kind> <site> ea=<guest address> bits=<pattern> stage=<stage>   first time a site is seen
 //   # snapshot <local time> hits=<total>  +  SNAP <kind> <site> count=<n>  every 30 s while sites are hit
@@ -13,7 +13,7 @@
 //   # end <local time> sites=<n> hits=<total>
 // tools/snan_merge.py combines all sessions into one table. Known, analysed sources (kKnown) are not logged.
 // Diagnostic builds only: the option costs ~0.18 ms per frame even with logging off, so play builds leave it off.
-#ifdef WWHD_SNAN_COUNT
+#ifdef TPHD_SNAN_COUNT
 #include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
@@ -107,10 +107,10 @@ void finish() {
 
 struct Init {
     Init() {
-        const char* e = getenv("WWHD_SNAN_COUNT");
+        const char* e = getenv("TPHD_SNAN_COUNT");
         if (!e || strcmp(e, "1")) return;
         std::string dir = "captures";
-        if (const char* lf = getenv("WWHD_LOG_FILE"); lf && *lf && strcmp(lf, "0") && strcmp(lf, "1")) {
+        if (const char* lf = getenv("TPHD_LOG_FILE"); lf && *lf && strcmp(lf, "0") && strcmp(lf, "1")) {
             std::filesystem::path p(lf);
             dir = p.has_parent_path() ? p.parent_path().string() : ".";
         }

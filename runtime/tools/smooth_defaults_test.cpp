@@ -1,8 +1,8 @@
 // smooth_defaults (gfx/vulkan/smooth_defaults.h) as the normal build compiles it: every default is off on a desktop,
 // and on the Steam Deck (Linux, SteamDeck=1) the whole set is on, as on Android (worker_half_for, the device rule
 // with its inputs given): second-thread recording with MT 127, hot vsync waits of 8 ms with frame interpolation and
-// none at 30 fps, 8 slots, late acknowledgment, pool reset thread, display pacing, even pacing; "Smooth frame pacing" off leaves only display pacing off; WWHD_VSYNC_HOT_WAIT_US
-// wins in every mode; WWHD_VK_RECORD_WORKER wins over the saved setting, which wins over the device default
+// none at 30 fps, 8 slots, late acknowledgment, pool reset thread, display pacing, even pacing; "Smooth frame pacing" off leaves only display pacing off; TPHD_VSYNC_HOT_WAIT_US
+// wins in every mode; TPHD_VK_RECORD_WORKER wins over the saved setting, which wins over the device default
 // (record_worker_choice.h). Modes: desktop (no SteamDeck variable), deck (SteamDeck=1: on only on Linux),
 // deck-pacing-off (and the saved setting vkSmoothPacing=0).
 // (the source itself, without the renderer sources' forced cemu_shim.h include)
@@ -68,7 +68,7 @@ int main(int argc, char** argv) {
                      logged.find("graphics on a second thread") != std::string::npos &&
                      logged.find("issue #178") == std::string::npos);
     else assert(logged.empty());
-    // "Record graphics on a second thread": WWHD_VK_RECORD_WORKER wins, then the saved setting, then the default
+    // "Record graphics on a second thread": TPHD_VK_RECORD_WORKER wins, then the saved setting, then the default
     const bool deviceDefault = record_worker();
     assert(gfxvk::record_worker_choice(nullptr, nullptr, deviceDefault) == deviceDefault);
     assert(gfxvk::record_worker_choice(nullptr, nullptr, true));  // (Android's default)
@@ -79,27 +79,27 @@ int main(int argc, char** argv) {
     assert(!gfxvk::record_worker_choice("0", "1", true));
     assert(!gfxvk::record_worker_choice("", "1", true));  // (set: any value but exactly 1 is off)
     assert(!gfxvk::record_worker_choice("yes", nullptr, true));
-    // GX2WaitForVsync's limit: the default per mode, and WWHD_VSYNC_HOT_WAIT_US wins in every mode
+    // GX2WaitForVsync's limit: the default per mode, and TPHD_VSYNC_HOT_WAIT_US wins in every mode
 #ifdef _WIN32
-    _putenv_s("WWHD_VSYNC_HOT_WAIT_US", "");
+    _putenv_s("TPHD_VSYNC_HOT_WAIT_US", "");
 #else
-    unsetenv("WWHD_VSYNC_HOT_WAIT_US");
+    unsetenv("TPHD_VSYNC_HOT_WAIT_US");
 #endif
-    assert(vsync_hot_wait_applied_us(std::getenv("WWHD_VSYNC_HOT_WAIT_US"), false) == (deck ? 8000 : 0));
-    assert(vsync_hot_wait_applied_us(std::getenv("WWHD_VSYNC_HOT_WAIT_US"), true) == 0);
+    assert(vsync_hot_wait_applied_us(std::getenv("TPHD_VSYNC_HOT_WAIT_US"), false) == (deck ? 8000 : 0));
+    assert(vsync_hot_wait_applied_us(std::getenv("TPHD_VSYNC_HOT_WAIT_US"), true) == 0);
 #ifdef _WIN32
-    _putenv_s("WWHD_VSYNC_HOT_WAIT_US", "3000");
+    _putenv_s("TPHD_VSYNC_HOT_WAIT_US", "3000");
 #else
-    setenv("WWHD_VSYNC_HOT_WAIT_US", "3000", 1);
+    setenv("TPHD_VSYNC_HOT_WAIT_US", "3000", 1);
 #endif
-    assert(vsync_hot_wait_applied_us(std::getenv("WWHD_VSYNC_HOT_WAIT_US"), true) == 3000);
-    assert(vsync_hot_wait_applied_us(std::getenv("WWHD_VSYNC_HOT_WAIT_US"), false) == 3000);
+    assert(vsync_hot_wait_applied_us(std::getenv("TPHD_VSYNC_HOT_WAIT_US"), true) == 3000);
+    assert(vsync_hot_wait_applied_us(std::getenv("TPHD_VSYNC_HOT_WAIT_US"), false) == 3000);
 #ifdef _WIN32
-    _putenv_s("WWHD_VSYNC_HOT_WAIT_US", "0");
+    _putenv_s("TPHD_VSYNC_HOT_WAIT_US", "0");
 #else
-    setenv("WWHD_VSYNC_HOT_WAIT_US", "0", 1);
+    setenv("TPHD_VSYNC_HOT_WAIT_US", "0", 1);
 #endif
-    assert(vsync_hot_wait_applied_us(std::getenv("WWHD_VSYNC_HOT_WAIT_US"), false) == 0);
+    assert(vsync_hot_wait_applied_us(std::getenv("TPHD_VSYNC_HOT_WAIT_US"), false) == 0);
     assert(vsync_hot_wait_applied_us("8000", false) == 8000);  // a desktop can still turn them on
     assert(submission_slots() == (deck ? 8u : 0u));
     assert(late_present_ack() == deck);

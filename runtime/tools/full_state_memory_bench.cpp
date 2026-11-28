@@ -42,9 +42,9 @@ uint64_t checksum(const std::vector<uint8_t>& memory) {
 int main(int argc, char** argv) {
     try {
         if (argc != 2 || (std::string(argv[1]) != "save" && std::string(argv[1]) != "load"))
-            throw std::runtime_error("usage: full_state_memory_bench save|load (WWHD_STATE_DIR required)");
-        if (!getenv("WWHD_STATE_DIR")) throw std::runtime_error("WWHD_STATE_DIR must name an isolated synthetic-fixture directory");
-        if (!std::filesystem::exists(std::filesystem::path(getenv("WWHD_STATE_DIR")) / ".synthetic-full-state-bench"))
+            throw std::runtime_error("usage: full_state_memory_bench save|load (TPHD_STATE_DIR required)");
+        if (!getenv("TPHD_STATE_DIR")) throw std::runtime_error("TPHD_STATE_DIR must name an isolated synthetic-fixture directory");
+        if (!std::filesystem::exists(std::filesystem::path(getenv("TPHD_STATE_DIR")) / ".synthetic-full-state-bench"))
             throw std::runtime_error("isolated synthetic-fixture marker is missing");
         const bool save = std::string(argv[1]) == "save";
         std::vector<uint8_t> memory(kLiveBytes);

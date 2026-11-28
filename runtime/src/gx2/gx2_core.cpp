@@ -39,7 +39,7 @@
 #include "state_groups.h"
 #include "register_class.h"
 #include "thread_identity.h"
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 #include "gfx/vulkan/api.h"
 #include "gfx/vulkan/background_checkpoint.h"
 #endif
@@ -61,28 +61,28 @@ CanHold g_canHold = nullptr;
 #include "platform/perf_hint.h"
 #include "platform/thread_sampler.h"
 #include "render_prof.h"
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 #include "native_draw.h"
 #include "native_pass.h"
 #include "native_j3d_desc.h"
 #include "native_j3d_desc_draw.h"
 #include "native_draw/j3d_desc_depth_inst.h"
 #endif
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
 #include "../gfx/vulkan/frame_breakdown.h"
 #include "../gfx/vulkan/smooth_defaults.h"
 #endif
 #include "native_coverage.h"
 #include "register_forward.h"
 #include "../latency_test.h"
-#ifdef WWHD_DECOMP_FAST
-#include "../cheapib/cheapib.h"  // cheap in-between frames (WWHD_CHEAPIB)
-#include "../cheapib/ib_census.h"  // its draw census / checker (WWHD_IB_CENSUS)
-#include "../drawoff/drawoff.h"  // the DrawDone wait off the critical path (WWHD_DRAWOFF)
+#ifdef TPHD_DECOMP_FAST
+#include "../cheapib/cheapib.h"  // cheap in-between frames (TPHD_CHEAPIB)
+#include "../cheapib/ib_census.h"  // its draw census / checker (TPHD_IB_CENSUS)
+#include "../drawoff/drawoff.h"  // the DrawDone wait off the critical path (TPHD_DRAWOFF)
 #endif
-#include "due_ticks.h"  // the held-frame due check without a clock call (WWHD_PRESENT_DUE_TICKS)
+#include "due_ticks.h"  // the held-frame due check without a clock call (TPHD_PRESENT_DUE_TICKS)
 
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 static void note_frames_done();  // (drawoff c2 flip times, update_flips)
 #endif
 using namespace Latte;
@@ -103,12 +103,12 @@ uint32* regs() { return g_regs; }
 // addresses and rewrites of an identical value don't count.
 extern "C" { uint64_t g_shader_state_gen = 1; }
 
-// shader_irrelevant_reg (register_class.h); WWHD_VK_SHADER_ADDRESS_MEMO=1 (Vulkan) adds the texture
+// shader_irrelevant_reg (register_class.h); TPHD_VK_SHADER_ADDRESS_MEMO=1 (Vulkan) adds the texture
 // address words, which bind_stage resolves freshly
 static bool shader_address_memo() {
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     static const bool addressMemo = [] {
-        const char* e = getenv("WWHD_VK_SHADER_ADDRESS_MEMO");
+        const char* e = getenv("TPHD_VK_SHADER_ADDRESS_MEMO");
         return render::vulkan() && e && !strcmp(e, "1");
     }();
     return addressMemo;
@@ -139,11 +139,11 @@ static ShaderKeyMask shader_key_mask() {
 static RegisterClasses g_reg_classes;
 static const uint8* const g_reg_class = g_reg_classes.cls;
 static ShaderKeyBits g_key_bits;     // shader_key_mask(): set-context restore and bulk writes
-static ShaderKeyBits g_vk_key_bits;  // vulkan_shader_key_mask with WWHD_VK_SHADER_KEY_DIRTY=1: small writes
+static ShaderKeyBits g_vk_key_bits;  // vulkan_shader_key_mask with TPHD_VK_SHADER_KEY_DIRTY=1: small writes
 static bool g_reg_tables_ready = false;
 static bool g_fused_small = false;    // Vulkan: the per-word path for writes of up to 16 words
-static bool g_key_dirty = false;      // WWHD_VK_SHADER_KEY_DIRTY=1
-static bool g_collect_stats = false;  // WWHD_VK_STATS (Vulkan)
+static bool g_key_dirty = false;      // TPHD_VK_SHADER_KEY_DIRTY=1
+static bool g_collect_stats = false;  // TPHD_VK_STATS (Vulkan)
 static bool g_classify = false;       // render-thread profiler on (rprof::enabled(); updated at each swap)
 
 static void forward_check_start();
@@ -152,14 +152,14 @@ static void build_reg_tables() {
     g_reg_classes.build(shader_address_memo(),
                         [](uint32 r) { return prof_fast_or_dynamic(rprof::fast_class_reg(r), r); });
     g_classify = rprof::enabled();
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     {
-        const char* e = getenv("WWHD_VK_FUSE_SMALL_REGS");
+        const char* e = getenv("TPHD_VK_FUSE_SMALL_REGS");
         // Enabled by default; explicit zero retains the original bulk path.
         g_fused_small = render::vulkan() && (!e || strcmp(e, "0") != 0);
-        e = getenv("WWHD_VK_SHADER_KEY_DIRTY");
+        e = getenv("TPHD_VK_SHADER_KEY_DIRTY");
         g_key_dirty = e && !strcmp(e, "1");
-        g_collect_stats = render::vulkan() && getenv("WWHD_VK_STATS") != nullptr;
+        g_collect_stats = render::vulkan() && getenv("TPHD_VK_STATS") != nullptr;
     }
     if (g_key_dirty) g_vk_key_bits.build(vulkan_shader_key_mask);
 #endif
@@ -191,7 +191,7 @@ static inline void copy_words(uint32* d, const uint32* v, uint32 n) {
     for (uint32 i = 0; i < n; ++i) d[i] = v[i];
 }
 
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 static void apply_small_regs(uint32 first, const uint32* v, uint32 n) {
     const bool keyDirty = g_key_dirty, collectStats = g_collect_stats, classify = g_classify;
     bool changed = false, baselineBump = false, actualBump = false;
@@ -201,7 +201,7 @@ static void apply_small_regs(uint32 first, const uint32* v, uint32 n) {
         if (old != value) {
             const uint8 cls = g_reg_class[reg];
             changed = true;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
             native_draw::journal(reg, old);
 #endif
             note_state_change(cls, old, value);
@@ -218,7 +218,7 @@ static void apply_small_regs(uint32 first, const uint32* v, uint32 n) {
     // Shadow can differ even when registers already match: draw mutates
     // primitive type directly, and context setup initializes only shadow.
     if (g_shadow) copy_words(&g_shadow[first], v, n);
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     // (inside the checked register ranges of the packet drawn last: its next instance compares them; such a write bumps
     // neither the epoch nor the journal's count, so the journal's epoch == journalled bumps rule holds)
     const bool bump = changed && !native_draw::checked_regs(first, n);
@@ -236,9 +236,9 @@ static void apply_small_regs(uint32 first, const uint32* v, uint32 n) {
 }
 #endif
 
-// WWHD_GX2_FORWARD_CHECK=1 (register_forward.h): the check sink, set at the first register command
+// TPHD_GX2_FORWARD_CHECK=1 (register_forward.h): the check sink, set at the first register command
 static void forward_check_start() {
-    static const bool on = [] { const char* e = getenv("WWHD_GX2_FORWARD_CHECK"); return e && !strcmp(e, "1"); }();
+    static const bool on = [] { const char* e = getenv("TPHD_GX2_FORWARD_CHECK"); return e && !strcmp(e, "1"); }();
     if (!on || forward::g_check) return;
     static forward::CheckSink sink;
     sink.copy.assign(g_regs, g_regs + kNumRegs);
@@ -271,7 +271,7 @@ static void apply_regs_now(uint32 first, const uint32* v, uint32 n);
 // every register command's write; a draw thread's copy gets it too while one runs (register_forward.h)
 static void apply_regs(uint32 first, const uint32* v, uint32 n) {
     if (first >= kNumRegs || n > kNumRegs - first) return;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     static_assert(cheapib::kB1Alu0 == mmSQ_ALU_CONSTANT0_0, "cheapib b1: ALU constant base");
     if (first < mmSQ_ALU_CONSTANT0_0 + 0x1000 && first + n > mmSQ_ALU_CONSTANT0_0) CHEAPIB_B1_ALU_WRITTEN(first, n)
 #endif
@@ -283,11 +283,11 @@ static void apply_regs_now(uint32 first, const uint32* v, uint32 n) {
     g_register_blocks.touch(first, n);
     // ALU constants (uniform registers, most of the register traffic): continued state (one dirty
     // group), shader-irrelevant, a buffer/constant word for the draw classifier; nothing else to
-    // decide per word. (Not with WWHD_VK_STATS, which counts these batches too.)
+    // decide per word. (Not with TPHD_VK_STATS, which counts these batches too.)
     if (first >= mmSQ_ALU_CONSTANT0_0 && first + n <= mmSQ_ALU_CONSTANT0_0 + 0x1000 && !g_collect_stats) {
         uint32* d = &g_regs[first];
         if (memcmp(d, v, n * 4) != 0) {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
             // (inside the declared instance register ranges of the packet drawn last: its next instance patches them)
             if (!native_draw::instance_regs(first - mmSQ_ALU_CONSTANT0_0, n)) ++native_draw::g_epoch;
 #endif
@@ -298,7 +298,7 @@ static void apply_regs_now(uint32 first, const uint32* v, uint32 n) {
         if (g_shadow) copy_words(&g_shadow[first], v, n);
         return;
     }
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     // Vulkan renderer only (the Metal renderer keeps the original bulk path)
     if (g_fused_small && n <= 16) {
         apply_small_regs(first, v, n);
@@ -306,7 +306,7 @@ static void apply_regs_now(uint32 first, const uint32* v, uint32 n) {
     }
 #endif
     if (memcmp(&g_regs[first], v, n * 4) != 0) {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
         if (!native_draw::checked_regs(first, n)) {  // (as apply_small_regs)
             ++native_draw::g_epoch;
             ++native_draw::g_journalBumps;
@@ -316,7 +316,7 @@ static void apply_regs_now(uint32 first, const uint32* v, uint32 n) {
         for (uint32 i = 0; i < n; i++)
             if (g_regs[first + i] != v[i]) {
                 const uint8 cls = g_reg_class[first + i];
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
                 native_draw::journal(first + i, g_regs[first + i]);
 #endif
                 note_state_change(cls, g_regs[first + i], v[i]);
@@ -412,10 +412,10 @@ static void record_overflow(Recording* rec, uint32 bytes) {
 }
 
 static void execute_one(Op op, const uint32* p, uint32 n);
-// draw runs (draw_runs.h; WWHD_VK_BATCH_RUNS, WWHD_VK_INDEX_RUNS; on by default in the normal build, =0 turns one off)
+// draw runs (draw_runs.h; TPHD_VK_BATCH_RUNS, TPHD_VK_INDEX_RUNS; on by default in the normal build, =0 turns one off)
 #include "draw_runs.h"
 bool draw_runs::hold_allowed() {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     // (a J3D draw's name or a described J3D draw waiting for the site's draw belongs to the next draw alone)
     if (native_draw::g_j3dKey || native_draw::j3ddesc::g_pending) return false;
 #endif
@@ -423,13 +423,13 @@ bool draw_runs::hold_allowed() {
 }
 
 // ---------------------------------------------------------------- submitted uniform blocks
-// (submitted_uniforms.h) WWHD_GX2_SUBMITTED_UNIFORMS=0 turns it off: draws in display lists then read
+// (submitted_uniforms.h) TPHD_GX2_SUBMITTED_UNIFORMS=0 turns it off: draws in display lists then read
 // uniform blocks from guest memory whenever the render thread executes them (the old behaviour).
 static bool submitted_uniforms_on() {
     static const bool on = [] {
-        const char* e = getenv("WWHD_GX2_SUBMITTED_UNIFORMS");
+        const char* e = getenv("TPHD_GX2_SUBMITTED_UNIFORMS");
         const bool v = !e || atoi(e) != 0;
-        LOG("[gx2] display-list uniform blocks: %s", v ? "as submitted (default)" : "read when executed (WWHD_GX2_SUBMITTED_UNIFORMS=0)");
+        LOG("[gx2] display-list uniform blocks: %s", v ? "as submitted (default)" : "read when executed (TPHD_GX2_SUBMITTED_UNIFORMS=0)");
         return v;
     }();
     return on;
@@ -451,7 +451,7 @@ const uint8_t* submitted_uniform_block(uint32 addr, uint32 size) {
     return g_snap_active ? g_snap_active->find(addr, size) : nullptr;
 }
 uint64_t submitted_uniforms_id() { return g_snap_active ? g_snap_active->id() : 0; }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 bool submitted_uniform_covers(uint32 addr, uint32 size) { return g_snap_active && g_snap_active->covers(addr, size); }  // (drawoff)
 #endif
 static bool snapshot_readable(uint32 addr, uint32 size) {
@@ -473,8 +473,8 @@ static submitted::Snapshot* submit_snapshot(uint32 list, uint32 size) {
     }
     if (!s) s = new submitted::Snapshot;
     const size_t bytes = s->build(++g_snap_ids, ranges, [](uint32 a) { return (const uint8_t*)mem::ptr(a); }, snapshot_readable);
-    // debug: WWHD_GX2_SUBMITTED_STATS=1 logs the copies made, every 1000 submissions
-    static const bool stats = getenv("WWHD_GX2_SUBMITTED_STATS") != nullptr;
+    // debug: TPHD_GX2_SUBMITTED_STATS=1 logs the copies made, every 1000 submissions
+    static const bool stats = getenv("TPHD_GX2_SUBMITTED_STATS") != nullptr;
     if (stats) {
         static uint64_t blocks = 0, total = 0;
         blocks += s->blocks();
@@ -487,7 +487,7 @@ static submitted::Snapshot* submit_snapshot(uint32 list, uint32 size) {
     }
     return s;
 }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 static auto ib_readable = [](uint32 a, uint32 n) { return snapshot_readable(a, n); };
 const submitted::Snapshot* active_snapshot() { return g_snap_active; }  // (render thread; cheapib b1)
 void apply_alu_regs(uint32_t first, const uint32_t* values, uint32_t count) { apply_regs(first, values, count); }
@@ -502,8 +502,8 @@ static void set_active_snapshot(submitted::Snapshot* s) {  // render thread
 
 // ---------------------------------------------------------------- render thread
 // Like the real GPU, command execution runs asynchronously to the game: GX2 calls append to a
-// queue that a render thread turns into Metal work. WWHD_NO_RENDER_THREAD=1 executes inline.
-static const bool g_render_thread = getenv("WWHD_NO_RENDER_THREAD") == nullptr;
+// queue that a render thread turns into Metal work. TPHD_NO_RENDER_THREAD=1 executes inline.
+static const bool g_render_thread = getenv("TPHD_NO_RENDER_THREAD") == nullptr;
 // never destroyed (no_destroy.h): the detached render thread waits on g_q_cv (with no timeout while idle) and uses the
 // queue until the process ends, also when it leaves through std::exit (the game's exit(), its main thread returning)
 static NoDestroy<std::mutex> g_q_mutex_store;
@@ -533,7 +533,7 @@ static void render_thread_main() {
             std::unique_lock<std::mutex> lk(g_q_mutex);
             g_q_waiting = true;
             if (g_q_pending.empty()) {
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
                 const gfxvk::frame_breakdown::Scope idlePart(gfxvk::frame_breakdown::Idle);  // (gfx/vulkan/frame_breakdown.h)
 #endif
                 const uint64_t idle = rprof::enabled() ? rprof::now_ns() : 0;
@@ -579,7 +579,7 @@ static void render_thread_main() {
             std::lock_guard<std::recursive_mutex> lk(g_exec_mutex);
             render::with_autorelease_pool([] {
                 execute(g_q_work.data(), (uint32)g_q_work.size());
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
                 native_draw::flush_mdi();  // (the chunk's collected multi-draw batch: nothing outside the commands records it)
                 native_draw::flush_batch();  // (the chunk's collected shader-rewrite batch: nothing outside the commands records it)
                 native_draw::j3ddesc::d1::foreign();  // (J3D described draws' run: every reader outside the commands sees it)
@@ -595,7 +595,7 @@ static void start_render_thread() {
     std::call_once(once, [] { std::thread([] { exception_report::boundary("GX2 render thread", render_thread_main); }).detach(); });
 }
 static void enqueue(Op op, const uint32* payload, uint32 n) {
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (cheapib::drop_op(op)) return;
     ib_census::top(op, payload, n, ib_readable);
 #endif
@@ -606,7 +606,7 @@ static void enqueue(Op op, const uint32* payload, uint32 n) {
     if (g_q_waiting) g_q_cv.notify_one();
 }
 static void enqueue_regs(uint32 first, const uint32* values, uint32 count) {  // OP_SET_REGS {first, values...}
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (cheapib::drop_op(OP_SET_REGS)) return;
     ib_census::top_regs(first, values, count, ib_readable);
 #endif
@@ -619,11 +619,11 @@ static void enqueue_regs(uint32 first, const uint32* values, uint32 count) {  //
 }
 
 // block the game thread until the render thread has executed everything queued so far
-// debug: WWHD_SYNC_STATS=1 logs, every 5 s, how often each caller waited for the render thread to
+// debug: TPHD_SYNC_STATS=1 logs, every 5 s, how often each caller waited for the render thread to
 // catch up (render_sync) and for how long
 enum SyncSite { kSyncShutdown, kSyncFlip, kSyncDrawDone, kSyncVsyncUncapped, kSyncVsyncFlip, kSyncSaveState, kSyncCopySurface, kSyncSites };
 static void sync_stat(int site, std::chrono::steady_clock::duration waited) {
-    static const bool on = getenv("WWHD_SYNC_STATS") != nullptr;
+    static const bool on = getenv("TPHD_SYNC_STATS") != nullptr;
     if (!on) return;
     static std::mutex mu;
     static uint64_t count[kSyncSites], ns[kSyncSites];
@@ -652,7 +652,7 @@ static void render_sync(int site = kSyncShutdown) {
         ~Done() {
             const auto waited = std::chrono::steady_clock::now() - t;
             sync_stat(site, waited);
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
             if (gfxvk::frame_breakdown::enabled()) {  // (gfx/vulkan/frame_breakdown.h)
                 const auto end = std::chrono::steady_clock::now();
                 gfxvk::frame_breakdown::game_wait(site, int64_t(std::chrono::duration_cast<std::chrono::nanoseconds>((end - waited).time_since_epoch()).count()),
@@ -675,7 +675,7 @@ static void render_sync(int site = kSyncShutdown) {
     std::unique_lock<std::mutex> lk(g_q_mutex);
     g_q_done_cv.wait(lk, [&] { return g_fence_done >= id; });
 }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 // drawoff (drawoff/drawoff.h): render_sync in two halves, the fence now and the wait later (as a DrawDone wait)
 uint64_t drawoff_fence() {
     if (!g_render_thread) return 0;
@@ -702,7 +702,7 @@ void drawoff_wait(uint64_t id) {
     }
     const auto waited = std::chrono::steady_clock::now() - t;
     sync_stat(kSyncDrawDone, waited);
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     if (gfxvk::frame_breakdown::enabled()) {  // (gfx/vulkan/frame_breakdown.h)
         const auto end = std::chrono::steady_clock::now();
         gfxvk::frame_breakdown::game_wait(kSyncDrawDone, int64_t(std::chrono::duration_cast<std::chrono::nanoseconds>((end - waited).time_since_epoch()).count()),
@@ -725,7 +725,7 @@ std::string current_draw_context() {
     return id < g_draw_context_texts.size() ? g_draw_context_texts[id] : "-";
 }
 void emit(Op op, const uint32* payload, uint32 n) {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     // a J3D description being defined (native_j3d_desc.h): the bind callees' commands are captured, never emitted
     if (native_draw::j3ddesc::t_capturing && native_draw::j3ddesc::capture(op, payload, n)) return;
 #endif
@@ -754,7 +754,7 @@ void emit(Op op, const uint32* payload, uint32 n) {
         w[0] = op | (n << 8);
         memcpy(w + 1, payload, n * 4);
         rec->pos += bytes;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         if (cheapib::on()) cheapib::note_recorded(bytes);
 #endif
         return;
@@ -776,7 +776,7 @@ static void emit_host(Op op, std::initializer_list<uint32> payload) {
     std::lock_guard<std::recursive_mutex> lk(g_exec_mutex);
     host::with_autorelease_pool([&] { execute_one(op, payload.begin(), (uint32)payload.size()); });
 }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 // cheapib stage 2 (game thread, top level): a replayed pass's vertex writes, in order with its calls
 void cheapib_vtx_emit(void* writes) {
     emit_host(OP_CHEAPIB_VTX, {uint32(uintptr_t(writes)), uint32(uint64_t(uintptr_t(writes)) >> 32)});
@@ -794,7 +794,7 @@ void framegen_camera(const uint32* words, uint32 n) {
     host::with_autorelease_pool([&] { execute_one(OP_FRAMEGEN_CAMERA, words, n); });
 }
 
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 static gfxvk::BackgroundCheckpoint& background_cache_checkpoint() {
     static gfxvk::BackgroundCheckpoint worker([] {
         host::set_thread_name("Vulkan cache save");
@@ -847,7 +847,7 @@ void shutdown_vulkan_caches() {
 
 void set_regs(uint32 first, const uint32* values, uint32 count) {
     if (!count) return;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     // a J3D description being defined (native_j3d_desc.h): register writes are captured as emit's commands are
     if (native_draw::j3ddesc::t_capturing && native_draw::j3ddesc::capture_regs(first, values, count)) return;
 #endif
@@ -870,7 +870,7 @@ void set_regs(uint32 first, const uint32* values, uint32 count) {
         enqueue_regs(first, values, count);
         return;
     }
-    std::vector<uint32> buf(n);  // WWHD_NO_RENDER_THREAD (debug)
+    std::vector<uint32> buf(n);  // TPHD_NO_RENDER_THREAD (debug)
     buf[0] = first;
     memcpy(&buf[1], values, count * 4);
     emit(OP_SET_REGS, buf.data(), n);
@@ -883,10 +883,10 @@ void execute(const uint32* words, uint32 count) {
         uint32 hdr = words[i];
         Op op = (Op)(hdr & 0xFF);
         uint32 n = hdr >> 8;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
         if ((op >= OP_COUNT && op != OP_PACKET_DEFINE && op != OP_PACKET_DRAW && op != OP_J3D_SHAPE &&
              (op < OP_PASS_BEGIN || op > OP_PASS_VIEWPORT) && op != OP_J3D_DESC_DRAW
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
              && op != OP_CHEAPIB_VTX
 #endif
              ) ||
@@ -913,7 +913,7 @@ static void set_context(uint32 ctx) {
         return;
     }
     g_shadow = it->second.data();
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     CHEAPIB_B1_ALU_WRITTEN(mmSQ_ALU_CONSTANT0_0, 0x1000)  // (cheapib b1: a context load may restore any of them)
 #endif
     // Draw writes primitive type without updating the context shadow.
@@ -938,11 +938,11 @@ static uint32 unpack_struct(const uint32* words, uint32 count, int slot) {
 }
 
 // Vulkan: GX2DrawDone queues the work instead of waiting for an idle device (the default on every
-// platform since 2026-10-07; WWHD_VK_LAZY_DRAW_DONE=0 restores the full wait). The Metal renderer
+// platform since 2026-10-07; TPHD_VK_LAZY_DRAW_DONE=0 restores the full wait). The Metal renderer
 // reads large vertex buffers straight from guest memory, so it keeps the real GPU wait.
 static bool lazy_draw_done() {
     static const bool on = [] {
-        const char* e = getenv("WWHD_VK_LAZY_DRAW_DONE");
+        const char* e = getenv("TPHD_VK_LAZY_DRAW_DONE");
         return render::vulkan() && (!e || atoi(e) != 0);
     }();
     return on;
@@ -952,7 +952,7 @@ static void execute_op(Op op, const uint32* p, uint32 n);
 // every op is counted and (sampled) timed for the render-thread profiler (render_prof.h); display-list
 // calls are not timed themselves: their ops are
 static void execute_one(Op op, const uint32* p, uint32 n) {
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (drawoff::g_census) drawoff::g_tag = op;  // (the census notes which command read a range)
 #endif
     rprof::Op kind;
@@ -961,12 +961,12 @@ static void execute_one(Op op, const uint32* p, uint32 n) {
         if (op == OP_SET_REGS) { if (n && p[0] < kNumRegs && n - 1 <= kNumRegs - p[0]) run_census::regs(g_regs, p[0], p + 1, n - 1); }
         else if (op == OP_DRAW || op == OP_DRAW_INDEXED) run_census::draw(g_regs, op, p, n, op == OP_DRAW_INDEXED);
         else if (op == OP_SWAP) { run_census::other_op(false); run_census::frame_end(); }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
         else if (op == OP_PACKET_DRAW) run_census::other_op(true);
 #endif
         else if (op != OP_NOP && op != OP_DEBUG_CONTEXT && op != OP_SUBMITTED_UNIFORMS && op != OP_CALL) run_census::other_op(false);
     }
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     // J3D described draws (native_j3d_desc_draw.h, mode 2): a command that may read or write registers ends the run
     // (its register effects settled first)
     if (op != OP_J3D_DESC_DRAW && op != OP_NOP && op != OP_DEBUG_CONTEXT && op != OP_SUBMITTED_UNIFORMS &&
@@ -980,7 +980,7 @@ static void execute_one(Op op, const uint32* p, uint32 n) {
         (op != OP_J3D_DESC_DRAW || native_draw::j3ddesc::mode() != 1)) {  // (mode 1: a description, records nothing)
         if (native_draw::g_mdiPending) native_draw::flush_mdi();
         if (native_draw::g_batchPending) native_draw::flush_batch();
-        // WWHD_VK_BATCH_AT_PASS_END: a deferred draw-batch submission, once no pass is open (never before the swap's)
+        // TPHD_VK_BATCH_AT_PASS_END: a deferred draw-batch submission, once no pass is open (never before the swap's)
         if (native_draw::g_batchSubmitPending) {
             if (op == OP_SWAP) native_draw::g_batchSubmitPending = false;
             else native_draw::batch_submit_point();
@@ -997,17 +997,17 @@ static void execute_one(Op op, const uint32* p, uint32 n) {
     switch (op) {
     case OP_DEBUG_CONTEXT: g_draw_context.store(n ? p[0] : 0, std::memory_order_relaxed); return;
     case OP_SUBMITTED_UNIFORMS:
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         // drawoff c2 (drawoff/drawoff.h): words 2-3 the call's vertex copies; 5 words: a bind's copy outside lists
         if (n == 5) { drawoff::render_vertex_overlay((void*)(uintptr_t(p[2]) | (uint64_t(p[3]) << 32))); return; }
         if (drawoff::g_vertex_on || drawoff::g_census) drawoff::render_vertex_snapshot(n >= 4 ? (void*)(uintptr_t(p[2]) | (uint64_t(p[3]) << 32)) : nullptr);
 #endif
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
         ++native_draw::g_epoch;
 #endif
         set_active_snapshot(n >= 2 ? (submitted::Snapshot*)(uintptr_t(p[0]) | (uint64_t(p[1]) << 32)) : nullptr);
         return;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     case OP_CHEAPIB_VTX:
         if (n >= 2) cheapib::vtx_apply((void*)(uintptr_t(p[0]) | (uint64_t(p[1]) << 32)));
         return;
@@ -1015,7 +1015,7 @@ static void execute_one(Op op, const uint32* p, uint32 n) {
     case OP_CALL: execute_op(op, p, n); return;
     case OP_SET_REGS: case OP_SET_PROJ_REGS: kind = rprof::kOpRegs; break;
     case OP_DRAW: case OP_DRAW_INDEXED: kind = rprof::kOpDraw; rprof::classify_draw(); break;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     case OP_PACKET_DRAW: kind = rprof::kOpDraw; rprof::classify_draw(); break;
 #endif
     case OP_CLEAR_COLOR: case OP_CLEAR_DEPTH: case OP_CLEAR_BUFFERS: kind = rprof::kOpClear; break;
@@ -1034,7 +1034,7 @@ static void execute_one(Op op, const uint32* p, uint32 n) {
         const int64_t due = render::present_due();
         if (due && (due_ticks::enabled() ? due_ticks::reached(due, steady_ns) : steady_ns() >= due)) render::service_present();
         if (due && due_ticks::enabled() && (due_ticks::g_converted == 1 || due_ticks::g_converted == 1000)) {
-            LOG("[gx2] WWHD_PRESENT_DUE_TICKS=1: held-frame due checks on the CPU counter (%llu held frames)",
+            LOG("[gx2] TPHD_PRESENT_DUE_TICKS=1: held-frame due checks on the CPU counter (%llu held frames)",
                 (unsigned long long)due_ticks::g_converted);
             ++due_ticks::g_converted;  // (logged once per mark: 1 -> 2, 1000 -> 1001)
         }
@@ -1048,12 +1048,12 @@ static void execute_one(Op op, const uint32* p, uint32 n) {
     }
 }
 
-// Test only: WWHD_TEST_RENDER_LOAD_MS=x / WWHD_TEST_GAME_LOAD_MS=x busy-wait x ms per frame on the
+// Test only: TPHD_TEST_RENDER_LOAD_MS=x / TPHD_TEST_GAME_LOAD_MS=x busy-wait x ms per frame on the
 // render thread (before each swap is executed) / on the game thread (at each GX2SwapScanBuffers):
 // the frame time of a slower computer, for measuring frame pacing (docs/performance.md).
-// WWHD_TEST_GAME_LOAD_MS=x:y busy-waits x ms at the swap of a logic step's frame and y ms at an
+// TPHD_TEST_GAME_LOAD_MS=x:y busy-waits x ms at the swap of a logic step's frame and y ms at an
 // in-between frame's (the uneven passes of a phone whose game thread is the bottleneck).
-// WWHD_TEST_RENDER_LOAD_MS=x:y likewise on the render thread (a logic frame's and an in-between frame's swap).
+// TPHD_TEST_RENDER_LOAD_MS=x:y likewise on the render thread (a logic frame's and an in-between frame's swap).
 static void test_frame_load(const char* name, bool hold = false) {
     const char* e = getenv(name);
     const char* colon = e ? strchr(e, ':') : nullptr;
@@ -1064,7 +1064,7 @@ static void test_frame_load(const char* name, bool hold = false) {
 }
 
 static void execute_op(Op op, const uint32* p, uint32 n) {
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     // a packet's lowered state holds while only register writes that change nothing and its own instances come
     // (native_draw.h); any other command may change what the full draw would resolve (a packet definition: when it
     // changes the packet, native_draw::define; pass descriptions: native_pass.h, no state; a layout projection: its
@@ -1087,7 +1087,7 @@ static void execute_op(Op op, const uint32* p, uint32 n) {
     switch (op) {
     case OP_NOP: break;
     case OP_SET_REGS:
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
         if (native_draw::j3ddesc::g_trace) native_draw::j3ddesc::trace_write(p[0], n - 1);  // (debug)
 #endif
         apply_regs(p[0], p + 1, n - 1);
@@ -1099,12 +1099,12 @@ static void execute_op(Op op, const uint32* p, uint32 n) {
         break;
     case OP_DRAW_INDEXED:
         if (forward::g_check) [[unlikely]] forward_check_draw();
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
         if (native_draw::j3ddesc::g_pending) native_draw::j3ddesc::site_draw(g_regs, p, n);  // (verify)
 #endif
         render::draw(g_regs, p[0], p[1], p[2], p[3], p[4], p[5]);
         if (forward::g_check) [[unlikely]] forward_check_drawn();
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
         native_draw::g_j3dKey = 0;  // (taken by the Vulkan draw; any other renderer leaves it)
 #endif
         break;
@@ -1128,9 +1128,9 @@ static void execute_op(Op op, const uint32* p, uint32 n) {
         break;
     }
     case OP_COPY_SURFACE: {
-        // debug: WWHD_GX2_DELAY_COPY=ms stalls the render thread before each surface copy (a slow
+        // debug: TPHD_GX2_DELAY_COPY=ms stalls the render thread before each surface copy (a slow
         // or busy render thread; reproduced the agl boot crash every time before GX2CopySurface waited)
-        static const int delay = getenv("WWHD_GX2_DELAY_COPY") ? atoi(getenv("WWHD_GX2_DELAY_COPY")) : 0;
+        static const int delay = getenv("TPHD_GX2_DELAY_COPY") ? atoi(getenv("TPHD_GX2_DELAY_COPY")) : 0;
         if (delay) std::this_thread::sleep_for(std::chrono::milliseconds(delay));
         uint32 src = unpack_struct(p, kSurfaceWords, 0);
         const uint32* q = p + kSurfaceWords;
@@ -1140,7 +1140,7 @@ static void execute_op(Op op, const uint32* p, uint32 n) {
         break;
     }
     case OP_COPY_TO_SCAN: render::copy_to_scan(unpack_struct(p, kColorBufferWords, 0), p[kColorBufferWords]); break;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     case OP_CALL: {
         static thread_local int depth = 0;  // (drawoff: top-level calls in its trace, every list in its census)
         // cheapib b1 (cheapib_b1.h): a top-level call of a replayed in-between re-emits the logic pass's commands
@@ -1173,8 +1173,8 @@ static void execute_op(Op op, const uint32* p, uint32 n) {
         draw_done(lazy_draw_done(), n && p[0]);
         break;
     case OP_SWAP: {
-        static const bool load = getenv("WWHD_TEST_RENDER_LOAD_MS") != nullptr;
-        if (load) test_frame_load("WWHD_TEST_RENDER_LOAD_MS", n >= 2 && p[1]);  // (x:y: y ms for an in-between frame)
+        static const bool load = getenv("TPHD_TEST_RENDER_LOAD_MS") != nullptr;
+        if (load) test_frame_load("TPHD_TEST_RENDER_LOAD_MS", n >= 2 && p[1]);  // (x:y: y ms for an in-between frame)
         if (n) render::set_frame_aspect(gx2::bitsf(p[0]));  // aspect ratio from the next frame on (aspect.cpp)
         if (n >= 3 && p[2]) render::request_capture();
         if (n >= 5 && present_observer::enabled())
@@ -1185,17 +1185,17 @@ static void execute_op(Op op, const uint32* p, uint32 n) {
             latency_test::render_swap(++swaps, render::frame_count());
         }
         render::swap();
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         if (drawoff::flip_time()) ::note_frames_done();
 #endif
         if (latency_test::on()) {
             static uint64_t swapped = 0;
             latency_test::render_swapped(++swapped);
         }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         if (drawoff::g_census || drawoff::g_trace || drawoff::g_vertex_on) drawoff::render_swap();  // (the render frame's end)
 #endif
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
         native_draw::frame_end();
         if (native_pass::on()) native_pass::frame_end();
         native_draw::j3ddesc::d1::frame_end();
@@ -1253,7 +1253,7 @@ static void execute_op(Op op, const uint32* p, uint32 n) {
             render::g_backend->framegen_layout(g_regs[mmCB_COLOR0_BASE], g_regs[mmCB_COLOR0_TILE] & 0xFFFF, g_regs[mmCB_COLOR0_FRAG],
                                                g_regs[mmDB_DEPTH_BASE]);
         break;
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     case OP_PACKET_DEFINE: native_draw::define(p, n); break;
     case OP_PASS_BEGIN: native_pass::begin(p, n); break;
     case OP_PASS_LOAD: native_pass::load(p, n); break;
@@ -1272,7 +1272,7 @@ static void execute_op(Op op, const uint32* p, uint32 n) {
         using namespace native_draw;
         const Packet* pk = n >= kDrawHead ? packet(p[0]) : nullptr;
         if (!pk) break;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         if (drawoff::g_census) drawoff::g_tag = OP_PACKET_DRAW | (pk->site << 8);
 #endif
         const uint32 kind = p[1], blocks = p[2] & 0xFF, hasVertex = (p[2] >> 8) & 1, noFetch = (p[2] >> 9) & 1,
@@ -1338,7 +1338,7 @@ static void execute_op(Op op, const uint32* p, uint32 n) {
         std::lock_guard<std::mutex> lk(g_q_mutex);
         g_fence_done = std::max<uint64_t>(g_fence_done, p[0]);
         g_q_done_cv.notify_all();
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         if (drawoff::g_trace) drawoff::render_fence(p[0]);
 #endif
         break;
@@ -1394,7 +1394,7 @@ using namespace gx2;
 // vsync_granule_ticks: 4, 2, 1; 6 at 40 fps), and every vsync count below is in ticks, rounded to
 // granules, so at 30/60 fps (granule 4) the timing is the 59.94 Hz one exactly.
 static uint64_t g_swap_count = 0, g_flip_count = 0;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 static bool g_c2_swapped = false;  // drawoff c2: no GX2WaitForVsync since the last swap (game thread)
 #endif
 namespace gx2 { uint64_t flips_presented() { return __atomic_load_n(&g_flip_count, __ATOMIC_RELAXED); } }  // live fps in the title
@@ -1479,8 +1479,8 @@ static std::atomic<int> g_uncapped{-1};  // -1: not read from the environment ye
 bool gx2::uncapped() {
     int v = g_uncapped.load(std::memory_order_relaxed);
     if (v < 0) {
-        const char* any = getenv("WWHD_UNCAPPED");
-        const char* vk = getenv("WWHD_VK_UNCAPPED");
+        const char* any = getenv("TPHD_UNCAPPED");
+        const char* vk = getenv("TPHD_VK_UNCAPPED");
         v = (any && !strcmp(any, "1")) || (vk && !strcmp(vk, "1") && render::vulkan()) ? 1 : 0;
         int expected = -1;
         g_uncapped.compare_exchange_strong(expected, v);
@@ -1497,10 +1497,10 @@ void gx2::set_uncapped(bool on) {
 // only the host presentation limit, retaining the accelerated virtual-vsync waits.
 static bool uncapped_benchmark() { return gx2::uncapped() && !mods::fast_forward_active(); }
 
-// debug: WWHD_LOG_FLIP_PACING=1 logs, every 300 flips, the intervals between flips (the frame times
+// debug: TPHD_LOG_FLIP_PACING=1 logs, every 300 flips, the intervals between flips (the frame times
 // the game sees) and what the flips waited for
 static void log_flip_pacing(const PendingFlip& f) {
-    static const bool on = getenv("WWHD_LOG_FLIP_PACING") != nullptr;
+    static const bool on = getenv("TPHD_LOG_FLIP_PACING") != nullptr;
     if (!on) return;
     using clk = std::chrono::steady_clock;
     static clk::time_point last{};
@@ -1522,12 +1522,12 @@ static void log_flip_pacing(const PendingFlip& f) {
     intervals.clear();
     waitSum = 0;
 }
-// debug: WWHD_TRACE_FLIPS=file writes a line per flip: when it executed, when its frame was
+// debug: TPHD_TRACE_FLIPS=file writes a line per flip: when it executed, when its frame was
 // swapped, when it was due (steady clock, ms), the tick it was due on and the tick it counts as
 // (they differ when it moved the grid), whether it was an in-between frame, and the granule. With
-// WWHD_TRACE_STEPS (interp.cpp) for the frame pacing at 120/240 fps.
+// TPHD_TRACE_STEPS (interp.cpp) for the frame pacing at 120/240 fps.
 static FILE* trace_flips_file() {
-    static FILE* out = getenv("WWHD_TRACE_FLIPS") ? fopen(getenv("WWHD_TRACE_FLIPS"), "w") : nullptr;
+    static FILE* out = getenv("TPHD_TRACE_FLIPS") ? fopen(getenv("TPHD_TRACE_FLIPS"), "w") : nullptr;
     return out;
 }
 static void trace_flip(const PendingFlip& f, std::chrono::steady_clock::time_point dueAt, uint64_t due, uint64_t at) {
@@ -1537,7 +1537,7 @@ static void trace_flip(const PendingFlip& f, std::chrono::steady_clock::time_poi
     fprintf(out, "%.3f %.3f %.3f %llu %llu %d %d\n", ms(std::chrono::steady_clock::now()), ms(f.at), ms(dueAt), (unsigned long long)due,
             (unsigned long long)at, int(!f.step), int(vsync_granule()));
 }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 // drawoff c2 (drawoff::flip_time): when the render thread finished each frame (vsync clock), so a flip the game notices
 // only at its next GX2 call counts at the time it could have executed
 static std::atomic<uint64_t> g_done_id[64];
@@ -1567,7 +1567,7 @@ static void update_flips() {  // g_flip_mutex held
         if ((!uncapped_benchmark() && due > now) || render::frames_completed() < g_pending_flips.front().swap) break;
         uint64_t at = now / vsync_granule() * vsync_granule();
         // Preserve the actual scheduler target BEFORE this flip may move its grid.
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
         const bool breakdown = gfxvk::frame_breakdown::enabled();  // (gfx/vulkan/frame_breakdown.h)
 #else
         constexpr bool breakdown = false;
@@ -1578,15 +1578,15 @@ static void update_flips() {  // g_flip_mutex held
             int64_t shift = g_vsync_shift.load(std::memory_order_relaxed);
             int64_t t = vsync_clock_now();
             const int64_t dueTime = kVsyncClock.time(due, shift);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
             if (drawoff::flip_time()) {  // (the frame's render end, not before its due time)
                 int64_t done;
                 if (frame_done_time(g_pending_flips.front().swap, done)) t = std::min(t, std::max(dueTime, done));
             }
 #endif
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
             // drawoff c2: a frame reaches the render thread a pass later (one swap in flight), so its flip may come up to a
-            // frame later and keep the grid (drawoff::grid_keep_frames; WWHD_DRAWOFF_GRID_KEEP=0: off). Counted as missed
+            // frame later and keep the grid (drawoff::grid_keep_frames; TPHD_DRAWOFF_GRID_KEEP=0: off). Counted as missed
             // vsyncs, a third of the c2 flips moved the grid (0.5 % without c2), and every move re-rounded the next step
             // slots by up to a frame: the logic frames came unevenly (phone p99 30.6 ms against 25.4 without c2)
             at = vsync_pacing::flip_executed(kVsyncClock, shift, due, t, vsync_granule(),
@@ -1609,7 +1609,7 @@ static void update_flips() {  // g_flip_mutex held
                 std::chrono::duration_cast<std::chrono::nanoseconds>(dueAt.time_since_epoch()).count(),
                 due, shiftBefore, g_vsync_shift.load(std::memory_order_relaxed), uint32_t(vsync_granule()),
                 game_clock::shifted(), uncapped_benchmark());
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
         if (breakdown) {
             const auto ns = [](std::chrono::steady_clock::time_point t) {
                 return int64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(t.time_since_epoch()).count()); };
@@ -1633,17 +1633,17 @@ static bool late_flip_pending() {  // g_flip_mutex held
     const auto& front = g_pending_flips.front();
     return flip_due(front) <= vsync_index() && render::frames_completed() < front.swap;
 }
-// GX2WaitForVsync's sleeps: hot_wait.h (WWHD_VSYNC_HOT_WAIT_US) spins the short ones
+// GX2WaitForVsync's sleeps: hot_wait.h (TPHD_VSYNC_HOT_WAIT_US) spins the short ones
 static uint64_t g_hot_waits = 0, g_hot_wait_ns = 0, g_cold_waits = 0;
 // The default follows the frame rate mode, which Settings and the 6 key change while the game runs, so it is chosen
 // per wait (game thread); each change of the applied value is logged with its reason.
 static int64_t vsync_hot_wait_us() {  // 0: off
     static const char* const env = [] {  // null: not set
-        const char* e = getenv("WWHD_VSYNC_HOT_WAIT_US");
+        const char* e = getenv("TPHD_VSYNC_HOT_WAIT_US");
         return e && *e ? e : nullptr;
     }();
-    const char* why = env ? "WWHD_VSYNC_HOT_WAIT_US" : nullptr;  // (null: the off default of this device, not logged)
-#ifdef WWHD_VK_SMOOTH
+    const char* why = env ? "TPHD_VSYNC_HOT_WAIT_US" : nullptr;  // (null: the off default of this device, not logged)
+#ifdef TPHD_VK_SMOOTH
     const bool thirty = interp::mode() == 0;  // (gfx/vulkan/smooth_defaults.h)
     const int64_t v = gfxvk::smooth_defaults::vsync_hot_wait_applied_us(env, thirty);
     if (!env && gfxvk::smooth_defaults::vsync_hot_wait_us(false))
@@ -1678,7 +1678,7 @@ static void vsync_park(std::chrono::steady_clock::time_point tp, std::chrono::st
     if (tp > now) g_hot_wait_ns += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(tp - now).count());
     static auto last = now;
     if (now - last >= std::chrono::seconds(30)) {
-        LOG("[gx2] hot vsync waits: %llu spun (%.1f ms), %llu slept (longer than WWHD_VSYNC_HOT_WAIT_US) in %.0f s",
+        LOG("[gx2] hot vsync waits: %llu spun (%.1f ms), %llu slept (longer than TPHD_VSYNC_HOT_WAIT_US) in %.0f s",
             (unsigned long long)g_hot_waits, g_hot_wait_ns / 1e6, (unsigned long long)g_cold_waits,
             std::chrono::duration<double>(now - last).count());
         g_hot_waits = g_hot_wait_ns = g_cold_waits = 0;
@@ -1704,7 +1704,7 @@ static bool wait_for_late_flip(std::chrono::steady_clock::time_point deadline) {
     }
     return false;
 }
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 static void ready_flip_before_resume() {
     bool needsSync;
     {
@@ -1723,7 +1723,7 @@ static void ready_flip_before_resume() {
 
 // Hang watchdog: when the game has not swapped a frame for 3 s, log what the render thread and every
 // guest thread are doing (again every 15 s, at most 6 times per stall); the log file is written
-// line by line, so the dump survives a force-stop. WWHD_NO_WATCHDOG=1 turns it off. A legitimate
+// line by line, so the dump survives a force-stop. TPHD_NO_WATCHDOG=1 turns it off. A legitimate
 // pause (the app in the background, a debugger) logs it too, at most 6 times.
 // Idea from SwitchWakerHD (thanks @Pulpparty / @depende3000).
 static std::atomic<uint64_t> g_watch_swaps{0};
@@ -1768,7 +1768,7 @@ static void watchdog_thread() {
             LOG("[watchdog] no frame for %.1f s (swap %llu). Render queue locked", std::chrono::duration<double>(now - lastChange).count(),
                 (unsigned long long)swaps);
         threads::dump_state();
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         cheapib::watchdog_dump();  // (debug: the J3D pipeline's worker queues, cheapib.cpp)
 #endif
     }
@@ -1777,8 +1777,8 @@ static void watchdog_thread() {
 HLE(gx2, GX2Init) {
     static std::once_flag watchdog;
     std::call_once(watchdog, [] {
-        const char* e = getenv("WWHD_NO_WATCHDOG");
-        if (e && *e && strcmp(e, "0")) LOG("[watchdog] off (WWHD_NO_WATCHDOG)");
+        const char* e = getenv("TPHD_NO_WATCHDOG");
+        if (e && *e && strcmp(e, "0")) LOG("[watchdog] off (TPHD_NO_WATCHDOG)");
         else std::thread(watchdog_thread).detach();
     });
     set_default_state();
@@ -1804,7 +1804,7 @@ HLE(gx2, GX2GetContextStateDisplayList) {
 }
 
 // ---------------------------------------------------------------- display lists
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 static std::atomic<uint64_t> g_native_list_serial{1};
 uint64_t native_draw::list_serial() { return g_native_list_serial.load(std::memory_order_relaxed); }
 #define NATIVE_LIST_SERIAL() g_native_list_serial.fetch_add(1, std::memory_order_relaxed)
@@ -1813,7 +1813,7 @@ uint64_t native_draw::list_serial() { return g_native_list_serial.load(std::memo
 #endif
 HLE(gx2, GX2BeginDisplayListEx) {
     NATIVE_LIST_SERIAL();
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (drawoff::g_trace) drawoff::note_begin_list(c->lr);
     if (drawoff::lists_on()) drawoff::list_begin(arg(c, 0));  // (its vertex copies: drawoff/drawoff.h)
 #endif
@@ -1827,7 +1827,7 @@ HLE(gx2, GX2BeginDisplayListEx) {
 }
 HLE(gx2, GX2EndDisplayList) {
     NATIVE_LIST_SERIAL();
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (drawoff::lists_on()) {  // (its vertex ranges / copies: drawoff/drawoff.h)
         const Recording* r = recording();
         drawoff::list_end(r && r->start ? r->pos - r->start : 0);
@@ -1864,14 +1864,14 @@ static void call_display_list(uint32 list, uint32 size) {
     NATIVE_LIST_SERIAL();
     if (Recording* rec = recording(); rec && rec->start) {
         if (submitted_uniforms_on()) g_rec_calls[rec - g_recs].push_back(list);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
         if (drawoff::c2_notes()) drawoff::nested_call(list);  // (its vertex ranges join this list's: drawoff/drawoff.h)
 #endif
         emit(OP_CALL, {list, size});
         return;
     }
-#ifdef WWHD_DECOMP_FAST
-    if (cheapib::drop_call(list, size)) return;  // (WWHD_CHEAPIB=9: a replayed painter's call)
+#ifdef TPHD_DECOMP_FAST
+    if (cheapib::drop_call(list, size)) return;  // (TPHD_CHEAPIB=9: a replayed painter's call)
     if (drawoff::g_trace) drawoff::note_call(list, size);
     if (drawoff::copies_on()) drawoff::list_call(list);  // (a list recorded with vertex copies in an earlier pass: drain)
     if (void* v = drawoff::vertex_snapshot(list, size)) {  // c2: the list's dynamic vertex ranges as they are now
@@ -1888,7 +1888,7 @@ static void call_display_list(uint32 list, uint32 size) {
     emit(OP_CALL, {list, size});
     if (s) emit_host(OP_SUBMITTED_UNIFORMS, {});
 }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 // drawoff c2 (gx2_resources.cpp GX2SetAttribBuffer outside lists): the bind's copy goes to the render thread in order
 void gx2::drawoff_vertex_overlay(void* v) {
     if (!v) return;
@@ -1901,7 +1901,7 @@ HLE(gx2, GX2DirectCallDisplayList) { NATIVE_COVERAGE(kCallList, c->lr, 1, arg(c,
 
 // ---------------------------------------------------------------- draws
 // (native_coverage.h: a draw recorded into a display list counts as "list")
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 #define COVERAGE_DRAW(count_, mesh_)                                                                              \
     do {                                                                                                          \
         if (native_draw::coverage::on()) {                                                                        \
@@ -2145,8 +2145,8 @@ HLE(gx2, GX2FreeTilingAperture) {
 }
 HLE(gx2, GX2CopySurface) {
     NATIVE_COVERAGE(kCopy, c->lr, 1, 0);
-    // debug: WWHD_COPYDBG=1 logs each copy as issued (thread, caller, source and destination images)
-    static const bool dbg = getenv("WWHD_COPYDBG") != nullptr;
+    // debug: TPHD_COPYDBG=1 logs each copy as issued (thread, caller, source and destination images)
+    static const bool dbg = getenv("TPHD_COPYDBG") != nullptr;
     if (dbg)
         LOG("[copydbg] issue t=%.3f thread %08X lr %08X src %08X img %08X dst %08X img %08X size %X", timebase::now() / (double)timebase::kTicksPerSec,
             threads::current_thread(), c->lr, arg(c, 0), ld32(arg(c, 0) + 0x24), arg(c, 3), ld32(arg(c, 3) + 0x24), ld32(arg(c, 3) + 0x20));
@@ -2182,43 +2182,43 @@ HLE(gx2, GX2Flush) { emit_host(OP_FLUSH, {}); }
 HLE(gx2, GX2DrawDone) {
     BlockingScope b;
     emit_host(OP_DRAW_DONE, {});
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (drawoff::g_census) drawoff::census_dd();
-    if (drawoff::defer_draw_done(c->lr)) {  // (WWHD_DRAWOFF=1: waited for before the next painter)
+    if (drawoff::defer_draw_done(c->lr)) {  // (TPHD_DRAWOFF=1: waited for before the next painter)
         ret(c, 1);
         return;
     }
 #endif
     render_sync(kSyncDrawDone);
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (drawoff::g_census) drawoff::draw_done_returned();
 #endif
     ret(c, 1);
 }
 namespace dtrace { void on_swap(uint64_t swap, uint64_t steps); }
 HLE(gx2, GX2SwapScanBuffers) {
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     if (drawoff::g_trace || drawoff::g_census) drawoff::note_swap();
 #endif
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
     if (native_draw::coverage::on()) native_draw::coverage::swap();
     native_draw::j3ddesc::game_swap();
 #endif
     const uint64_t watchSwap = g_watch_swaps.fetch_add(1, std::memory_order_relaxed) + 1;
-    // test aid for the watchdog: WWHD_TEST_HANG_AT=<swap>:<seconds> stops the game's thread in that swap
+    // test aid for the watchdog: TPHD_TEST_HANG_AT=<swap>:<seconds> stops the game's thread in that swap
     static const std::pair<uint64_t, unsigned> hangAt = [] {
-        const char* e = getenv("WWHD_TEST_HANG_AT");
+        const char* e = getenv("TPHD_TEST_HANG_AT");
         unsigned long long at = 0;
         unsigned secs = 0;
         if (e && sscanf(e, "%llu:%u", &at, &secs) == 2) return std::pair<uint64_t, unsigned>{at, secs};
         return std::pair<uint64_t, unsigned>{0, 0};
     }();
     if (hangAt.first && watchSwap == hangAt.first) {
-        LOG("[test] WWHD_TEST_HANG_AT: the game's thread stops for %u s at swap %llu", hangAt.second, (unsigned long long)watchSwap);
+        LOG("[test] TPHD_TEST_HANG_AT: the game's thread stops for %u s at swap %llu", hangAt.second, (unsigned long long)watchSwap);
         std::this_thread::sleep_for(std::chrono::seconds(hangAt.second));
     }
-    // debug: WWHD_TRACE_SWAP=n logs the guest call chain of the first n swaps
-    static int trace = getenv("WWHD_TRACE_SWAP") ? atoi(getenv("WWHD_TRACE_SWAP")) : 0;
+    // debug: TPHD_TRACE_SWAP=n logs the guest call chain of the first n swaps
+    static int trace = getenv("TPHD_TRACE_SWAP") ? atoi(getenv("TPHD_TRACE_SWAP")) : 0;
     if (trace > 0) {
         trace--;
         char buf[256];
@@ -2242,13 +2242,13 @@ HLE(gx2, GX2SwapScanBuffers) {
     const bool hold = steps == lastSteps;
     lastSteps = steps;
     {
-        static const bool load = getenv("WWHD_TEST_GAME_LOAD_MS") != nullptr;
-        if (load) test_frame_load("WWHD_TEST_GAME_LOAD_MS", hold);
+        static const bool load = getenv("TPHD_TEST_GAME_LOAD_MS") != nullptr;
+        if (load) test_frame_load("TPHD_TEST_GAME_LOAD_MS", hold);
     }
     // Opt-in correctness capture: select the guest frame before it enters
     // the asynchronous render queue. Renderer-frame parity is not a game clock.
-    static const char* captureCounter = getenv("WWHD_TEST_CAPTURE_LOAD_COUNTER");
-    static const char* captureStep = getenv("WWHD_TEST_CAPTURE_LOAD_STEP");
+    static const char* captureCounter = getenv("TPHD_TEST_CAPTURE_LOAD_COUNTER");
+    static const char* captureStep = getenv("TPHD_TEST_CAPTURE_LOAD_STEP");
     bool capture = false;
     // the last full-state load; without one, a portable state's first frame in its stage (fixed seed)
     const bool fullLoad = ss::last_load_frame() != 0;
@@ -2292,7 +2292,7 @@ HLE(gx2, GX2SwapScanBuffers) {
             present_observer::fail("diagnostic swap ID ordering/reset mismatch");
         g_pending_flips.push_back({g_swap_count, std::chrono::steady_clock::now(), !hold});
     }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     g_c2_swapped = true;
     drawoff::note_swap_script(g_swap_count, ld32(GD(0x101FF560)));  // (test: dump names, drawoff.h; mTimer)
 #endif
@@ -2301,8 +2301,8 @@ HLE(gx2, GX2SwapScanBuffers) {
     // them, as on the Wii U (gfx/depth_peek.h)
     gfx::depth_peek::wait_answered();
     dtrace::on_swap(g_swap_count, steps);
-    // debug: WWHD_LOG_SLOW_SWAP=ms logs swaps that came more than ms after the previous one
-    static const double slow_ms = getenv("WWHD_LOG_SLOW_SWAP") ? atof(getenv("WWHD_LOG_SLOW_SWAP")) : 0;
+    // debug: TPHD_LOG_SLOW_SWAP=ms logs swaps that came more than ms after the previous one
+    static const double slow_ms = getenv("TPHD_LOG_SLOW_SWAP") ? atof(getenv("TPHD_LOG_SLOW_SWAP")) : 0;
     if (slow_ms > 0) {
         static auto prev = std::chrono::steady_clock::now();
         auto now = std::chrono::steady_clock::now();
@@ -2312,20 +2312,20 @@ HLE(gx2, GX2SwapScanBuffers) {
     }
     // Console/file output is synchronous: routine performance reporting must not
     // introduce a stall on the game thread during ordinary play.
-    static const bool report_stats = getenv("WWHD_VK_STATS") || getenv("WWHD_LOG_FLIP_PACING") || getenv("WWHD_SCHED_STATS");
+    static const bool report_stats = getenv("TPHD_VK_STATS") || getenv("TPHD_LOG_FLIP_PACING") || getenv("TPHD_SCHED_STATS");
     if (report_stats && g_swap_count % 300 == 1) {
         static auto last = std::chrono::steady_clock::now();
         auto now = std::chrono::steady_clock::now();
         double s = std::chrono::duration<double>(now - last).count();
         last = now;
         LOG("[gx2] frame %llu, %.1f swaps/s, swap interval %u", (unsigned long long)g_swap_count, 300 / s, g_swap_interval);
-        if (getenv("WWHD_SCHED_STATS")) threads::report_sched();
+        if (getenv("TPHD_SCHED_STATS")) threads::report_sched();
     }
 }
 HLE(gx2, GX2GetSwapStatus) {
     std::lock_guard<std::mutex> lk(g_flip_mutex);
     update_flips();
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     // drawoff c2 (drawoff/drawoff.h): one swap in flight counts as flipped, so sead's waitForSwap ends with the
     // flips one swap behind (the cap); further behind, the game waits as before
     if (const uint32_t ahead = drawoff::swaps_ahead(); ahead && g_swap_count > g_flip_count && g_swap_count - g_flip_count <= ahead) {
@@ -2341,7 +2341,7 @@ HLE(gx2, GX2GetSwapStatus) {
 HLE(gx2, GX2SetSwapInterval) { g_swap_interval = std::max<uint32>(arg(c, 0), 1); }
 namespace gx2 { uint32_t swap_interval() { return g_swap_interval; } }  // GX2GetSwapInterval (gx2_tphd.cpp)
 HLE(gx2, GX2WaitForVsync) {
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
     struct VsyncRow {  // (gfx/vulkan/frame_breakdown.h)
         int64_t start = gfxvk::frame_breakdown::enabled() ? int64_t(gfxvk::frame_breakdown::now_ns()) : 0;
         ~VsyncRow() { if (start) gfxvk::frame_breakdown::game_vsync(start, int64_t(gfxvk::frame_breakdown::now_ns())); }
@@ -2356,7 +2356,7 @@ HLE(gx2, GX2WaitForVsync) {
         update_flips();
         return;
     }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     // (c2: the part of the wait before the awaited flip is due, the display's pacing, leaves interp's pass cost,
     // drawoff.h take_flip_wait_ns. The part after it, a frame the render thread has not finished yet, is the pass's
     // cost: left out too, a render thread slower than the game hid its frames' cost, interp planned in-between frames
@@ -2367,7 +2367,7 @@ HLE(gx2, GX2WaitForVsync) {
             if (!drawoff::c2()) return;
             t = steady_ns();
             std::lock_guard<std::mutex> lk(g_flip_mutex);
-            if (drawoff::render_cost() && !g_pending_flips.empty())  // (WWHD_DRAWOFF_RENDER_COST=0: all left out)
+            if (drawoff::render_cost() && !g_pending_flips.empty())  // (TPHD_DRAWOFF_RENDER_COST=0: all left out)
                 due = std::chrono::duration_cast<std::chrono::nanoseconds>(
                           tick_time(flip_due(g_pending_flips.front())).time_since_epoch()).count();
         }
@@ -2387,9 +2387,9 @@ HLE(gx2, GX2WaitForVsync) {
         }
     }
 #endif
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     static const bool readyFlipWait = [] {
-        const char* value = getenv("WWHD_VK_READY_FLIP_WAIT");
+        const char* value = getenv("TPHD_VK_READY_FLIP_WAIT");
         return render::vulkan() && value && !strcmp(value, "1");
     }();
     if(readyFlipWait) {
@@ -2415,10 +2415,10 @@ HLE(gx2, GX2WaitForVsync) {
     }
 #endif
     static const bool preciseSleep = [] {
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
         // Vulkan renderer's pacing (docs/vulkan.md); the Metal renderer keeps plain sleeping
         if (!render::vulkan()) return false;
-        const char* value = getenv("WWHD_VSYNC_PRECISE");
+        const char* value = getenv("TPHD_VSYNC_PRECISE");
 #ifdef __APPLE__
         // Avoid the measured macOS sleep overshoot; explicit zero opts out.
         return !value || atoi(value) != 0;
@@ -2432,9 +2432,9 @@ HLE(gx2, GX2WaitForVsync) {
     const uint64_t granule = vsync_granule();
     const auto deadline = tick_time((vsync_index() / granule + 1) * granule);  // the next (virtual) vsync
     if (wait_for_late_flip(deadline)) return;
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     static const bool readyFlipPark = [] {
-        const char* value = getenv("WWHD_VK_READY_FLIP_PARK");
+        const char* value = getenv("TPHD_VK_READY_FLIP_PARK");
         return render::vulkan() && value && !strcmp(value, "1");
     }();
     vsync_park(deadline, deadline, preciseSleep,
@@ -2445,7 +2445,7 @@ HLE(gx2, GX2WaitForVsync) {
     std::lock_guard<std::mutex> lk(g_flip_mutex);
     update_flips();
     static uint64_t calls = 0;
-    if (getenv("WWHD_LOG_VSYNC") && ++calls % 60 == 0)
+    if (getenv("TPHD_LOG_VSYNC") && ++calls % 60 == 0)
         LOG("[gx2] vsync %llu: swaps %llu flips %llu pending %zu", (unsigned long long)vsync_index(),
             (unsigned long long)g_swap_count, (unsigned long long)g_flip_count, g_pending_flips.size());
 }

@@ -2,7 +2,7 @@
 // HUD fades (hud_fade.h has the rules) and the game's HUD parts the port hides: the options, the
 // per-step reading, and what aspect.cpp's Pane hooks ask.
 //
-// Panes (the game's HUD layout, found with WWHD_PLAYCTX_LOG=2 / WWHD_ASPECT_TRACE_FRAME):
+// Panes (the game's HUD layout, found with TPHD_PLAYCTX_LOG=2 / TPHD_ASPECT_TRACE_FRAME):
 //   L_HeartAll_00 the hearts, L_Rupy_00 the rupee counter, L_MagicBar_00 the magic bar. Each is faded
 //   through its own alpha (nw::lyt::Pane +0x45) for the matrix calculation, which passes it on to the
 //   children that inherit alpha; fully faded it isn't drawn at all.
@@ -11,7 +11,7 @@
 //   P_SetSeatASpecial_00 (A and its seat): only in TV layouts (the GamePad's own screens keep theirs).
 //
 // Options (settings.ini hudFadeHearts, hudFadeRupees, hudFadeMagic; all off by default; tests:
-// WWHD_HUD_FADE=hearts,rupees,magic, not saved). WWHD_HUD_FADE_LOG=1 logs what each wants on change.
+// TPHD_HUD_FADE=hearts,rupees,magic, not saved). TPHD_HUD_FADE_LOG=1 logs what each wants on change.
 #include "hud_fade.h"
 
 #include <atomic>
@@ -39,7 +39,7 @@ constexpr const char* kCluster[] = {"N_X_00", "N_Y_00", "N_R_00", "P_B_00", "P_Z
 constexpr uint32_t kPaneName = 0x80;
 
 std::atomic<int> g_on[kCount] = {-1, -1, -1};
-const char* test_env() { return getenv("WWHD_HUD_FADE"); }
+const char* test_env() { return getenv("TPHD_HUD_FADE"); }
 bool option(int e) {
     int v = g_on[e].load(std::memory_order_relaxed);
     if (v >= 0) return v != 0;
@@ -53,20 +53,20 @@ bool option(int e) {
 }
 bool any_on() { return option(kHearts) || option(kRupees) || option(kMagic); }
 bool log_on() {
-    static const bool on = getenv("WWHD_HUD_FADE_LOG") != nullptr;
+    static const bool on = getenv("TPHD_HUD_FADE_LOG") != nullptr;
     return on;
 }
 
 // the large Picto Box view (controls plan P8): the finder's black frame (PictographBox_00 N_Frame_00: P_FramerT_00,
 // P_FrameL_00, P_FramerR_00, P_FrameB_00) isn't drawn while the finder is up; the game draws the scene on the whole
 // screen behind it, so the picture fills it. The photo is still the finder's part (its corner marks stay).
-// Option hudLargePicto (WWHD_LARGE_PICTO for tests, not saved), off by default.
+// Option hudLargePicto (TPHD_LARGE_PICTO for tests, not saved), off by default.
 std::atomic<int> g_large_picto{-1};
 std::atomic<bool> g_picto_frame_hidden{false};
 bool large_picto_option() {
     int v = g_large_picto.load(std::memory_order_relaxed);
     if (v >= 0) return v != 0;
-    if (const char* e = getenv("WWHD_LARGE_PICTO"); e && *e) v = atoi(e) != 0;
+    if (const char* e = getenv("TPHD_LARGE_PICTO"); e && *e) v = atoi(e) != 0;
     else {
         std::string s;
         v = hostui::get("hudLargePicto", s) && s == "1";
@@ -98,7 +98,7 @@ void set_hud_fade_on(int e, bool on) {
 bool large_picto_on() { return large_picto_option(); }
 void set_large_picto_on(bool on) {
     g_large_picto.store(on, std::memory_order_relaxed);
-    if (!getenv("WWHD_LARGE_PICTO")) hostui::set("hudLargePicto", on ? "1" : "0");
+    if (!getenv("TPHD_LARGE_PICTO")) hostui::set("hudLargePicto", on ? "1" : "0");
 }
 
 void hud_fade_step(const playctx::PlayContext& c) {

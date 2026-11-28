@@ -84,6 +84,6 @@ inline bool write_endpoint_to(const char *path, uint64_t render_frame,
   return complete && valid;
 }
 inline bool write_endpoint(uint64_t render_frame) {
-  return write_endpoint_to(std::getenv("WWHD_PROCESS_PEAK_RSS"), render_frame);
+  return write_endpoint_to(std::getenv("TPHD_PROCESS_PEAK_RSS"), render_frame);
 }
 } // namespace process_peak_rss

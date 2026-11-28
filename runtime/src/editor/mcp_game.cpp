@@ -13,11 +13,11 @@
 #include "../runtime.h"
 #include "../savestate.h"
 
-#ifndef WWHD_EDITOR_MCP
-#define WWHD_EDITOR_MCP 1
+#ifndef TPHD_EDITOR_MCP
+#define TPHD_EDITOR_MCP 1
 #endif
-#if WWHD_EDITOR_MCP && !defined(__ANDROID__)
-#define WWHD_MCP_LISTENS 1
+#if TPHD_EDITOR_MCP && !defined(__ANDROID__)
+#define TPHD_MCP_LISTENS 1
 #include "../build_info.h"
 #include "../overlay/hostui.h"
 #include "../screenshot.h"
@@ -25,14 +25,14 @@
 #include "mcp.h"
 #include "mcp_server.h"
 #else
-#define WWHD_MCP_LISTENS 0
+#define TPHD_MCP_LISTENS 0
 #endif
 
 namespace editor_mcp {
 std::string export_folder() {
     return (std::filesystem::path(ss::states_dir()).parent_path() / "editor-exports").string();
 }
-#if WWHD_MCP_LISTENS
+#if TPHD_MCP_LISTENS
 namespace {
 namespace fs = std::filesystem;
 constexpr auto kCommandWait = std::chrono::seconds(120);  // a warp or a model preparation may take a while
@@ -295,17 +295,17 @@ void user_picked(const std::string& path) {
 }
 
 void start_for_tests() {
-    const char* port = std::getenv("WWHD_TEST_EDITOR_MCP");
-    const char* token = std::getenv("WWHD_TEST_EDITOR_MCP_TOKEN");
+    const char* port = std::getenv("TPHD_TEST_EDITOR_MCP");
+    const char* token = std::getenv("TPHD_TEST_EDITOR_MCP_TOKEN");
     if (!port || !*port || !available()) return;
     std::lock_guard<std::mutex> lk(g_mu);
     if (g_server.running()) return;
     const std::string t = token ? token : "";
     if (t.size() != 64 || t.find_first_not_of("0123456789abcdef") != std::string::npos) {
-        LOG("[editor] WWHD_TEST_EDITOR_MCP: WWHD_TEST_EDITOR_MCP_TOKEN must be 64 hex digits; the interface stays off");
+        LOG("[editor] TPHD_TEST_EDITOR_MCP: TPHD_TEST_EDITOR_MCP_TOKEN must be 64 hex digits; the interface stays off");
         return;
     }
-    if (const char* a = std::getenv("WWHD_TEST_EDITOR_MCP_ANSWER"))
+    if (const char* a = std::getenv("TPHD_TEST_EDITOR_MCP_ANSWER"))
         g_test_answer = std::string(a) == "allow" ? 1 : std::string(a) == "session" ? 2 : std::string(a) == "deny" ? -1 : 0;
     std::string why;
     if (!start(t, std::atoi(port), why)) {
@@ -316,7 +316,7 @@ void start_for_tests() {
 }
 
 #else
-// built without the interface (-DWWHD_EDITOR_MCP=OFF) or Android: nothing listens, the switch is not shown
+// built without the interface (-DTPHD_EDITOR_MCP=OFF) or Android: nothing listens, the switch is not shown
 bool available() { return false; }
 bool set_on(bool on, std::string& why) { return on ? (why = "this build has no MCP interface", false) : true; }
 Status status() { return {}; }
@@ -324,7 +324,7 @@ std::string status_line() { return "MCP: off"; }
 std::string client_command(const Status&) { return {}; }
 std::string desktop_config(const Status&) { return {}; }
 bool renew_token(std::string& why) { return why = "this build has no MCP interface", false; }
-// --mcp where nothing can listen (Android, or built with -DWWHD_EDITOR_MCP=OFF): it only says so
+// --mcp where nothing can listen (Android, or built with -DTPHD_EDITOR_MCP=OFF): it only says so
 void launch(bool mcp) {
     if (mcp) LOG("[editor] --mcp: this build has no Claude / MCP access (not on Android, or built without it)");
 }

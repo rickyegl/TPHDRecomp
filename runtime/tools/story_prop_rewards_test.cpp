@@ -30,9 +30,9 @@ using namespace story_items::prop_rewards;
 #ifdef STORY_PROP_REWARDS_RUNTIME_TEST
 static void runtime_contract() {
 #ifdef _WIN32
-    _putenv_s("WWHD_NATIVE_ACTOR_TRACE", "1");
+    _putenv_s("TPHD_NATIVE_ACTOR_TRACE", "1");
 #else
-    setenv("WWHD_NATIVE_ACTOR_TRACE", "1", 1);
+    setenv("TPHD_NATIVE_ACTOR_TRACE", "1", 1);
 #endif
     auto map = [](uint32_t at, uint32_t bytes) {
 #ifdef _WIN32

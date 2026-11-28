@@ -290,7 +290,7 @@ void report_done(int slot, bool ok, const std::string& why) {
 std::string state_dir() {
     static const std::string dir = [] {
         std::string d;
-        if (const char* e = getenv("WWHD_STATE_DIR")) d = e;
+        if (const char* e = getenv("TPHD_STATE_DIR")) d = e;
         else {
 #ifdef __APPLE__
             d=std::string(getenv("HOME")?getenv("HOME"):".")+"/Library/Application Support/wwhd/states";
@@ -370,7 +370,7 @@ const uint32_t kStageName = GD(0x1046F0B0) + 0x5134;  // dStage_startStage_c (ne
 }  // namespace
 
 std::string stage_name() {
-    if (const char* e = getenv("WWHD_STATE_STAGE_ADDR")) {
+    if (const char* e = getenv("TPHD_STATE_STAGE_ADDR")) {
         uint32_t a = (uint32_t)strtoul(e, nullptr, 16);
         return std::string((const char*)mem::ptr(a), strnlen((const char*)mem::ptr(a), 8));
     }
@@ -466,18 +466,18 @@ bool write_memory_slot(int slot,const Header& h,const Writer& metadata,const std
 
 // the build kind this executable writes into its full states (full_state_header.h kBuildKindMask)
 constexpr uint32_t kOwnBuildKind =
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
     2;
-#elif defined(WWHD_DECOMP)
+#elif defined(TPHD_DECOMP)
     1;
 #else
     0;
 #endif
 // scripted comparisons load one full state into builds of different kinds (tools/gametest, the decomp build's A/B
-// checks): their test variables, or WWHD_STATE_ANY_BUILD=1, allow it; a player's load is refused
+// checks): their test variables, or TPHD_STATE_ANY_BUILD=1, allow it; a player's load is refused
 bool cross_build_allowed() {
     static const bool on = [] {
-        for (const char* t : {"WWHD_STATE_ANY_BUILD", "WWHD_STATE_LOAD_AT", "WWHD_TEST_LOAD"})
+        for (const char* t : {"TPHD_STATE_ANY_BUILD", "TPHD_STATE_LOAD_AT", "TPHD_TEST_LOAD"})
             if (const char* v = getenv(t); v && *v && strcmp(v, "0")) return true;
         return false;
     }();
@@ -843,7 +843,7 @@ bool do_save_streaming(int slot, const std::string& destination, std::function<v
 // Android about to end the game for lack of memory (memory_trim.h, save_refused): the save is refused with a message
 // instead of being started (GreenNaugahyde/ZeldaWWHDRecompAndroid v0.9.9, issue #51). Automatic states stay quiet.
 int save_min_headroom_mb() {
-    static const int v = getenv("WWHD_STATE_MIN_HEADROOM_MB") ? atoi(getenv("WWHD_STATE_MIN_HEADROOM_MB")) : memory_trim::kSaveMinHeadroomMb;
+    static const int v = getenv("TPHD_STATE_MIN_HEADROOM_MB") ? atoi(getenv("TPHD_STATE_MIN_HEADROOM_MB")) : memory_trim::kSaveMinHeadroomMb;
     return v;
 }
 bool do_save(int slot,const std::string& destination = {},std::function<void(bool,const std::string&)> done = {}) {
@@ -1099,7 +1099,7 @@ void track_events() {
     if (ld8(kEventRun)) g_event_wait = 5;
     else if (g_event_wait > 0) g_event_wait--;
 }
-// test aid: WWHD_TEST_WARP_FORCE=1 lets WWHD_TEST_WARP_AT warps through cutscenes, events and messages (a scripted
+// test aid: TPHD_TEST_WARP_FORCE=1 lets TPHD_TEST_WARP_AT warps through cutscenes, events and messages (a scripted
 // tour through many places must not stop at the first event a place starts)
 static bool g_warp_force = false;
 bool player_has_control(Cpu* c, std::string& why) {
@@ -1460,7 +1460,7 @@ void do_portable_save(Cpu* c, int slot) {
     report_done(slot, true, "");
 }
 
-// test aid WWHD_TEST_FIXED_SEED=1 (fixed_seed.h): fixed random seeds and loading-frame offset at
+// test aid TPHD_TEST_FIXED_SEED=1 (fixed_seed.h): fixed random seeds and loading-frame offset at
 // the first gameplay frame and after each state load, for repeatable comparison runs
 const bool g_fixed_seed = fixed_seed::enabled();
 fixed_seed::BootGate g_fixed_seed_boot;
@@ -1471,7 +1471,7 @@ void apply_fixed_seed(const char* when) {
     const auto a = fixed_seed::apply([](uint32_t ea) { return ld32(ea); }, [](uint32_t ea, uint32_t v) { st32(ea, v); },
                                      GD(0x101FF9D4), GD(0x104B5730), GD(0x101FF558),
                                      GD(0x101FF560));  // cM_rnd seeds, JPA emitter seed, g_Counter.mCounter0, mTimer
-    LOG("[test] WWHD_TEST_FIXED_SEED: %s: cM_rnd seeds %u %u %u (were %u %u %u), particle seed %u (was %08X), mCounter0 %u "
+    LOG("[test] TPHD_TEST_FIXED_SEED: %s: cM_rnd seeds %u %u %u (were %u %u %u), particle seed %u (was %08X), mCounter0 %u "
         "(was %u, mTimer %u)",
         when, fixed_seed::kSeeds[0], fixed_seed::kSeeds[1], fixed_seed::kSeeds[2], a.seeds_before[0], a.seeds_before[1],
         a.seeds_before[2], fixed_seed::kParticleSeed, a.particle_seed_before, a.counter0_after, a.counter0_before, a.timer);
@@ -1592,8 +1592,8 @@ int g_full_setting = -1;  // -1: not read yet
 std::string full_cfg_path() { return state_dir() + "/full_save_states.cfg"; }
 int full_env() {  // 1 / 0 forced by the environment, -1 not forced
     static const int v = [] {
-        if (const char* e = getenv("WWHD_FULL_SAVE_STATES")) return atoi(e) != 0 ? 1 : 0;
-        for (const char* t : {"WWHD_STATE_SAVE_AT", "WWHD_STATE_LOAD_AT", "WWHD_TEST_SAVE", "WWHD_TEST_LOAD"})
+        if (const char* e = getenv("TPHD_FULL_SAVE_STATES")) return atoi(e) != 0 ? 1 : 0;
+        for (const char* t : {"TPHD_STATE_SAVE_AT", "TPHD_STATE_LOAD_AT", "TPHD_TEST_SAVE", "TPHD_TEST_LOAD"})
             if (getenv(t)) return 1;
         return -1;
     }();
@@ -1615,7 +1615,7 @@ bool newer_is_portable(int slot) {
     return port;
 }
 
-// test aid: WWHD_STATE_SAVE_AT=frame:slot,...  WWHD_STATE_LOAD_AT=frame:slot,... (TV frames; with WWHD_TEST_FIXED_SEED
+// test aid: TPHD_STATE_SAVE_AT=frame:slot,...  TPHD_STATE_LOAD_AT=frame:slot,... (TV frames; with TPHD_TEST_FIXED_SEED
 // counted from the first gameplay frame). Game time instead of TV frames: an entry sN:slot is due once the logic
 // step count (interp::logic_steps) reaches N, an entry tN:slot once g_Counter.mTimer (the game's gameplay step
 // counter: no loading frames) does. A build slower than the TV clock (a step the game thread misses under host
@@ -1952,7 +1952,7 @@ void set_save_profile(const mods::save_profile::Selection& selected,const mods::
         throw mods::save_profile::Error("Save profile must be selected before any state-slot access");
     if(!selected.empty()) {
         std::filesystem::path directory;
-        if(const char* configured=getenv("WWHD_STATE_DIR"))directory=configured;
+        if(const char* configured=getenv("TPHD_STATE_DIR"))directory=configured;
         else {
 #ifdef __APPLE__
             directory=std::string(getenv("HOME")?getenv("HOME"):".")+"/Library/Application Support/wwhd/states";
@@ -2013,7 +2013,7 @@ conv::AutoSaveTimer g_auto_timer;  // game thread
 int g_auto_slot = 0;               // the auto save being written (game thread)
 
 // At start, once the title screen or the file select is up (the game finished booting). Scripted
-// runs (WWHD_NO_HOST_INPUT) ignore the setting; WWHD_AT_START=intro|last|slotN sets it for one start.
+// runs (TPHD_NO_HOST_INPUT) ignore the setting; TPHD_AT_START=intro|last|slotN sets it for one start.
 void service_at_start() {
     static bool done = false;
     if (done) return;
@@ -2021,8 +2021,8 @@ void service_at_start() {
     if (st != "sea_T" && st != "Name" && !quitprompt::gameplay_stage(st)) return;
     done = true;
     conv::StartChoice choice;
-    if (const char* e = getenv("WWHD_AT_START")) choice = conv::parse_start(e);
-    else if (!getenv("WWHD_NO_HOST_INPUT")) choice = conv_options().start;
+    if (const char* e = getenv("TPHD_AT_START")) choice = conv::parse_start(e);
+    else if (!getenv("TPHD_NO_HOST_INPUT")) choice = conv_options().start;
     if (choice.what == conv::Start::kIntro) return;
     const int slot = choice.what == conv::Start::kLastSession ? conv::kLastSessionSlot : choice.slot;
     if (!slot_info(slot).used) {
@@ -2069,7 +2069,7 @@ void set_auto_save_minutes(int minutes) {
 }
 
 bool save_last_session(int timeout_ms) {
-    if (!conv::last_session_enabled(getenv("WWHD_LAST_SESSION"), getenv("WWHD_NO_HOST_INPUT") != nullptr)) return false;
+    if (!conv::last_session_enabled(getenv("TPHD_LAST_SESSION"), getenv("TPHD_NO_HOST_INPUT") != nullptr)) return false;
     if (!in_gameplay() || g_loading.load()) return false;
     g_conv_result = 0;
     g_psave_req = conv::kLastSessionSlot;
@@ -2091,20 +2091,20 @@ void service_file_save(Cpu* c);
 
 void service(Cpu* c) {
     crashrec::service();
-    static const bool step_source = (fixed_seed::set_step_source(&interp::logic_steps), true);  // WWHD_TEST_STEP_CLOCK
+    static const bool step_source = (fixed_seed::set_step_source(&interp::logic_steps), true);  // TPHD_TEST_STEP_CLOCK
     (void)step_source;
     if (g_fixed_seed && g_fixed_seed_boot.due(ld32(GD(0x101FF560)))) {
         fixed_seed::set_boot_frame(render::frame_count());
-        LOG("[test] WWHD_TEST_FIXED_SEED: TV frame %llu (logic step %llu) counts as frame %llu for scripted test aids%s",
+        LOG("[test] TPHD_TEST_FIXED_SEED: TV frame %llu (logic step %llu) counts as frame %llu for scripted test aids%s",
             (unsigned long long)render::frame_count(), (unsigned long long)interp::logic_steps(),
-            (unsigned long long)fixed_seed::kBootFrame, fixed_seed::step_clock() ? " (WWHD_TEST_STEP_CLOCK: logic steps)" : "");
+            (unsigned long long)fixed_seed::kBootFrame, fixed_seed::step_clock() ? " (TPHD_TEST_STEP_CLOCK: logic steps)" : "");
         apply_fixed_seed("first gameplay frame");
     }
-    // test aids (TV frames): WWHD_STATE_SAVE_AT / WWHD_STATE_LOAD_AT for full states,
-    // WWHD_PORTABLE_SAVE_AT / WWHD_PORTABLE_LOAD_AT for portable ones; WWHD_PORTABLE_LOAD=file loads
+    // test aids (TV frames): TPHD_STATE_SAVE_AT / TPHD_STATE_LOAD_AT for full states,
+    // TPHD_PORTABLE_SAVE_AT / TPHD_PORTABLE_LOAD_AT for portable ones; TPHD_PORTABLE_LOAD=file loads
     // that portable state as soon as a Quest Log is being played (a state from a bug report)
-    static const std::vector<Timed> save_at = parse_timed("WWHD_STATE_SAVE_AT"), load_at = parse_timed("WWHD_STATE_LOAD_AT"),
-                                    psave_at = parse_timed("WWHD_PORTABLE_SAVE_AT"), pload_at = parse_timed("WWHD_PORTABLE_LOAD_AT");
+    static const std::vector<Timed> save_at = parse_timed("TPHD_STATE_SAVE_AT"), load_at = parse_timed("TPHD_STATE_LOAD_AT"),
+                                    psave_at = parse_timed("TPHD_PORTABLE_SAVE_AT"), pload_at = parse_timed("TPHD_PORTABLE_LOAD_AT");
     if (!save_at.empty() || !load_at.empty() || !psave_at.empty() || !pload_at.empty()) {
         static uint64_t last = 0;
         uint64_t f = fixed_seed::script_frame(render::frame_count());
@@ -2136,20 +2136,20 @@ void service(Cpu* c) {
         last = f;
     }
     static bool env_load = [] {
-        if (const char* e = getenv("WWHD_PORTABLE_LOAD")) request_load_portable_file(e);
+        if (const char* e = getenv("TPHD_PORTABLE_LOAD")) request_load_portable_file(e);
         return true;
     }();
     (void)env_load;
     track_events();
     service_at_start();
     service_auto_save();
-    // test aid: WWHD_TEST_WARP_AT=frame:stage:room:point[,...] enters that stage (the world editor's warp, the game's
+    // test aid: TPHD_TEST_WARP_AT=frame:stage:room:point[,...] enters that stage (the world editor's warp, the game's
     // own stage change at a spawn point) at each TV frame; a warp the game refuses then (no control yet) is retried
     // every 30 frames until the next one is due. frame:stage:room:@x:y:z:angle is the editor's position form (Link's
     // restart point in that room, as a void-out restarts it), for rooms without a spawn point of their own
     static std::vector<std::pair<uint64_t, Warp>> warps = [] {
         std::vector<std::pair<uint64_t, Warp>> v;
-        const char* e = getenv("WWHD_TEST_WARP_AT");
+        const char* e = getenv("TPHD_TEST_WARP_AT");
         for (std::string all = e ? e : ""; !all.empty();) {
             const size_t comma = all.find(',');
             const std::string item = all.substr(0, comma);
@@ -2183,7 +2183,7 @@ void service(Cpu* c) {
             } else if (!pending && f >= tried + 30) {
                 tried = f;
                 pending = true;
-                static const bool force = getenv("WWHD_TEST_WARP_FORCE") && atoi(getenv("WWHD_TEST_WARP_FORCE"));
+                static const bool force = getenv("TPHD_TEST_WARP_FORCE") && atoi(getenv("TPHD_TEST_WARP_FORCE"));
                 g_warp_force = force;
                 request_warp(warps[next].second, [](bool ok, const std::string&) {
                     if (ok) done = true;
@@ -2201,12 +2201,12 @@ void service(Cpu* c) {
         case fixed_seed::LoadGate::kLoading: apply_fixed_seed("portable state: loading the new stage"); break;
         case fixed_seed::LoadGate::kArrived:
             apply_fixed_seed("portable state: first frame in the new stage");
-            // the load-relative capture's start after a portable load (WWHD_TEST_CAPTURE_LOAD_STEP; gx2_core.cpp)
+            // the load-relative capture's start after a portable load (TPHD_TEST_CAPTURE_LOAD_STEP; gx2_core.cpp)
             g_seeded_arrival_step = interp::logic_steps();
             g_seeded_arrival_counter = ld32(GD(0x101FF560));
             g_seeded_arrival_frame = render::frame_count();
             break;
-        case fixed_seed::LoadGate::kTimedOut: LOG("[test] WWHD_TEST_FIXED_SEED: portable state: no stage change seen"); break;
+        case fixed_seed::LoadGate::kTimedOut: LOG("[test] TPHD_TEST_FIXED_SEED: portable state: no stage change seen"); break;
         default: break;
         }
     }
@@ -2214,8 +2214,8 @@ void service(Cpu* c) {
     watch_arrival(c);
     controller_reapply::service(c);
     guestmods::service(c);  // story layouts dropped by a load: built for the loaded item screen
-    // test aid: WWHD_STATE_DUMP=n dumps the n TV frames after each save/load (state_<save|load><slot>_<k>.png)
-    static const int dump = getenv("WWHD_STATE_DUMP") ? atoi(getenv("WWHD_STATE_DUMP")) : 0;
+    // test aid: TPHD_STATE_DUMP=n dumps the n TV frames after each save/load (state_<save|load><slot>_<k>.png)
+    static const int dump = getenv("TPHD_STATE_DUMP") ? atoi(getenv("TPHD_STATE_DUMP")) : 0;
     if (int slot = g_save_req.load()) {
         if (do_save(slot)) {
             g_save_req = 0;

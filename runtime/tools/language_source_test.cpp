@@ -122,9 +122,9 @@ int main() {
     config::save_dir = (root / "save").string();
     fs::create_directories(root / "save");
 #ifdef _WIN32
-    _putenv_s("WWHD_LANG_DIR", "");
+    _putenv_s("TPHD_LANG_DIR", "");
 #else
-    unsetenv("WWHD_LANG_DIR");
+    unsetenv("TPHD_LANG_DIR");
 #endif
 
     assert(fs::path(game_lang::sources_dir()) == lang);

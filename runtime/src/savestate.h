@@ -67,8 +67,8 @@ struct Reader {
 //     with the recorded progress; it is not an exact snapshot.
 //   - full (debugging): slotN.bin, the whole running game (~300 MB of guest memory, contains game code
 //     and data: never share it). On when the "Full save states" setting is on, with
-//     WWHD_FULL_SAVE_STATES=1, and for the scripted test variables (WWHD_STATE_SAVE_AT /
-//     WWHD_STATE_LOAD_AT / WWHD_TEST_SAVE / WWHD_TEST_LOAD) unless WWHD_FULL_SAVE_STATES=0.
+//     TPHD_FULL_SAVE_STATES=1, and for the scripted test variables (TPHD_STATE_SAVE_AT /
+//     TPHD_STATE_LOAD_AT / TPHD_TEST_SAVE / TPHD_TEST_LOAD) unless TPHD_FULL_SAVE_STATES=0.
 // Loading a slot loads whichever kind it holds (the newer file if it holds both).
 constexpr int kSlots = 5;
 struct SlotInfo {
@@ -98,12 +98,12 @@ void request_load(int slot);
 // the request mutex. Parsing failures may complete synchronously.
 void request_load(int slot, std::function<void(bool,const std::string&)> done);
 void request_load_portable_file(const std::string& path, std::function<void(bool,const std::string&)> done);
-void request_load_portable_file(const std::string& path);  // a .wwstate anywhere (WWHD_PORTABLE_LOAD)
+void request_load_portable_file(const std::string& path);  // a .wwstate anywhere (TPHD_PORTABLE_LOAD)
 bool full_states();                     // save button / shortcuts make full states
 void set_full_states(bool on);          // the setting (kept in the states folder)
 SavePath save_path();                   // auto (Android streaming, desktop fast), streaming, fast
 void set_save_path(SavePath path);      // stored beside the full-state option
-bool full_states_forced();              // the environment decides (WWHD_FULL_SAVE_STATES or test variables)
+bool full_states_forced();              // the environment decides (TPHD_FULL_SAVE_STATES or test variables)
 std::string bug_report_text();          // paths of the newest portable state and of cking.sav, for a bug report
 std::string states_dir();               // where slots live (created on first use)
 // Main selects immutable identity/paths before recovery or any state-slot access.
@@ -163,7 +163,7 @@ void service(Cpu* c);
 uint32_t snap_ld32(uint32_t ea);
 
 uint64_t last_load_frame();
-// WWHD_TEST_FIXED_SEED: TV frame, logic step and g_Counter.mTimer of the first frame in a portable state's stage
+// TPHD_TEST_FIXED_SEED: TV frame, logic step and g_Counter.mTimer of the first frame in a portable state's stage
 // (0: none); the load-relative capture starts from them when no full state was loaded
 uint64_t seeded_arrival_frame();
 uint64_t seeded_arrival_step();

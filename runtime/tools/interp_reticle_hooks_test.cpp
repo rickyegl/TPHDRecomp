@@ -84,8 +84,8 @@ static void draw(bool boomerang, int slot, uint32_t source,
 }
 
 int main() {
-    setenv("WWHD_RETICLE_FIX", "1", 1);
-    unsetenv("WWHD_RETICLE_TRACE");
+    setenv("TPHD_RETICLE_FIX", "1", 1);
+    unsetenv("TPHD_RETICLE_TRACE");
     void* mapped = mmap(ppc_ptr(base), bytes, PROT_READ | PROT_WRITE,
                         MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0);
     assert(mapped == ppc_ptr(base));

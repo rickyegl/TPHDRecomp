@@ -1,12 +1,12 @@
-// Decomp build (CMake WWHD_DECOMP=ON, docs/decomp-build.md): the game functions of the decompilation
+// Decomp build (CMake TPHD_DECOMP=ON, docs/decomp-build.md): the game functions of the decompilation
 // run as compiled C++ in place of the recompiled code. Every decompiled function has a slot (generated
 // hooks.cpp, tools/decomp_build/gen.py); its hook_X entry runs the decompiled code or, when the slot is
 // off, the recompiled original f_X_orig.
 //
 // By default every slot is on, except functions a guest mod hooks (the mod's check sits in the
 // recompiled original) and the ones the recompiler kept (g_recomp_decomp_kept). Debug switches, all off
-// by default (decomp.cpp): WWHD_DECOMP, WWHD_DECOMP_FUNCS, WWHD_DECOMP_EXCLUDE, WWHD_DECOMP_STATS,
-// WWHD_DECOMP_GUARD, WWHD_DECOMP_FRAMES.
+// by default (decomp.cpp): TPHD_DECOMP, TPHD_DECOMP_FUNCS, TPHD_DECOMP_EXCLUDE, TPHD_DECOMP_STATS,
+// TPHD_DECOMP_GUARD, TPHD_DECOMP_FRAMES.
 #pragma once
 #include <cstdint>
 #include <cstring>
@@ -50,7 +50,7 @@ extern const uint32_t kGuestHooked[];
 extern const unsigned kNumGuestHooked;
 namespace mods {  // decomp_mods.cpp
 // at decomp::init, after the guest mods registered: true when a hooked function is missing from kGuestHooked (fast
-// mode; every game function then runs recompiled this start); WWHD_DECOMP_MOD_HOOKS_PROBE=FILE writes the hooks, exits
+// mode; every game function then runs recompiled this start); TPHD_DECOMP_MOD_HOOKS_PROBE=FILE writes the hooks, exits
 bool decide();
 bool all_recompiled();
 // decomp_mod_hooked after init: a fast build stops when a natively entered function is hooked late
@@ -69,20 +69,20 @@ void init();
 // address of the original's call instruction (decomp.cpp call_lr). Every entry into a decompiled body sets it on the
 // Cpu that body then runs on (decomp::call, call_debug, gmem_call's direct slot, decomp_lcall, gabi.h NativeScope) and
 // restores the caller's value from a local on exit; it is read only inside such a body, through that same Cpu.
-// native calls (gabi.h WWHD_GLUE_FUNC, game build): per slot, 1 while the slot may be entered natively (on,
-// routed to its f_X, not frame-exact, not hooked by a guest mod, no debug switch, WWHD_DECOMP_NATIVE not 0);
+// native calls (gabi.h TPHD_GLUE_FUNC, game build): per slot, 1 while the slot may be entered natively (on,
+// routed to its f_X, not frame-exact, not hooked by a guest mod, no debug switch, TPHD_DECOMP_NATIVE not 0);
 // null: no native calls. Cleared, never set again, while the game runs (decomp::mod_hooked).
 extern "C" __attribute__((visibility("default"))) uint8_t* g_decomp_native_ok;
 // real native calls (gabi.h NativeReg / lcall): per slot a register-exact function's native entry and its signature
 // (0: not entered that way; cleared by decomp_mod_hooked); null: none. g_decomp_exact bit 0: register-exact native
-// entries pass no guest registers, bit 1: they poison them (WWHD_DECOMP_POISON=1).
+// entries pass no guest registers, bit 1: they poison them (TPHD_DECOMP_POISON=1).
 struct GabiNativeEntry {
     void* fn;
     uint32_t sig;
     uint32_t reserved;
 };
 extern "C" __attribute__((visibility("default"))) GabiNativeEntry* g_decomp_native_entry;
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 // fast mode (gabi.h GABI_FAST, the same layout): the enabled native entries by guest address, for call_ptr / vtables
 struct GabiPtrEntry {
     uint32_t addr;
@@ -93,34 +93,34 @@ extern "C" __attribute__((visibility("default"))) const GabiPtrEntry* g_decomp_p
 extern "C" __attribute__((visibility("default"))) uint32_t g_decomp_ptr_mask;
 extern "C" __attribute__((visibility("default"))) const GabiPtrEntry* g_decomp_call_tab;
 extern "C" __attribute__((visibility("default"))) const PpcFunc* g_decomp_hle_tab;
-#ifdef WWHD_DECOMP_FAST_MUTEX
+#ifdef TPHD_DECOMP_FAST_MUTEX
 using GabiHleDirect = uint32_t (*)(Cpu* c, uint32_t r3);  // gabi.h GABI_FAST_MUTEX
 extern "C" __attribute__((visibility("default"))) const GabiHleDirect* g_decomp_hle_direct;
 #endif
 #endif
 extern "C" __attribute__((visibility("default"))) uint8_t g_decomp_exact;
-#ifdef WWHD_DECOMP_FAST_A3_FN
+#ifdef TPHD_DECOMP_FAST_A3_FN
 extern "C" __attribute__((visibility("default"))) uint8_t g_decomp_a3_off;  // gabi.h GABI_A3_FN (decomp.cpp)
 #endif
-#ifdef WWHD_DECOMP_FAST_LEAF
+#ifdef TPHD_DECOMP_FAST_LEAF
 extern "C" __attribute__((visibility("default"))) uint8_t g_decomp_leaf_off;  // gabi.h GABI_LEAF (decomp.cpp)
 #endif
-#ifdef WWHD_DECOMP_FAST_NSTATS
+#ifdef TPHD_DECOMP_FAST_NSTATS
 extern "C" __attribute__((visibility("default"))) uint64_t* g_decomp_nstats;  // gabi.h GABI_NSTATS (decomp.cpp)
 #endif
-#ifdef WWHD_DECOMP_FAST_NOCHECK
+#ifdef TPHD_DECOMP_FAST_NOCHECK
 extern "C" __attribute__((visibility("default"))) uint8_t g_decomp_nocheck_off;  // gabi.h GABI_NOCHECK (decomp.cpp)
 #endif
-#ifdef WWHD_DECOMP_FAST_CHECKCOUNT
+#ifdef TPHD_DECOMP_FAST_CHECKCOUNT
 extern "C" __attribute__((visibility("default"))) uint64_t* g_decomp_checkcount;  // gabi.h GABI_CHECKCOUNT (decomp.cpp)
 #endif
-#ifdef WWHD_DECOMP_FAST_PTR_SUB
+#ifdef TPHD_DECOMP_FAST_PTR_SUB
 extern "C" __attribute__((visibility("default"))) uint8_t g_decomp_ptr_sub;  // gabi.h GABI_PTR_SUB (decomp.cpp)
 #endif
-#if defined(WWHD_DECOMP_FAST_PTR_FRONT) || defined(WWHD_DECOMP_FAST_CALL_FRONT)
+#if defined(TPHD_DECOMP_FAST_PTR_FRONT) || defined(TPHD_DECOMP_FAST_CALL_FRONT)
 extern "C" __attribute__((visibility("default"))) uint8_t g_decomp_front_off;  // gabi.h GABI_PTR_FRONT / _CALL_FRONT (decomp.cpp)
 #endif
-#ifdef WWHD_DECOMP_FAST_HOSTRT_DIRECT
+#ifdef TPHD_DECOMP_FAST_HOSTRT_DIRECT
 extern "C" __attribute__((visibility("default"))) const PpcFunc* g_decomp_hostrt_tab;  // gabi.h GABI_HOSTRT_DIRECT (decomp.cpp)
 #endif
 // a guest mod or the port hooks the function with recompiled-table ordinal `ordinal` (every g_mod_hook_flags
@@ -128,7 +128,7 @@ extern "C" __attribute__((visibility("default"))) const PpcFunc* g_decomp_hostrt
 extern "C" void decomp_mod_hooked(uint32_t ordinal);
 namespace decomp {
 
-// debug only (0 unless WWHD_DECOMP_STATS / WWHD_DECOMP_GUARD are set)
+// debug only (0 unless TPHD_DECOMP_STATS / TPHD_DECOMP_GUARD are set)
 extern int g_debug;
 void call_debug(Cpu* c, Slot& s);
 
@@ -150,7 +150,7 @@ inline void call(Cpu* c, int i) {
 // (ppc_dispatch -> f_X -> ppc_host_call -> hook_X -> call), with the same guest state: registers, r1, LR and
 // memory are what the decompiled callee sees either way, and an exception still reaches the outer
 // ppc_host_call boundary. Kept on the dispatch table: frame-exact functions (kFrameExact: every call into
-// one and every guest call made by one, unless WWHD_DECOMP_DIRECT=all, a measurement switch), slots that are off, debug runs (call_debug), an
+// one and every guest call made by one, unless TPHD_DECOMP_DIRECT=all, a measurement switch), slots that are off, debug runs (call_debug), an
 // unsealed dispatch table, an entry the table no longer routes to f_X, and a function a guest mod or the
 // port hooks after start-up (its g_mod_hook_flags byte).
 struct DirectEntry {
@@ -197,7 +197,7 @@ inline uint32_t call_lr(uint32_t caller, uint32_t target, int kind, uint32_t lr)
 }
 
 // call_lr and direct_slot by call site (call_lr.h CallSite; decomp.cpp sites_init): per slot, the targets of the
-// original's calls with both answers, made once at init after direct_init; null: none (WWHD_DECOMP_SITES=0, or
+// original's calls with both answers, made once at init after direct_init; null: none (TPHD_DECOMP_SITES=0, or
 // before init), every guest call asks call_lr and direct_slot
 extern CallerSites* g_callers;
 // a guest call from slot index `caller` to `target` (kind 1: through CTR): the LR it gets (`lr` when call_lr leaves it

@@ -137,7 +137,7 @@ int main(int argc, char** argv) {
         ImVec2 yes = button_center(popup(), kQuit);
         assert(click_at(yes) == Answer::Quit); settle(); assert(quits == 2);
     }
-    // A test run's answer (WWHD_TEST_QUIT_ANSWER) once the question is up.
+    // A test run's answer (TPHD_TEST_QUIT_ANSWER) once the question is up.
     {
         in_game = false;
         // after the mouse, Quit Game (clicked last) keeps the focus; the keyboard picks it up from there

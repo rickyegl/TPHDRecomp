@@ -1,6 +1,6 @@
 // Per-frame breakdown rows in the stutter trace: frame_breakdown.h
 #include "frame_breakdown.h"
-#ifdef WWHD_VK_SMOOTH
+#ifdef TPHD_VK_SMOOTH
 #include "stutter_trace.h"
 #include "runtime.h"
 #include <array>
@@ -20,12 +20,12 @@ Hold pendingHold;  // render thread
 }
 bool enabled() {
     static const bool on = [] {
-        const char* e = std::getenv("WWHD_VK_FRAME_BREAKDOWN");
+        const char* e = std::getenv("TPHD_VK_FRAME_BREAKDOWN");
         const bool requested = e && !std::strcmp(e, "1");
         const bool value = requested && stutter::trace().enabled();
         if (requested)
             LOG("[vulkan frame breakdown] %s: per-frame render-thread parts, even-pacing presents, game flips%s",
-                value ? "on" : "off (needs WWHD_VK_STUTTER_TRACE)",
+                value ? "on" : "off (needs TPHD_VK_STUTTER_TRACE)",
 #ifdef __ANDROID__
                 " and display times (VK_GOOGLE_display_timing) in the stutter trace"
 #else

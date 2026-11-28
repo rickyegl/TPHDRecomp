@@ -51,7 +51,7 @@ int main() {
     static_assert(aspect::is_preset(aspect::k4x3) && !aspect::is_preset(aspect::kCustom));
     assert(std::strcmp(aspect::mode_name(aspect::k4x3), "4:3")==0);
     assert(close_enough(aspect::mode_value(aspect::k4x3),4.f/3));
-    if(const char* ratio=std::getenv("WWHD_ASPECT"); ratio && std::strcmp(ratio,"4:3")==0) {
+    if(const char* ratio=std::getenv("TPHD_ASPECT"); ratio && std::strcmp(ratio,"4:3")==0) {
         assert(aspect::mode()==aspect::k4x3);
         assert(close_enough(aspect::requested(),4.f/3));
     }

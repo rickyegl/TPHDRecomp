@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Achievements (runtime/src/mods/achievements_goals.h, achievements_store.h): the goals on save images built here,
 // the earned record (for all save games and for each), the two-read rule, a new file in a slot, the pause by cheats.
-// With WWHD_PROGRESS_SAVES=<cking.sav,...> it prints which goals each real Quest Log meets (the evidence for the
+// With TPHD_PROGRESS_SAVES=<cking.sav,...> it prints which goals each real Quest Log meets (the evidence for the
 // goals marked kSaves: the finished test save meets them, new files don't).
 #include <cassert>
 #include <cstdio>
@@ -148,7 +148,7 @@ int main() {
         assert(!back.parse("{ not json"));
     }
 
-    if (const char* saves = getenv("WWHD_PROGRESS_SAVES")) {
+    if (const char* saves = getenv("TPHD_PROGRESS_SAVES")) {
         std::string list = saves;
         for (size_t at = 0; at <= list.size();) {
             const size_t comma = list.find(',', at);

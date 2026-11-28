@@ -9,7 +9,7 @@ inline bool device() {
  __system_property_get("ro.product.model",model);
  return std::strncmp(model,"Quest",5)==0 || std::strncmp(model,"Meta Quest",10)==0;
 }
-#ifdef WWHD_QUEST_THEATER
+#ifdef TPHD_QUEST_THEATER
 // Called by the SDL host before creating its Vulkan surface. Only QuestActivity
 // opts in. OpenXR owns the compositor thread; GX2 remains the Vulkan owner.
 void initialize();

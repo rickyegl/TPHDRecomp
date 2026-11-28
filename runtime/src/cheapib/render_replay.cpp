@@ -1,14 +1,14 @@
 // "Faster rendering (replays unchanged draws)": the decomp fast mode's cheap in-between frame set (render_replay.h).
 #include "cheapib/render_replay.h"
 
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 #include <cstdlib>
 #include <cstring>
 #include <string>
 #include "gfx/renderer.h"
 #include "overlay/hostui.h"
 #include "runtime.h"
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 #include "gfx/vulkan/record_worker.h"
 #endif
 
@@ -17,18 +17,18 @@ namespace {
 
 struct Value { const char* name; const char* value; };
 constexpr Value kSet[] = {
-    {"WWHD_CHEAPIB", "1"},
-    {"WWHD_CHEAPIB_S2", "0xFFF"},
-    {"WWHD_CHEAPIB_B1", "1"},
-    {"WWHD_CHEAPIB_B1_SKIP", "1"},
-    {"WWHD_DRAWOFF", "2"},
-    {"WWHD_DRAWOFF_GPU_CAP", "1"},  // (drawoff/gpu_cap.h: no more in-betweens than the GPU draws in a step)
+    {"TPHD_CHEAPIB", "1"},
+    {"TPHD_CHEAPIB_S2", "0xFFF"},
+    {"TPHD_CHEAPIB_B1", "1"},
+    {"TPHD_CHEAPIB_B1_SKIP", "1"},
+    {"TPHD_DRAWOFF", "2"},
+    {"TPHD_DRAWOFF_GPU_CAP", "1"},  // (drawoff/gpu_cap.h: no more in-betweens than the GPU draws in a step)
 };
 
 const char* g_reason = nullptr;
 
 bool read_chosen() {
-    if (const char* e = getenv("WWHD_RENDER_REPLAY")) return atoi(e) != 0;
+    if (const char* e = getenv("TPHD_RENDER_REPLAY")) return atoi(e) != 0;
     std::string value;
     return !hostui::get("renderReplay", value) || value != "0";  // default on (with the GPU cap, user 2026-11-20)
 }
@@ -36,7 +36,7 @@ bool read_chosen() {
 bool read_active() {
     const bool on = chosen();
     bool vulkan = false, worker = false;
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     vulkan = render::vulkan();
     worker = vulkan && gfxvk::record_worker_requested();
 #endif
@@ -44,7 +44,7 @@ bool read_active() {
     else if (on && !worker) g_reason = "Not active: needs \"Record graphics on a second thread\" (Advanced).";
     const bool v = on && vulkan && worker;
     LOG("[render replay] faster rendering (replays unchanged draws): %s%s%s", v ? "on" : "off",
-        getenv("WWHD_RENDER_REPLAY") ? " (WWHD_RENDER_REPLAY)" : (on ? "" : " (setting off)"),
+        getenv("TPHD_RENDER_REPLAY") ? " (TPHD_RENDER_REPLAY)" : (on ? "" : " (setting off)"),
         g_reason ? (vulkan ? " (no second-thread recording)" : " (not the Vulkan renderer)") : "");
     return v;
 }

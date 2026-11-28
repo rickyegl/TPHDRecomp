@@ -1,4 +1,4 @@
-// Test aid WWHD_TEST_FIXED_SEED=1: repeatable runs for side-by-side comparisons.
+// Test aid TPHD_TEST_FIXED_SEED=1: repeatable runs for side-by-side comparisons.
 //
 // The game's state after a load is not a function of the state alone: its two random generators,
 // cM_rnd's three seeds and the particle system's emitter seed (each new JPA emitter takes the next
@@ -16,11 +16,11 @@
 //   the values are written when its loading frames begin (mTimer stops: the old stage is gone, the
 //   new one not yet created, its creation draws random numbers) and again at the new stage's first
 //   gameplay frame (mTimer moves again), which also undoes a different number of loading frames.
-// Scripted test aids timed in TV frames (WWHD_PRESS, WWHD_KEYS, WWHD_STICK, WWHD_RSTICK,
-// WWHD_TEST_ORIGIN, WWHD_STATE_/PORTABLE_ SAVE_AT/LOAD_AT, WWHD_DUMP_FRAMES) then count from the first
+// Scripted test aids timed in TV frames (TPHD_PRESS, TPHD_KEYS, TPHD_STICK, TPHD_RSTICK,
+// TPHD_TEST_ORIGIN, TPHD_STATE_/PORTABLE_ SAVE_AT/LOAD_AT, TPHD_DUMP_FRAMES) then count from the first
 // gameplay frame, which counts as TV frame kBootFrame (script_frame): the boot takes a different
 // number of frames from run to run, so without this a press lands at another game moment. The
-// renderer's own frame counter and WWHD_EXIT_AT_FRAME stay TV frames.
+// renderer's own frame counter and TPHD_EXIT_AT_FRAME stay TV frames.
 // Unset, nothing is written and script_frame is the TV frame. The logic below is free of guest
 // memory access (runtime/tools/fixed_seed_test.cpp); fixed_seed.cpp holds the switch and the anchor.
 #pragma once
@@ -34,11 +34,11 @@ constexpr uint32_t kParticleSeed = 0;            // the particle system's emitte
 constexpr uint32_t kCounterOffset = 96;          // mCounter0 - mTimer (loading frames before gameplay)
 constexpr uint64_t kBootFrame = 96;              // the TV frame the first gameplay frame counts as
 
-// the switch (WWHD_TEST_FIXED_SEED) and the scripted-frame anchor (fixed_seed.cpp)
+// the switch (TPHD_TEST_FIXED_SEED) and the scripted-frame anchor (fixed_seed.cpp)
 bool enabled();
 void set_boot_frame(uint64_t tv);    // the TV frame of the first gameplay frame
 uint64_t script_frame(uint64_t tv);  // the TV frame scripted test aids compare with
-// WWHD_TEST_STEP_CLOCK=1 (with WWHD_TEST_FIXED_SEED): scripted test aids count logic steps instead of TV frames
+// TPHD_TEST_STEP_CLOCK=1 (with TPHD_TEST_FIXED_SEED): scripted test aids count logic steps instead of TV frames
 // (from the first gameplay frame on, again as kBootFrame): presses, sticks, keys, state saves/loads, warps, the
 // scenario origin and frame dumps then act after the same number of game steps however fast the host is. With TV
 // frames, a build that misses a step under host load gets every later input and load a step early in game time
@@ -47,7 +47,7 @@ uint64_t script_frame(uint64_t tv);  // the TV frame scripted test aids compare 
 void set_step_source(uint64_t (*steps)());
 bool step_clock();
 
-// WWHD_TEST_FIXED_SEED: on for any value other than empty or "0"
+// TPHD_TEST_FIXED_SEED: on for any value other than empty or "0"
 inline bool enabled_value(const char* v) { return v && *v && !(v[0] == '0' && v[1] == 0); }
 
 struct Applied {

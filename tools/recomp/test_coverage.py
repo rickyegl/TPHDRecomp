@@ -34,11 +34,11 @@ WRAPPED = re.compile(r'\b(GC|GD|GC_OPTIONAL|CANONICAL_CODE_ID|guest_code_unchang
 # addresses are USA addresses by definition and have no EUR counterpart to map.
 DECOMP_BUILD_ONLY = ("decomp/", "hostrt/", "native_draw/", "cheapib/", "drawoff/")  # native_draw/, drawoff/: only the
 # decomp fast build; cheapib/: only the decomp build (cmake/Decomp.cmake wwhd_decomp_link).
-# The same boundary inside a shared file: `#if WWHD_DECOMP` / `#ifdef WWHD_DECOMP` blocks (that define is set only on
-# the decomp build's game target), and `#if WWHD_PORT_POINTS` blocks (runtime/src/port_points.h: the decomp build's
+# The same boundary inside a shared file: `#if TPHD_DECOMP` / `#ifdef TPHD_DECOMP` blocks (that define is set only on
+# the decomp build's game target), and `#if TPHD_PORT_POINTS` blocks (runtime/src/port_points.h: the decomp build's
 # port points, also compiled into the unit tests that drive them, never into the normal build). Their `#else` branch is
 # normal-build code and is checked.
-DECOMP_GUARD = re.compile(r'[ \t]*#[ \t]*(?:if|ifdef)[ \t]+(?:WWHD_DECOMP|WWHD_PORT_POINTS)[ \t]*')
+DECOMP_GUARD = re.compile(r'[ \t]*#[ \t]*(?:if|ifdef)[ \t]+(?:TPHD_DECOMP|TPHD_PORT_POINTS)[ \t]*')
 CONDITIONAL = re.compile(r'[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b')
 FIXED_GAME_ALLOCATIONS = {0x145AC92C, 0x3BB9DE00, 0x44BDF900, 0x44BDFD00}
 # g_dComIfG_gameInfo members the Japanese build moved: USA offsets 0x5AB0 to the end of the object. An offset in that
@@ -340,17 +340,17 @@ class CoverageTests(unittest.TestCase):
 
     def test_decomp_only_blocks_are_the_only_exemption(self):
         raw = "uint32_t site = 0x0254465C;\n"
-        for guard in ("#if WWHD_PORT_POINTS  // the points", "#if WWHD_DECOMP", "#ifdef WWHD_DECOMP"):
+        for guard in ("#if TPHD_PORT_POINTS  // the points", "#if TPHD_DECOMP", "#ifdef TPHD_DECOMP"):
             self.assertEqual(address_errors(f"{guard}\n{raw}#endif\n", "new.cpp", self.mapping), [], guard)
         # the #else branch, code after the block, and other conditions are the normal build's
-        self.assertTrue(address_errors(f"#if WWHD_PORT_POINTS\n#else\n{raw}#endif\n", "new.cpp", self.mapping))
-        self.assertTrue(address_errors(f"#if WWHD_PORT_POINTS\n#endif\n{raw}", "new.cpp", self.mapping))
-        self.assertTrue(address_errors(f"#if WWHD_PORT_POINTS\n#if X\n#endif\n#endif\n{raw}", "new.cpp", self.mapping))
-        self.assertTrue(address_errors(f"#ifndef WWHD_DECOMP\n{raw}#endif\n", "new.cpp", self.mapping))
-        self.assertTrue(address_errors(f"#if !WWHD_DECOMP\n{raw}#endif\n", "new.cpp", self.mapping))
-        self.assertTrue(address_errors(f"#if WWHD_DECOMP || X\n{raw}#endif\n", "new.cpp", self.mapping))
-        self.assertTrue(address_errors(f"#if WWHD_DECOMP_FAST\n{raw}#endif\n", "new.cpp", self.mapping))
-        line = address_errors(f"#if WWHD_DECOMP\n{raw}#endif\n\n{raw}", "new.cpp", self.mapping)[0]
+        self.assertTrue(address_errors(f"#if TPHD_PORT_POINTS\n#else\n{raw}#endif\n", "new.cpp", self.mapping))
+        self.assertTrue(address_errors(f"#if TPHD_PORT_POINTS\n#endif\n{raw}", "new.cpp", self.mapping))
+        self.assertTrue(address_errors(f"#if TPHD_PORT_POINTS\n#if X\n#endif\n#endif\n{raw}", "new.cpp", self.mapping))
+        self.assertTrue(address_errors(f"#ifndef TPHD_DECOMP\n{raw}#endif\n", "new.cpp", self.mapping))
+        self.assertTrue(address_errors(f"#if !TPHD_DECOMP\n{raw}#endif\n", "new.cpp", self.mapping))
+        self.assertTrue(address_errors(f"#if TPHD_DECOMP || X\n{raw}#endif\n", "new.cpp", self.mapping))
+        self.assertTrue(address_errors(f"#if TPHD_DECOMP_FAST\n{raw}#endif\n", "new.cpp", self.mapping))
+        line = address_errors(f"#if TPHD_DECOMP\n{raw}#endif\n\n{raw}", "new.cpp", self.mapping)[0]
         self.assertTrue(line.startswith("new.cpp:5:"), line)
 
     def test_guard_rejects_raw_and_unmapped_addresses(self):

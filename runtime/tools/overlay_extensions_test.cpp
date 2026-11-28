@@ -78,7 +78,7 @@ void added_and_hidden() {
     assert(ext::next_tab(ext::tab_index("audio"), +1) == ext::tab_index("platform"));
     assert(ext::next_tab(ext::tab_index("platform"), +1) == ext::tab_index("mods"));
     assert(ext::next_tab(ext::tab_index("about"), +1) == 0 && ext::next_tab(0, -1) == ext::tab_index("about"));
-    // WWHD_TEST_OVERLAY=open:<id> finds added tabs; hidden ones are not shown
+    // TPHD_TEST_OVERLAY=open:<id> finds added tabs; hidden ones are not shown
     assert(ext::tab_index("warp") == 5 && ext::tab_index("graphics") == -1 && ext::tab_index("tools") == -1);
 
     // "about" hidden: the default place is the end

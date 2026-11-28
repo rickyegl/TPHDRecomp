@@ -35,7 +35,7 @@ def play_declarations(read_source):
     if len(matches) != 1:
         raise ValueError('public play accessor changed')
     lines = [f'/* wwhd_src/{source}; call the accessor rather than a regional static address. */',
-             f'WWHD_GAME_FUNC({matches[0][1]}, u8*, wwhd_play_get, (void));']
+             f'TPHD_GAME_FUNC({matches[0][1]}, u8*, wwhd_play_get, (void));']
     lines += ['/* Player slot is [v kamome] in the public source; preserve its 8-byte stride.',
               ' * ENABLE_NEXT_STAGE is the transition flag, not a stage layer. */']
     for name, source, pattern in PLAY_FIELDS:
@@ -43,8 +43,8 @@ def play_declarations(read_source):
         if len(matches) != 1:
             raise ValueError('public play declaration changed: ' + name)
         lines += [f'/* wwhd_src/{source} */',
-                  f'WWHD_GAME_INFO_MEMBER({matches[0][1]});',
-                  f'#define WWHD_PLAY_{name}_OFFSET WWHD_GAME_INFO_OFFSET({matches[0][1]})']
+                  f'TPHD_GAME_INFO_MEMBER({matches[0][1]});',
+                  f'#define TPHD_PLAY_{name}_OFFSET TPHD_GAME_INFO_OFFSET({matches[0][1]})']
     return lines
 
 
@@ -58,7 +58,7 @@ def declarations(read_source, revision):
         matches = list(re.finditer(pattern, read_source(source)))
         if len(matches) != 1:
             raise ValueError('public data declaration changed: ' + name)
-        lines += [f'/* wwhd_src/{source} */', f'#define WWHD_ADDR_{name} {matches[0][1]}']
+        lines += [f'/* wwhd_src/{source} */', f'#define TPHD_ADDR_{name} {matches[0][1]}']
     source = 'include/d/actor/d_a_itembase.h'
     text = read_source(source)
     for name in TABLES:
@@ -67,8 +67,8 @@ def declarations(read_source, revision):
         if not match:
             raise ValueError('public item table declaration changed: ' + name)
         lines += [f'/* wwhd_src/{source} */',
-                  f'#define WWHD_ADDR_dItem_data_{name} {match[1]}',
-                  f'#define WWHD_STRIDE_dItem_data_{name} {match[2]}',
-                  f'#define WWHD_DATA_dItem_data_{name}(index) ((u32)&WWHD_GAME_DATA(WWHD_ADDR_dItem_data_{name}, u8) + (u32)(index) * WWHD_STRIDE_dItem_data_{name})']
+                  f'#define TPHD_ADDR_dItem_data_{name} {match[1]}',
+                  f'#define TPHD_STRIDE_dItem_data_{name} {match[2]}',
+                  f'#define TPHD_DATA_dItem_data_{name}(index) ((u32)&TPHD_GAME_DATA(TPHD_ADDR_dItem_data_{name}, u8) + (u32)(index) * TPHD_STRIDE_dItem_data_{name})']
     lines += play_declarations(read_source)
     return '\n'.join(lines) + '\n'

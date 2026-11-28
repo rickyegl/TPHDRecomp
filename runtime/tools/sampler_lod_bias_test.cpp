@@ -52,7 +52,7 @@ int main() {
         assert(w1.get_MAX_LOD() == 13 * 64);
     }
 
-    // WWHD_LOD_BIAS
+    // TPHD_LOD_BIAS
     assert(lb::parse_mode(nullptr) == lb::Mode::Shader);
     assert(lb::parse_mode("shader") == lb::Mode::Shader);
     assert(lb::parse_mode("off") == lb::Mode::Off && lb::parse_mode("0") == lb::Mode::Off);

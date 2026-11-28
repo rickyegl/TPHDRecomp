@@ -9,7 +9,7 @@ int main() {
     assert(!attachment_view_usage_wanted(0x10DE, nullptr));
     assert(!attachment_view_usage_wanted(0x1002, nullptr));
     assert(!attachment_view_usage_wanted(0x106B, ""));
-    // WWHD_VK_ATTACHMENT_VIEW_USAGE=1 / =0 override the vendor check
+    // TPHD_VK_ATTACHMENT_VIEW_USAGE=1 / =0 override the vendor check
     assert(attachment_view_usage_wanted(0x10DE, "1"));
     assert(!attachment_view_usage_wanted(0x8086, "0"));
     assert(attachment_view_usage_wanted(0x8086, "auto"));

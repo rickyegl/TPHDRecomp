@@ -36,7 +36,7 @@ namespace fs = std::filesystem;
 namespace json = mods::json;
 
 fs::path install_dir() {
-    if (const char* d = std::getenv("WWHD_INSTALL_DIR")) return d;
+    if (const char* d = std::getenv("TPHD_INSTALL_DIR")) return d;
     // (Android: the seed's files are <setup storage>/randomizer/seeds/<id>/out, given with --randomizer-files)
     if (!randomizer::overlay_root().empty())
         return fs::path(randomizer::overlay_root()).parent_path().parent_path().parent_path().parent_path();
@@ -146,14 +146,14 @@ void restart_into_new_game() {
     });
 }
 
-// test aid (WWHD_NO_HOST_INPUT runs): WWHD_TEST_RANDOMIZER_MAKE=<preset>[:<seed name>] | permalink:<link> |
-// import:<folder> starts that job when the page first shows; WWHD_TEST_RANDOMIZER_RESTART=1 then chooses Restart now
+// test aid (TPHD_NO_HOST_INPUT runs): TPHD_TEST_RANDOMIZER_MAKE=<preset>[:<seed name>] | permalink:<link> |
+// import:<folder> starts that job when the page first shows; TPHD_TEST_RANDOMIZER_RESTART=1 then chooses Restart now
 // once it is ready. Both are taken out of the environment first, so the restarted game does not start them again.
 void test_aid() {
-    const char* make = std::getenv("WWHD_TEST_RANDOMIZER_MAKE");
-    if (!make || !std::getenv("WWHD_NO_HOST_INPUT")) return;
+    const char* make = std::getenv("TPHD_TEST_RANDOMIZER_MAKE");
+    if (!make || !std::getenv("TPHD_NO_HOST_INPUT")) return;
     const std::string spec = make;
-    clear_env("WWHD_TEST_RANDOMIZER_MAKE");
+    clear_env("TPHD_TEST_RANDOMIZER_MAKE");
     randomizer_job::Request r;
     if (spec.rfind("import:", 0) == 0) r.import = true, r.folder = spec.substr(7);
     else if (spec.rfind("permalink:", 0) == 0) r.permalink = spec.substr(10);
@@ -168,9 +168,9 @@ void test_aid() {
 
 void test_restart(const randomizer_job::Status& job) {
     static bool done = false;
-    if (done || !job.ready || !std::getenv("WWHD_NO_HOST_INPUT") || !std::getenv("WWHD_TEST_RANDOMIZER_RESTART")) return;
+    if (done || !job.ready || !std::getenv("TPHD_NO_HOST_INPUT") || !std::getenv("TPHD_TEST_RANDOMIZER_RESTART")) return;
     done = true;
-    clear_env("WWHD_TEST_RANDOMIZER_RESTART");
+    clear_env("TPHD_TEST_RANDOMIZER_RESTART");
     fprintf(stderr, "[randomizer test] restart into %s\n", job.seed.c_str());
     restart_into_new_game();
 }
@@ -297,7 +297,7 @@ bool select_build(const std::string& fingerprint, std::string& why) {
     for (const auto& e : fs::directory_iterator(cache / "bin", ec))
         if (e.path().filename().string().rfind("wwhd", 0) == 0) exe = e.path();
     if (exe.empty()) return why = "that build has no game executable", false;
-    const char* user = std::getenv("WWHD_USER_DIR");
+    const char* user = std::getenv("TPHD_USER_DIR");
     std::string text = "{\"state\": \"ready\", \"hooks\": " + std::string(hooks ? "true" : "false") + ", \"fingerprint\": " +
                        json::quote(fingerprint) + ", \"exe\": " + json::quote(fs::absolute(exe, ec).string()) +
                        ", \"user_dir\": " + json::quote(user ? user : "") + "}\n";
@@ -429,9 +429,9 @@ void draw() {
         load();
         S.unavailable = randomizer_job::unavailable();
         test_aid();
-        // test aid: WWHD_TEST_RANDOMIZER_SPOILER=<square> opens this game's spoiler log on its map with that square
+        // test aid: TPHD_TEST_RANDOMIZER_SPOILER=<square> opens this game's spoiler log on its map with that square
         // chosen (0: none), without the question
-        if (const char* t = std::getenv("WWHD_TEST_RANDOMIZER_SPOILER"); t && this_seed()) {
+        if (const char* t = std::getenv("TPHD_TEST_RANDOMIZER_SPOILER"); t && this_seed()) {
             S.spoilers_shown = true;
             load_spoilers(*this_seed());
             S.square = std::atoi(t);

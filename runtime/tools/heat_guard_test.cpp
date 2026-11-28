@@ -143,7 +143,7 @@ int main() {
         assert(!phone.update(.5f, p, kPhone, {}, 15000));
     }
 
-    // the setting's names (saved value and WWHD_HEAT_GUARD)
+    // the setting's names (saved value and TPHD_HEAT_GUARD)
     assert(parse(nullptr) == kNormal && parse("normal") == kNormal && parse("0") == kNormal);
     assert(parse("relaxed") == kRelaxed && parse("1") == kRelaxed);
     assert(parse("off") == kOff && parse("2") == kOff);

@@ -151,7 +151,7 @@ void reset() {
     g_saved.clear();
     g_log.clear();
     g_decompiler.clear();
-    unset_env("WWHD_RENDERER_RUNTIME");
+    unset_env("TPHD_RENDERER_RUNTIME");
     g_platform_fails = false;
     for (int& n : g_inits) n = 0;
 }
@@ -179,10 +179,10 @@ void unchanged() {
     g_log.clear();
     choose({"--renderer=deko3d"});  // not a renderer without a registration
     assert(render::requested() == Api::Metal && logged("unknown renderer 'deko3d' (metal or vulkan)"));
-    set_env("WWHD_RENDERER_RUNTIME", "vulkan");
+    set_env("TPHD_RENDERER_RUNTIME", "vulkan");
     choose({});
     assert(render::requested() == Api::Vulkan);
-    unset_env("WWHD_RENDERER_RUNTIME");
+    unset_env("TPHD_RENDERER_RUNTIME");
     g_saved = "vulkan";
     assert(render::preferred() == Api::Vulkan);
     choose({});
@@ -219,10 +219,10 @@ void registered() {
     g_log.clear();
     choose({"--renderer=gl"});
     assert(render::requested() == Api::Platform && logged("unknown renderer 'gl' (metal, vulkan or deko3d)"));
-    set_env("WWHD_RENDERER_RUNTIME", "metal");
+    set_env("TPHD_RENDERER_RUNTIME", "metal");
     choose({});
     assert(render::requested() == Api::Metal);
-    unset_env("WWHD_RENDERER_RUNTIME");
+    unset_env("TPHD_RENDERER_RUNTIME");
     // a saved Graphics > Renderer choice wins over make_default, as over Metal today
     g_saved = "vulkan";
     choose({});
@@ -305,24 +305,24 @@ void gx2_hooks() {
     gx2::draw_done(false, true);
     assert(counts(1, 0, 0, 1));
 
-    // the platform's mask decides, without WWHD_VK_SHADER_KEY_DIRTY
-    unset_env("WWHD_VK_SHADER_KEY_DIRTY");
+    // the platform's mask decides, without TPHD_VK_SHADER_KEY_DIRTY
+    unset_env("TPHD_VK_SHADER_KEY_DIRTY");
     const gx2::ShaderKeyMask platform = gx2::pick_shader_key_mask(&platform_table());
     assert(platform == stub_key_mask);
     assert(!gx2::shader_key_changed(platform, 0x100, 0x10, 0x11));  // bit 0 only: same key
     assert(gx2::shader_key_changed(platform, 0x100, 0x10, 0x30));
     assert(!gx2::shader_key_changed(platform, 0x101, 1, 2));        // mask 0: never
     assert(gx2::shader_key_changed(platform, 0x102, 1, 2));         // not in the mask: counts
-    // Metal and Vulkan: as before (Vulkan's mask only with WWHD_VK_SHADER_KEY_DIRTY=1)
+    // Metal and Vulkan: as before (Vulkan's mask only with TPHD_VK_SHADER_KEY_DIRTY=1)
     assert(!gx2::pick_shader_key_mask(nullptr));
     assert(!gx2::pick_shader_key_mask(&render::metal_backend()));
     assert(!gx2::pick_shader_key_mask(&render::vulkan_backend()));
     assert(gx2::shader_key_changed(nullptr, 0x101, 1, 2));
-    set_env("WWHD_VK_SHADER_KEY_DIRTY", "1");
+    set_env("TPHD_VK_SHADER_KEY_DIRTY", "1");
     assert(gx2::pick_shader_key_mask(&render::vulkan_backend()) == gx2::vulkan_shader_key_mask);
     assert(!gx2::pick_shader_key_mask(&render::metal_backend()));
     assert(gx2::pick_shader_key_mask(&platform_table()) == stub_key_mask);
-    unset_env("WWHD_VK_SHADER_KEY_DIRTY");
+    unset_env("TPHD_VK_SHADER_KEY_DIRTY");
     const uint32_t prim = uint32_t(Latte::REGADDR::VGT_PRIMITIVE_TYPE);  // Vulkan's mask: bits 0-5
     assert(!gx2::shader_key_changed(gx2::vulkan_shader_key_mask, prim, 0x04, 0x44));
     assert(gx2::shader_key_changed(gx2::vulkan_shader_key_mask, prim, 0x04, 0x05));

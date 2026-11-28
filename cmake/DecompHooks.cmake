@@ -3,7 +3,7 @@
 # commit ("# (canonical addresses; ...) from decomp <hash>"); a new commit with the same function list changes only
 # that line, and the translated code does not depend on it. So the digest leaves out that header line; every other
 # line (each function address, its name, any other comment) counts.
-function(wwhd_decomp_hooks_digest path out)
+function(tphd_decomp_hooks_digest path out)
   file(STRINGS "${path}" lines)
   set(body "")
   foreach(line IN LISTS lines)

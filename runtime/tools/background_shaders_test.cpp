@@ -1,5 +1,5 @@
 // Settings > Graphics > Shader compile (background_shaders.h): which draws Fast may leave out while their
-// shaders compile (classify, Tracker), the setting (Off by default, switched at once, WWHD_BG_SHADERS
+// shaders compile (classify, Tracker), the setting (Off by default, switched at once, TPHD_BG_SHADERS
 // wins, the removed "safe" reads as Off), the wait budget and the performance report line.
 // Run as: background_shaders_test (setting), ... env-fast, ... env-off, ... env-safe, ... budget.
 #include "background_shaders.h"
@@ -177,8 +177,8 @@ static void test_budget_and_counters() {
 
 int main(int argc, char** argv) {
     const std::string mode = argc > 1 ? argv[1] : "";
-    if (mode == "budget") {  // WWHD_BG_SHADER_WAIT_MS sets the frame's budget
-        set_env("WWHD_BG_SHADER_WAIT_MS", "2.5");
+    if (mode == "budget") {  // TPHD_BG_SHADER_WAIT_MS sets the frame's budget
+        set_env("TPHD_BG_SHADER_WAIT_MS", "2.5");
         assert(wait_budget_ms() == 2.5);
         reset_counters();
         assert(budget_left_ns(1) == 2500000);
@@ -187,20 +187,20 @@ int main(int argc, char** argv) {
     if (mode == "env-fast" || mode == "env-off" || mode == "env-safe") {
         const char* value = mode == "env-fast" ? "fast" : mode == "env-off" ? "0" : "safe";
         const Level want = mode == "env-fast" ? kLevelFast : kLevelOff;
-        set_env("WWHD_BG_SHADERS", value);
+        set_env("TPHD_BG_SHADERS", value);
         start(want == kLevelFast ? kLevelOff : kLevelFast);  // the saved setting differs: the variable wins
         assert(level() == want && env_override());
-        assert(logged((std::string("shader compile ") + level_name(want) + " (WWHD_BG_SHADERS=" + value).c_str()));
+        assert(logged((std::string("shader compile ") + level_name(want) + " (TPHD_BG_SHADERS=" + value).c_str()));
         if (mode == "env-safe") assert(logged("the Safe level was removed; using 0 (Off)"));
         set_level(want);                                          // a change of the setting is logged ...
         set_level(want == kLevelFast ? kLevelOff : kLevelFast);   // ... but the variable still decides
         assert(level() == want);
         assert(logged("decides for this start"));
-        assert(has(report_line(), (std::string("Shader compile: ") + level_name(want) + " (WWHD_BG_SHADERS=").c_str()));
+        assert(has(report_line(), (std::string("Shader compile: ") + level_name(want) + " (TPHD_BG_SHADERS=").c_str()));
         return 0;
     }
-    set_env("WWHD_BG_SHADERS", nullptr);
-    set_env("WWHD_BG_SHADER_WAIT_MS", nullptr);
+    set_env("TPHD_BG_SHADERS", nullptr);
+    set_env("TPHD_BG_SHADER_WAIT_MS", nullptr);
     assert(!strcmp(kSettingKey, "backgroundShaders"));
     // saved values: "0" or "fast"; never saved, and the removed "safe", mean Off
     assert(parse_level("fast") == kLevelFast && parse_level("0") == kLevelOff);

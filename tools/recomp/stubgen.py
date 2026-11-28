@@ -8,7 +8,7 @@ code_000.c, table.c, imports.c) with every guest function the runtime refers to 
 calls) defined as a stub that halts via ppc_unimplemented. The result compiles and links the full
 runtime and renderer on any host, so CI and porting work can check the build; the executable
 cannot run the game (startup refuses it: the entry point matches no RPX).
---decomp-hooks FILE: the same for the decomp build (CMake WWHD_DECOMP=ON): the listed functions are hooks
+--decomp-hooks FILE: the same for the decomp build (CMake TPHD_DECOMP=ON): the listed functions are hooks
 as with recomp.py --decomp-hooks.
 """
 import glob

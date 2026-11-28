@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-#define WWHD_NATIVE_DISPATCH_GUARD_TEST 1
+#define TPHD_NATIVE_DISPATCH_GUARD_TEST 1
 #include "mods/story_native_refresh_dispatch_guard.h"
 #include "mods/story_native_refresh_dispatch_audit.h"
 #include "native_text_startup_seal.h"

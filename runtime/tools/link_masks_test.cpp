@@ -2,7 +2,7 @@
 // Link's colour masks (runtime/src/mods/link_masks.h) on synthetic textures made here (no game data): the
 // classification (toon shading kept in one part, an enclosed mark, anti-aliased edges), block_order against
 // lyt_build's tiling, endpoint labels, tint (colours, BC1 colour modes), exchange and the cache format.
-// With WWHD_GAME_DIR=<game> it also makes the masks of the player's own Link and prints their sizes and the
+// With TPHD_GAME_DIR=<game> it also makes the masks of the player's own Link and prints their sizes and the
 // time taken (the masks stay in memory; CI has no game files).
 #include <cassert>
 #include <chrono>
@@ -271,7 +271,7 @@ static void test_sarc_member() {
 }
 
 static void test_game() {
-    const char* dir = getenv("WWHD_GAME_DIR");
+    const char* dir = getenv("TPHD_GAME_DIR");
     if (!dir || !*dir) return;
     const std::string path = std::string(dir) + "/content/Common/Pack/permanent_3d.pack";
     const auto t0 = std::chrono::steady_clock::now();

@@ -22,8 +22,8 @@
  * Not counted (no flag of their own): the Tingle Statues as a part, the Hurricane Spin, the trading quest, the last
  * fight. The percent is the mean of the parts, floored; 100 only when nothing is missing (else at most 99).
  */
-#ifndef WWHD_GAME_PROGRESS_H
-#define WWHD_GAME_PROGRESS_H
+#ifndef TPHD_GAME_PROGRESS_H
+#define TPHD_GAME_PROGRESS_H
 
 #ifdef __cplusplus
 extern "C" {

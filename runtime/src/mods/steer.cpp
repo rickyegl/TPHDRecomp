@@ -4,13 +4,13 @@
 // the camera swinging behind Link (fed to camera.cpp's swipe path in degrees), the direct camera's boat speed
 // (camera.cpp manual_speed) and the pinch for the field of view (Android, nativePinch).
 //
-// Options (settings.ini; tests: the WWHD_* variable named with each, which also keeps it from being saved):
-//   steerMode (WWHD_STEER_MODE)          0 as the game (default), 1 kept while the player turns the camera,
+// Options (settings.ini; tests: the TPHD_* variable named with each, which also keeps it from being saved):
+//   steerMode (TPHD_STEER_MODE)          0 as the game (default), 1 kept while the player turns the camera,
 //                                        2 kept while the stick is held
-//   cameraSwing (WWHD_CAMERA_SWING)      the camera swings behind Link while he runs (default off)
-//   directBoatSpeed (WWHD_DIRECT_BOAT)   the direct camera turns as fast on the boat as on foot (default on)
-//   touchPinchFov (WWHD_PINCH_FOV)       Android: two fingers pinch the field of view (default on)
-// WWHD_STEER_LOG=1 logs the camera, Link's facing and the kept angle ("[steer] ...").
+//   cameraSwing (TPHD_CAMERA_SWING)      the camera swings behind Link while he runs (default off)
+//   directBoatSpeed (TPHD_DIRECT_BOAT)   the direct camera turns as fast on the boat as on foot (default on)
+//   touchPinchFov (TPHD_PINCH_FOV)       Android: two fingers pinch the field of view (default on)
+// TPHD_STEER_LOG=1 logs the camera, Link's facing and the kept angle ("[steer] ...").
 //
 // Idea from the GreenNaugahyde Android fork (GreenNaugahyde/ZeldaWWHDRecompAndroid, MPL-2.0); reimplemented.
 #include "steer.h"
@@ -34,7 +34,7 @@ namespace mods {
 namespace {
 bool log_on() {
     static const bool on = [] {
-        const char* e = getenv("WWHD_STEER_LOG");
+        const char* e = getenv("TPHD_STEER_LOG");
         return e && *e && *e != '0';
     }();
     return on;
@@ -61,10 +61,10 @@ struct Option {
         if (!getenv(env)) hostui::set(key, std::to_string(v));
     }
 };
-Option g_mode{"WWHD_STEER_MODE", "steerMode", steer::kOff, steer::kStickHeld};
-Option g_swing{"WWHD_CAMERA_SWING", "cameraSwing", 0, 1};
-Option g_boat{"WWHD_DIRECT_BOAT", "directBoatSpeed", 1, 1};
-Option g_pinch{"WWHD_PINCH_FOV", "touchPinchFov", 1, 1};
+Option g_mode{"TPHD_STEER_MODE", "steerMode", steer::kOff, steer::kStickHeld};
+Option g_swing{"TPHD_CAMERA_SWING", "cameraSwing", 0, 1};
+Option g_boat{"TPHD_DIRECT_BOAT", "directBoatSpeed", 1, 1};
+Option g_pinch{"TPHD_PINCH_FOV", "touchPinchFov", 1, 1};
 
 steer::Options options() {
     steer::Options o;
@@ -186,7 +186,7 @@ bool steer_pinch(int phase, float d) {
 extern "C" void site_023F35BC(Cpu* c) { mods::walk(c); }
 extern "C" void site_023F3610(Cpu* c) { mods::walk(c); }
 
-#if WWHD_PORT_POINTS  // (port_points.h: the decomp build and the tests that drive the points)
+#if TPHD_PORT_POINTS  // (port_points.h: the decomp build and the tests that drive the points)
 // Decomp build: the decompiled setStickData asks at the same place (the decompilation's port_hooks.h PORT_STEER_WALK;
 // tools/decomp_build/port_sites.py; one statement there, which the compiled code has twice: both sites): Link in r31,
 // the camera angle in r3, the stick angle in r10, the walking direction (their sum) in r9, which the handler may replace.
@@ -198,7 +198,7 @@ extern "C" unsigned wwhd_steer_walk(Cpu* c, unsigned sp, unsigned site, unsigned
                      [&](Cpu& r) { value = r.r[9]; });
     return value;
 }
-#endif  // WWHD_PORT_POINTS
+#endif  // TPHD_PORT_POINTS
 
 #ifdef __ANDROID__
 #include <jni.h>

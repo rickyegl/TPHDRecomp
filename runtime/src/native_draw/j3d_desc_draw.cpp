@@ -1,6 +1,6 @@
 // Native J3D material descriptions, stage D1, render side (gx2/native_j3d_desc_draw.h). Decomp build, fast mode,
-// WWHD_NATIVE_DRAW=ON only.
-#if defined(WWHD_DECOMP_FAST)
+// TPHD_NATIVE_DRAW=ON only.
+#if defined(TPHD_DECOMP_FAST)
 #include "native_draw/pardecide_ops.h"
 #endif
 #include "../../third_party/cemu/cemu_shim.h"  // (as the gx2 sources get it: -include; for gx2_regs.h)
@@ -15,7 +15,7 @@
 #include "aspect.h"
 #include "gfx/renderer.h"
 #include "gfx/stereo.h"
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
 #include "gfx/vulkan/api.h"
 namespace gfxvk {
 bool gamepad_backdrop_capture_active();
@@ -40,25 +40,25 @@ void execute(const uint32_t* words, uint32_t count);
 namespace native_draw::j3ddesc::d1 {
 
 bool on() {
-    static const bool v = mode() == 2 && std::getenv("WWHD_NO_RENDER_THREAD") == nullptr;
+    static const bool v = mode() == 2 && std::getenv("TPHD_NO_RENDER_THREAD") == nullptr;
     return v;
 }
 bool debug_on() {
-    static const bool v = switch_value("WWHD_NATIVE_J3D_DESC_D1DEBUG", 0) != 0;
+    static const bool v = switch_value("TPHD_NATIVE_J3D_DESC_D1DEBUG", 0) != 0;
     return v;
 }
 uint32_t verify_every() {
-    static const uint32_t v = uint32_t(switch_value("WWHD_NATIVE_J3D_DESC_VERIFY", 0));
+    static const uint32_t v = uint32_t(switch_value("TPHD_NATIVE_J3D_DESC_VERIFY", 0));
     return v;
 }
 bool timing_on() {
-    static const bool v = switch_value("WWHD_NATIVE_J3D_DESC_D1TIMING", 0) != 0;
+    static const bool v = switch_value("TPHD_NATIVE_J3D_DESC_D1TIMING", 0) != 0;
     return v;
 }
 inline uint64_t tnow() {
     return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
 }
-struct Timed {  // (WWHD_NATIVE_J3D_DESC_D1TIMING=1) ns into a counter
+struct Timed {  // (TPHD_NATIVE_J3D_DESC_D1TIMING=1) ns into a counter
     Count c;
     uint64_t t0;
     explicit Timed(Count k) : c(k), t0(timing_on() ? tnow() : 0) {}
@@ -108,9 +108,9 @@ void count(Count c, uint64_t n) { g_counts[c] += n; }
 void note(const char* why) {
     if (debug_on() && why) ++g_why[why];
 }
-// (WWHD_NATIVE_J3D_DESC_D1DEBUG=2) a fallback reason per site: desc id, pass, env id
+// (TPHD_NATIVE_J3D_DESC_D1DEBUG=2) a fallback reason per site: desc id, pass, env id
 void note_site(const char* why, const Item& it) {
-    static const bool v = switch_value("WWHD_NATIVE_J3D_DESC_D1DEBUG", 0) >= 2;
+    static const bool v = switch_value("TPHD_NATIVE_J3D_DESC_D1DEBUG", 0) >= 2;
     if (!v || !why) return;
     char k[160];
     std::snprintf(k, sizeof k, "[desc %u pass %u env %u] %s", it.desc->id, it.desc->pass, it.env->id, why);
@@ -242,7 +242,7 @@ uint64_t g_seen[0x10000 / 64];
 uint32_t g_vals[0x10000];
 std::vector<uint32_t> g_list;
 bool runcheck_on() {
-    static const bool v = switch_value("WWHD_NATIVE_J3D_DESC_RUNCHECK", 0) != 0;
+    static const bool v = switch_value("TPHD_NATIVE_J3D_DESC_RUNCHECK", 0) != 0;
     return v;
 }
 std::vector<uint32_t> g_check;  // (RUNCHECK) the register file with the run applied one draw at a time
@@ -443,7 +443,7 @@ void draw(uint32_t* regs, Apply apply, const uint32_t* p, uint32_t n) {
     // this draw (flag kFlagProgramBind: setProgramShaderMode runs). Refused items: in their commands.
     if (!in.item->refused) {
         Timed timedInv(tInvalidateNs);
-        static const bool allInv = switch_value("WWHD_NATIVE_J3D_DESC_D1ALLINV", 0) != 0;  // (before flag 8: every draw)
+        static const bool allInv = switch_value("TPHD_NATIVE_J3D_DESC_D1ALLINV", 0) != 0;  // (before flag 8: every draw)
         if ((p[5] & kFlagProgramBind) || allInv)
             for (size_t k = 0; k + 2 < in.item->programInvalidates.size(); k += 3) {
                 const uint32_t* v = in.item->programInvalidates.data() + k;
@@ -461,11 +461,11 @@ void draw(uint32_t* regs, Apply apply, const uint32_t* p, uint32_t n) {
         note(in.item->refused);
         return full(in);
     }
-    // WWHD_NATIVE_J3D_DESC_D1FULL=1 (profile baseline): every described draw the translated way (effects applied, the
+    // TPHD_NATIVE_J3D_DESC_D1FULL=1 (profile baseline): every described draw the translated way (effects applied, the
     // full draw), timed in the same scope as the described draws
-    static const bool allFull = switch_value("WWHD_NATIVE_J3D_DESC_D1FULL", 0) != 0;
+    static const bool allFull = switch_value("TPHD_NATIVE_J3D_DESC_D1FULL", 0) != 0;
     if (allFull) return full(in);
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     if (render::vulkan()) {
         // port features acting per draw keep the translated path (the D0 builder skips most of them already)
         if (stereo::frame.mode == stereo::Off && !framegen::requested() && !gfxvk::gamepad_backdrop_capture_active() &&
@@ -482,7 +482,7 @@ void draw(uint32_t* regs, Apply apply, const uint32_t* p, uint32_t n) {
 
 void frame_end() {
     ++g_frames;
-#if defined(WWHD_DECOMP_FAST)
+#if defined(TPHD_DECOMP_FAST)
     if (::native_draw::pardecide::level() && g_frames % 300 == 0) ::native_draw::pardecide::report(300.0);
 #endif
     if (timing_on() && g_frames % 300 == 0) {  // (any mode) the render thread's CPU time per frame, last 300 frames
@@ -516,7 +516,7 @@ void frame_end() {
 
 void reset() {
     ++g_runSerial;  // (the open run keeps its items: they are never freed)
-#ifdef WWHD_HAS_VULKAN
+#ifdef TPHD_HAS_VULKAN
     gfxvk::j3ddesc_clear();  // (also clears the items' render pointers)
 #endif
     // (the slots find their records again: a D0 reset may renumber them; items of records kept stay valid)

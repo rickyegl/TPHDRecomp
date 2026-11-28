@@ -143,37 +143,37 @@ def main():
                "position": dict(A="B", B="A", X="Y", Y="X"),
                "custom": dict(A="X", B="B", X="A", Y="Y")}
     (root / "controls.json").write_text(json.dumps({"version": 1, "controller": layouts[args.layout]}))
-    env = {k: v for k, v in os.environ.items() if not k.startswith("WWHD_")}
-    env.update({"WWHD_CODE_MODS": "1", "WWHD_NO_AUDIO": "1", "WWHD_NO_HOST_INPUT": "1",
-                "WWHD_HIDDEN_WINDOWS": "1", "WWHD_UNCAPPED": "1",
-                "WWHD_RENDERER_RUNTIME": args.renderer, "WWHD_DRC_MODE": "window",
-                "WWHD_MOD_MANAGER_DIR": str(root / "manager"),
-                "WWHD_TEST_TRUST_NATIVE_MODS": args.package,
-                "WWHD_GUEST_BUILD_CONFIG": str(root / "guest-sdk.json"),
-                "WWHD_SHADER_CACHE": str(root / "shaders.bin"),
-                "WWHD_VK_SHADER_CACHE": str(root / "vkshaders"),
-                "WWHD_VK_PIPELINE_CACHE": str(root / "vkpipelines.bin"),
-                "WWHD_SETTINGS": str(root / "settings.ini"),
-                "WWHD_DISPLAY_SETTINGS": str(root / "display.plist"),
-                "WWHD_CONTROLS": str(root / "controls.json"),
+    env = {k: v for k, v in os.environ.items() if not k.startswith("TPHD_")}
+    env.update({"TPHD_CODE_MODS": "1", "TPHD_NO_AUDIO": "1", "TPHD_NO_HOST_INPUT": "1",
+                "TPHD_HIDDEN_WINDOWS": "1", "TPHD_UNCAPPED": "1",
+                "TPHD_RENDERER_RUNTIME": args.renderer, "TPHD_DRC_MODE": "window",
+                "TPHD_MOD_MANAGER_DIR": str(root / "manager"),
+                "TPHD_TEST_TRUST_NATIVE_MODS": args.package,
+                "TPHD_GUEST_BUILD_CONFIG": str(root / "guest-sdk.json"),
+                "TPHD_SHADER_CACHE": str(root / "shaders.bin"),
+                "TPHD_VK_SHADER_CACHE": str(root / "vkshaders"),
+                "TPHD_VK_PIPELINE_CACHE": str(root / "vkpipelines.bin"),
+                "TPHD_SETTINGS": str(root / "settings.ini"),
+                "TPHD_DISPLAY_SETTINGS": str(root / "display.plist"),
+                "TPHD_CONTROLS": str(root / "controls.json"),
                 "XDG_CONFIG_HOME": str(root / "config"),
-                "WWHD_STATE_DIR": str(root / "states"),
-                "WWHD_TEST_ORIGIN": str(first-50), "WWHD_TEST_END": "30",
-                "WWHD_PRESS": ",".join("%d-%d:8000" % (f, f+8) for f in range(150, first-200 if args.boot else 450, 30)),
-                "WWHD_DUMP_FRAMES": ",".join(map(str, range(first, first + args.frames))),
-                "WWHD_DUMP_PRESENT": "1", "WWHD_SIM_SCREEN": "2560x1080" if args.wide else "1280x720"})
+                "TPHD_STATE_DIR": str(root / "states"),
+                "TPHD_TEST_ORIGIN": str(first-50), "TPHD_TEST_END": "30",
+                "TPHD_PRESS": ",".join("%d-%d:8000" % (f, f+8) for f in range(150, first-200 if args.boot else 450, 30)),
+                "TPHD_DUMP_FRAMES": ",".join(map(str, range(first, first + args.frames))),
+                "TPHD_DUMP_PRESENT": "1", "TPHD_SIM_SCREEN": "2560x1080" if args.wide else "1280x720"})
     if args.wide:
-        env["WWHD_ASPECT"] = "21:9"
+        env["TPHD_ASPECT"] = "21:9"
     if args.switch_layout:
         switch_file = root / "controls-switch.json"
         switch_file.write_text(json.dumps({"version": 1, "controller": layouts[args.switch_layout]}))
-        env["WWHD_TEST_CONTROLS"] = "%s:%s" % (args.switch_after, switch_file)
+        env["TPHD_TEST_CONTROLS"] = "%s:%s" % (args.switch_after, switch_file)
     if args.boot:
-        env["WWHD_STATE_SAVE_AT"] = "%d:1" % (first-30)
+        env["TPHD_STATE_SAVE_AT"] = "%d:1" % (first-30)
     else:
-        env["WWHD_STATE_LOAD_AT"] = "450:1"
+        env["TPHD_STATE_LOAD_AT"] = "450:1"
     if args.fps == 60:
-        env["WWHD_INTERP_AT_STEP"] = str(first-190 if args.boot else 510)
+        env["TPHD_INTERP_AT_STEP"] = str(first-190 if args.boot else 510)
     # Recheck immediately before launching; there is no cross-worker game lock.
     if other_games(limit=args.max_game_sessions):
         raise RuntimeError("functional game limit reached or a benchmark started while preparing the case")

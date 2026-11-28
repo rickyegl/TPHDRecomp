@@ -43,8 +43,8 @@ struct Shader {
     std::string glsl; // Mutable translation scratch, released once the compile is requested.
     // Final GLSL identity (hash + length): aliasing, disk cache and pending
     // compilations compare this. The text itself is kept (retainedSource)
-    // only in the verification modes (WWHD_VK_SHADER_KEY_VERIFY,
-    // WWHD_VK_SHADER_SOURCE_VERIFY=1).
+    // only in the verification modes (TPHD_VK_SHADER_KEY_VERIFY,
+    // TPHD_VK_SHADER_SOURCE_VERIFY=1).
     ShaderSourceId sourceId;
     uint64_t spirvKey = 0; // disk cache / pending compilation key of the final GLSL
     ShaderSource retainedSource;
@@ -69,7 +69,7 @@ void select_renderer();
 // it keeps immediate revalidation for standalone callers and shader tools.
 // the vertex program's bytes hash (as the shader keys; 0 without a program), revalidated once per frame
 uint64_t vertex_program_hash(const uint32_t* regs, uint64_t frame);
-#ifdef WWHD_NATIVE_DRAW
+#ifdef TPHD_NATIVE_DRAW
 uint64_t pixel_program_hash(const uint32_t* regs, uint64_t frame);  // (the same for the pixel program)
 #endif
 LatteFetchShader* get_fetch_shader(const uint32_t* regs, uint64_t* keyOut, uint64_t frame = ~uint64_t{0});
@@ -94,7 +94,7 @@ struct ShaderStats {
     uint64_t decompileNs = 0, spirvCompiles = 0, spirvCompileNs = 0, diskHits = 0, spirvReuseHits = 0;
     uint64_t diskLoads = 0, diskLoadNs = 0, diskSaves = 0, diskSaveNs = 0, diskSavedBytes = 0, diskSnapshotNs = 0;
     // Narrow keys: programs = linkage keys, shaders = distinct translations, variantKeys = full
-    // keys (several can share a shader: variantAliases). Verify mode (WWHD_VK_SHADER_KEY_VERIFY):
+    // keys (several can share a shader: variantAliases). Verify mode (TPHD_VK_SHADER_KEY_VERIFY):
     // pre-narrowing keys checked, violations (a shared shader that would have translated
     // differently), and pre-narrowing keys that the narrow key splits.
     uint64_t programs = 0, shaders = 0, variantKeys = 0, variantAliases = 0, moduleAliases = 0;

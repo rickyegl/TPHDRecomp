@@ -47,22 +47,22 @@ int main() {
     }
     assert(defaults(true, gfx::kDrcWindow, true, false, false).fullscreen);
     gfx::g_mode = first.mode;
-    setenv("WWHD_DRC_MODE", "window", 1);
+    setenv("TPHD_DRC_MODE", "window", 1);
     gfx::display_env_overrides();
     assert(gfx::g_mode == gfx::kDrcWindow);
-    setenv("WWHD_DRC_MODE", "off", 1);
+    setenv("TPHD_DRC_MODE", "off", 1);
     gfx::display_env_overrides();
     assert(gfx::g_mode == gfx::kDrcOff);
-    setenv("WWHD_FULLSCREEN", "0", 1);
+    setenv("TPHD_FULLSCREEN", "0", 1);
     assert(!gfx::display_start_fullscreen(first.fullscreen, false));
-    setenv("WWHD_FULLSCREEN", "1", 1);
+    setenv("TPHD_FULLSCREEN", "1", 1);
     assert(gfx::display_start_fullscreen(false, false));
     // Hidden runs record the full-screen decision without taking over the screen.
     assert(!gfx::display_start_fullscreen(true, true));
-    setenv("WWHD_TEST_DRC_MODE", "0:window,4:pip", 1);
+    setenv("TPHD_TEST_DRC_MODE", "0:window,4:pip", 1);
     assert(gfx::display_test_mode(0) == gfx::kDrcWindow);
     assert(gfx::display_test_mode(4) == gfx::kDrcPip);
-    unsetenv("WWHD_DRC_MODE");
+    unsetenv("TPHD_DRC_MODE");
     gfx::g_mode = first.mode; gfx::g_shown = true; gfx::g_has_drc_window = false;
     auto plan = gfx::display_plan(true, 1280, 720, true, 854, 480, 1280, 800, 5);
     assert(plan.pip_on && !plan.drc_window && plan.pip.w > 0);

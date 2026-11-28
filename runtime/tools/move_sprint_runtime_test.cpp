@@ -82,7 +82,7 @@ void before(unsigned joint) {
     assert(c.r[3]==1);
 }
 int main(int argc, char** argv) {
-    // WWHD_MOD_MOVE_BUTTON=roll-a picks "Roll, then hold A" at startup
+    // TPHD_MOD_MOVE_BUTTON=roll-a picks "Roll, then hold A" at startup
     if(argc==2 && std::string(argv[1])=="--button") { assert(mods::move_speed_button()==mods::kMoveButtonRollA); return 0; }
     if(argc==2) { assert(mods::move_speed_anim()==mods::MoveAnim::kSprint); return 0; }
     map(kLink); map(0x10030000); map(0x10470000); map(mem::kFixedStart);

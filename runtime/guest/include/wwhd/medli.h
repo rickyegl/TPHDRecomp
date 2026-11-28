@@ -5,19 +5,19 @@
 #pragma once
 #include "../wwhd_guest.h"
 #include "vectors.h"
-#ifndef WWHD_SDK_ASSERT
+#ifndef TPHD_SDK_ASSERT
 #ifdef __cplusplus
-#define WWHD_SDK_ASSERT(x, message) static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) static_assert(x, message)
 #else
-#define WWHD_SDK_ASSERT(x, message) _Static_assert(x, message)
+#define TPHD_SDK_ASSERT(x, message) _Static_assert(x, message)
 #endif
 #endif
-WWHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
+TPHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");
 
 #include "ptmf.h"
 typedef union daNpc_Md_c {
     u8 bytes[0x43DC];
     struct __attribute__((packed)) { u8 _pad_mpMorf[0x618]; u32 mpMorf; };
 } daNpc_Md_c;
-WWHD_SDK_ASSERT(sizeof(daNpc_Md_c) == 0x43DC, "daNpc_Md_c size");
-WWHD_SDK_ASSERT(__builtin_offsetof(daNpc_Md_c, mpMorf) == 0x618, "daNpc_Md_c.mpMorf");
+TPHD_SDK_ASSERT(sizeof(daNpc_Md_c) == 0x43DC, "daNpc_Md_c size");
+TPHD_SDK_ASSERT(__builtin_offsetof(daNpc_Md_c, mpMorf) == 0x618, "daNpc_Md_c.mpMorf");

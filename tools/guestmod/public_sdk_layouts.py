@@ -36,7 +36,7 @@ def body_of(text, name):
 
 
 def layout(text, name, selected=None):
-    size = re.search(r'WWHD_SIZE\(\s*' + re.escape(name) + r'\s*,\s*(0x[0-9A-Fa-f]+|[0-9]+)\s*\)', text)
+    size = re.search(r'TPHD_SIZE\(\s*' + re.escape(name) + r'\s*,\s*(0x[0-9A-Fa-f]+|[0-9]+)\s*\)', text)
     if not size:
         raise ValueError('missing public size: ' + name)
     body, masked = body_of(text, name)
@@ -53,7 +53,7 @@ def layout(text, name, selected=None):
             continue
         fields.append((int(offset, 16), kind, field, array or ''))
     known = {f[2] for f in fields}
-    for offset in re.finditer(r'WWHD_OFFSET\(\s*' + re.escape(name) + r'\s*,\s*(\w+)\s*,\s*(0x[0-9A-Fa-f]+)\s*\)', text):
+    for offset in re.finditer(r'TPHD_OFFSET\(\s*' + re.escape(name) + r'\s*,\s*(\w+)\s*,\s*(0x[0-9A-Fa-f]+)\s*\)', text):
         field = offset[1]
         if field in known:
             continue
@@ -81,9 +81,9 @@ def layout(text, name, selected=None):
     for offset, kind, field, array in fields:
         pad = f'u8 _pad_{field}[0x{offset:X}]; ' if offset else ''
         lines.append(f'    struct __attribute__((packed)) {{ {pad}{kind} {field}{array}; }};')
-    lines += [f'}} {name};', f'WWHD_SDK_ASSERT(sizeof({name}) == {size[1]}, "{name} size");']
+    lines += [f'}} {name};', f'TPHD_SDK_ASSERT(sizeof({name}) == {size[1]}, "{name} size");']
     for offset, _, field, _ in fields:
-        lines.append(f'WWHD_SDK_ASSERT(__builtin_offsetof({name}, {field}) == 0x{offset:X}, "{name}.{field}");')
+        lines.append(f'TPHD_SDK_ASSERT(__builtin_offsetof({name}, {field}) == 0x{offset:X}, "{name}.{field}");')
     return '\n'.join(lines) + '\n'
 
 
@@ -95,7 +95,7 @@ def vectors(text):
         declarations = re.findall(r'be<([^>]+)>\s+([^;{}]+);', body)
         if declarations != [(primitive, 'x, y, z')]:
             raise ValueError('public vector declaration changed: ' + name)
-        size = re.findall(r'WWHD_SIZE\(\s*' + name + r'\s*,\s*(0x[0-9A-Fa-f]+|[0-9]+)\s*\)', text)
+        size = re.findall(r'TPHD_SIZE\(\s*' + name + r'\s*,\s*(0x[0-9A-Fa-f]+|[0-9]+)\s*\)', text)
         if len(size) != 1 or int(size[0], 0) != extent:
             raise ValueError('public vector size changed: ' + name)
         lines += [f'typedef struct {name} {{ {primitive} x, y, z; }} {name};']
@@ -121,10 +121,10 @@ def generate(root, output, revision):
                  ' * Partial views: named scalar and curated aggregate fields; unknown fields remain bytes.',
                  ' * Source offset qualifications still apply; see the public source. */',
                  '#pragma once', '#include "../wwhd_guest.h"', '#include "vectors.h"',
-                 '#ifndef WWHD_SDK_ASSERT', '#ifdef __cplusplus',
-                 '#define WWHD_SDK_ASSERT(x, message) static_assert(x, message)', '#else',
-                 '#define WWHD_SDK_ASSERT(x, message) _Static_assert(x, message)', '#endif', '#endif',
-                 'WWHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");', '']
+                 '#ifndef TPHD_SDK_ASSERT', '#ifdef __cplusplus',
+                 '#define TPHD_SDK_ASSERT(x, message) static_assert(x, message)', '#else',
+                 '#define TPHD_SDK_ASSERT(x, message) _Static_assert(x, message)', '#endif', '#endif',
+                 'TPHD_SDK_ASSERT(sizeof(void*) == 4, "SDK layouts require a 32-bit guest target");', '']
         if subsystem != 'ptmf':
             lines.append('#include "ptmf.h"')
         if subsystem in ('link',):

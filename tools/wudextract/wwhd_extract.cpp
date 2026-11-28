@@ -621,9 +621,9 @@ std::vector<std::string> get_args(int argc, char** argv) {
 
 int usage() {
     fprintf(stderr,
-            "usage: wwhd-extract [--disc-key FILE] [--common-key FILE] [--keys-stdin] [--progress] [--only GLOB]...\n"
+            "usage: tphd-extract [--disc-key FILE] [--common-key FILE] [--keys-stdin] [--progress] [--only GLOB]...\n"
             "                    info IMAGE | list IMAGE | extract IMAGE OUTDIR\n"
-            "       wwhd-extract [--title ID] [--progress] [--only GLOB]... info ARCHIVE.wua | list ARCHIVE.wua |\n"
+            "       tphd-extract [--title ID] [--progress] [--only GLOB]... info ARCHIVE.wua | list ARCHIVE.wua |\n"
             "                    extract ARCHIVE.wua OUTDIR\n");
     return 2;
 }

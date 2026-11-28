@@ -1,5 +1,5 @@
-// WWHD_VK_BATCH_AT_PASS_END: batch_pass_end.h
-#ifdef WWHD_NATIVE_DRAW
+// TPHD_VK_BATCH_AT_PASS_END: batch_pass_end.h
+#ifdef TPHD_NATIVE_DRAW
 #include "batch_pass_end.h"
 #include "backend.h"
 #include "runtime.h"
@@ -12,9 +12,9 @@ uint64_t deferred = 0, made = 0, dropped = 0, generation = 0;
 }
 bool on() {
   static const bool value = [] {
-    const char* e = std::getenv("WWHD_VK_BATCH_AT_PASS_END");
+    const char* e = std::getenv("TPHD_VK_BATCH_AT_PASS_END");
     const bool v = e && *e == '1';
-    LOG("[vulkan] draw-batch submissions inside a pass: %s (WWHD_VK_BATCH_AT_PASS_END=%d)", v ? "at the next boundary without a pass" : "at once", int(v));
+    LOG("[vulkan] draw-batch submissions inside a pass: %s (TPHD_VK_BATCH_AT_PASS_END=%d)", v ? "at the next boundary without a pass" : "at once", int(v));
     return v;
   }();
   return value;

@@ -39,12 +39,12 @@ def main():
     out = Path(sys.argv[2]).resolve()
     out.mkdir(parents=True, exist_ok=False)
     cache = out / "pipelines.bin"
-    env = dict(os.environ, WWHD_HIDDEN_WINDOWS="1", WWHD_NO_AUDIO="1", WWHD_NO_GAMEPAD="1",
-               WWHD_USER_DIR=str(out / "user"), WWHD_VK_PIPELINE_CACHE=str(cache),
-               WWHD_SHADER_CACHE=str(out / "shaders"), WWHD_VK_STATS="1")
+    env = dict(os.environ, TPHD_HIDDEN_WINDOWS="1", TPHD_NO_AUDIO="1", TPHD_NO_GAMEPAD="1",
+               TPHD_USER_DIR=str(out / "user"), TPHD_VK_PIPELINE_CACHE=str(cache),
+               TPHD_SHADER_CACHE=str(out / "shaders"), TPHD_VK_STATS="1")
     gate()
     with (out / "background.log").open("w") as log:
-        child = subprocess.Popen([str(binary), "--renderer-smoke"], env=dict(env, WWHD_TEST_CACHE_BACKGROUND="1"), stdout=log, stderr=log)
+        child = subprocess.Popen([str(binary), "--renderer-smoke"], env=dict(env, TPHD_TEST_CACHE_BACKGROUND="1"), stdout=log, stderr=log)
         try:
             deadline = time.monotonic() + 180
             while time.monotonic() < deadline:

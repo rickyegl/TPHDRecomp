@@ -1,7 +1,7 @@
 # CTest crash_log_module: the crash log names the module that holds a host crash address.
-# Runs the game executable with WWHD_TEST_HOST_CRASH=1 (main.cpp: strlen of a bad pointer, right
+# Runs the game executable with TPHD_TEST_HOST_CRASH=1 (main.cpp: strlen of a bad pointer, right
 # after the crash handler is installed; no game files needed) and checks captures/crash-*.log.
-# cmake -DWWHD=<wwhd executable> -DWORK=<empty work folder> -P crash_log_test.cmake
+# cmake -DTPHD=<wwhd executable> -DWORK=<empty work folder> -P crash_log_test.cmake
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
 # Match crash_context.cpp: native Windows shells normally provide USERPROFILE, not HOME.
@@ -12,7 +12,7 @@ endif()
 if(test_home STREQUAL "")
   message(FATAL_ERROR "a home directory is required to test crash-context redaction")
 endif()
-execute_process(COMMAND "${CMAKE_COMMAND}" -E env WWHD_TEST_HOST_CRASH=1 WWHD_NO_AUDIO=1 "WWHD_TEST_CONTEXT_PATH=${test_home}/crash-test" "${WWHD}"
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env TPHD_TEST_HOST_CRASH=1 TPHD_NO_AUDIO=1 "TPHD_TEST_CONTEXT_PATH=${test_home}/crash-test" "${TPHD}"
                 WORKING_DIRECTORY "${WORK}" RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 120)
 if(rc EQUAL 0)
   message(FATAL_ERROR "the executable did not crash:\n${out}\n${err}")
@@ -40,7 +40,7 @@ else()
   expect("host pc 0x[0-9a-f]+ in ([^ \n]+)\\+0x[0-9a-f]+ \\(base 0x[0-9a-f]+\\)" "the module of the crash address")
   set(module "${match1}")
 endif()
-get_filename_component(exe "${WWHD}" NAME)
+get_filename_component(exe "${TPHD}" NAME)
 if(module STREQUAL exe)
   message(FATAL_ERROR "the crash address was placed in ${module}; strlen lives in the C library")
 endif()
@@ -55,11 +55,11 @@ if(WIN32)
   expect("host backtrace:\n  #0 +[0-9A-F]+ in ${module_re}\\+0x" "the faulting frame first in the backtrace")
 endif()
 # and the log ring
-expect("--- last log lines ---\n.*WWHD_TEST_HOST_CRASH" "the last log lines")
+expect("--- last log lines ---\n.*TPHD_TEST_HOST_CRASH" "the last log lines")
 message(STATUS "crash address in ${module}: ok")
 
 expect("--- crash context [(]startup[)] ---" "startup settings context")
-expect("WWHD_TEST_CONTEXT_PATH=~/crash-test" "redacted environment path")
+expect("TPHD_TEST_CONTEXT_PATH=~/crash-test" "redacted environment path")
 string(FIND "${log}" "${test_home}" home_pos)
 if(NOT home_pos EQUAL -1)
   message(FATAL_ERROR "crash log contains an unredacted home path")

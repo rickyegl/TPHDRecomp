@@ -36,20 +36,20 @@ constexpr uint32_t kManagerFlags = 0x1078;
 constexpr uint16_t kReplayFlag = 0x200;
 
 int read_mode() {
-#ifdef WWHD_DECOMP_FAST
-    const char* e = render_replay::env("WWHD_CHEAPIB");  // (the setting's set when not set: render_replay.h)
+#ifdef TPHD_DECOMP_FAST
+    const char* e = render_replay::env("TPHD_CHEAPIB");  // (the setting's set when not set: render_replay.h)
     const int m = e ? atoi(e) : 0;
     if (m == 1) {
-        LOG("[cheapib] WWHD_CHEAPIB=1 (stage 1): in-betweens replay the logic pass's display lists with the moving "
+        LOG("[cheapib] TPHD_CHEAPIB=1 (stage 1): in-betweens replay the logic pass's display lists with the moving "
             "models' blocks patched (camera and dynamic sites not yet: frozen at the logic pass)");
         return m;
     }
     if (m == 8 || m == 9) {
-        LOG("[cheapib] WWHD_CHEAPIB=%d (%s): test-only ceiling, in-betweens repeat the logic frame", m,
+        LOG("[cheapib] TPHD_CHEAPIB=%d (%s): test-only ceiling, in-betweens repeat the logic frame", m,
             m == 8 ? "S1: replayed display lists" : "S2: replayed lists, nothing sent to the render thread");
         return m;
     }
-    if (m) LOG("[cheapib] WWHD_CHEAPIB=%d: unknown mode, off", m);
+    if (m) LOG("[cheapib] TPHD_CHEAPIB=%d: unknown mode, off", m);
 #endif
     return 0;
 }
@@ -92,18 +92,18 @@ struct State {
 };
 State g;
 std::atomic<uint64_t> g_recorded{0};
-// debug WWHD_CHEAPIB_STATS=1 (any mode): render-thread CPU per pass kind (swap_dump_label)
+// debug TPHD_CHEAPIB_STATS=1 (any mode): render-thread CPU per pass kind (swap_dump_label)
 bool stats() {
-    static const bool s = getenv("WWHD_CHEAPIB_STATS") && atoi(getenv("WWHD_CHEAPIB_STATS"));
+    static const bool s = getenv("TPHD_CHEAPIB_STATS") && atoi(getenv("TPHD_CHEAPIB_STATS"));
     return s;
 }
 
-// debug (every mode, also 0): WWHD_CHEAPIB_DUMP=STEP:N writes the TV image of every pass of logic steps STEP..STEP+N-1
+// debug (every mode, also 0): TPHD_CHEAPIB_DUMP=STEP:N writes the TV image of every pass of logic steps STEP..STEP+N-1
 // (as interp counts them) to ib_<step>_<k>.png, k = 0 the logic pass, 1..3 its in-betweens: in-between frames, which
-// WWHD_DUMP_FRAMES cannot name. The label is decided on the game thread and travels with the pass's swap.
+// TPHD_DUMP_FRAMES cannot name. The label is decided on the game thread and travels with the pass's swap.
 // The swap that shows a pass's picture is sent during the NEXT pass (after its frame_begin): the label waits one pass
 // (`pending`). (Until 2026-11-17 the swap took the next pass's label, so ib_S_k showed pass k-1 and ib_S_0 the previous
-// step's record pass: with WWHD_CHEAPIB=8, where a step's 4 passes are identical, ib_S_1..3 = ib_(S+1)_0.)
+// step's record pass: with TPHD_CHEAPIB=8, where a step's 4 passes are identical, ib_S_1..3 = ib_(S+1)_0.)
 struct Dump {
     uint64_t from = 0, n = 0;
     bool on = false;
@@ -114,7 +114,7 @@ struct Dump {
     std::mutex mu;
     std::deque<std::pair<std::string, int>> swaps;  // one per swap the game sent, oldest first: label, pass kind
     // render thread: its CPU time between swaps, by the kind of pass whose lists it executed (0 logic, 1 hold full,
-    // 2 hold replayed); WWHD_CHEAPIB on, every 1200 swaps
+    // 2 hold replayed); TPHD_CHEAPIB on, every 1200 swaps
     int last_kind = -1;
     double last_cpu = 0, cpu[3] = {}, cnt[3] = {};
     uint64_t frames = 0;
@@ -122,7 +122,7 @@ struct Dump {
 Dump& dump() {
     static Dump d;
     static const bool init = [] {
-        if (const char* e = getenv("WWHD_CHEAPIB_DUMP")) {
+        if (const char* e = getenv("TPHD_CHEAPIB_DUMP")) {
             d.from = strtoull(e, nullptr, 10);
             const char* c = strchr(e, ':');
             d.n = c ? strtoull(c + 1, nullptr, 10) : 1;
@@ -154,7 +154,7 @@ uint32_t manager() {
     const uint32_t m = ld32(GD(kRendererPtr));
     return m >= 0x10000000 && m < 0x50000000 ? m : 0;
 }
-int g_trace = getenv("WWHD_CHEAPIB_TRACE") ? atoi(getenv("WWHD_CHEAPIB_TRACE")) : 0;  // debug: n lines
+int g_trace = getenv("TPHD_CHEAPIB_TRACE") ? atoi(getenv("TPHD_CHEAPIB_TRACE")) : 0;  // debug: n lines
 void set_replay_flag(const char* where) {
     const uint32_t m = manager();
     if (g_trace > 0) {
@@ -191,7 +191,7 @@ int mode() {
     return m;
 }
 
-// WWHD_CHEAPIB_VERIFY=STEP:N (stage 1, Mac): in logic steps STEP..STEP+N-1 one in-between (in turn) is drawn in full,
+// TPHD_CHEAPIB_VERIFY=STEP:N (stage 1, Mac): in logic steps STEP..STEP+N-1 one in-between (in turn) is drawn in full,
 // and the patch is written into the logic pass's slots after its frame; ib_census.h compares, draw by draw, the blocks
 // the full pass bound with the patched ones (logged every 30 in-betweens).
 struct Verify {
@@ -205,7 +205,7 @@ struct Verify {
 Verify& ver() {
     static Verify v;
     static const bool init = [] {
-        const char* e = getenv("WWHD_CHEAPIB_VERIFY");
+        const char* e = getenv("TPHD_CHEAPIB_VERIFY");
         if (e && mode() == 1) {
             v.from = strtoull(e, nullptr, 10);
             const char* c = strchr(e, ':');
@@ -246,7 +246,7 @@ void frame_begin(bool hold, bool interp) {
     qnote(1);
     if (dump().on) dump_pass(hold && interp);
     if (!on()) {
-        if (stats()) g.last_kind = hold && interp ? 1 : 0;  // (WWHD_CHEAPIB_STATS=1 with the switch off: today's passes)
+        if (stats()) g.last_kind = hold && interp ? 1 : 0;  // (TPHD_CHEAPIB_STATS=1 with the switch off: today's passes)
         return;
     }
     if (ver().on) {
@@ -330,11 +330,11 @@ void note_emitter_thread() {
     g_em = pthread_self();
     g_em_have.store(true, std::memory_order_release);
 }
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 void b1_frame();  // (cheapib_b1.h, in the fast build's backend.cpp)
 #endif
 std::string swap_dump_label() {
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
     b1_frame();
 #endif
     if (!dump().on && !stats()) return {};
@@ -371,7 +371,7 @@ std::string swap_dump_label() {
 }
 
 bool plan_all() {
-    static const bool on = (mode() == 1 || mode() >= 8) && getenv("WWHD_CHEAPIB_PLAN_ALL") && atoi(getenv("WWHD_CHEAPIB_PLAN_ALL"));
+    static const bool on = (mode() == 1 || mode() >= 8) && getenv("TPHD_CHEAPIB_PLAN_ALL") && atoi(getenv("TPHD_CHEAPIB_PLAN_ALL"));
     return on;
 }
 
@@ -381,11 +381,11 @@ bool skip_draw() {
     return true;
 }
 
-#ifdef WWHD_DECOMP_FAST
+#ifdef TPHD_DECOMP_FAST
 void b1_tag(uint32_t list, uint32_t size, int kind, uint64_t step, uint32_t index);
 #endif
 bool drop_call(uint32_t list, uint32_t size) {
-#ifdef WWHD_DECOMP_FAST  // (b1 is the fast build's: cheapib_b1.h)
+#ifdef TPHD_DECOMP_FAST  // (b1 is the fast build's: cheapib_b1.h)
     if (b1_on())  // (every top-level call, in the order the render thread executes them)
         b1_tag(list, size, g.last_kind == 0 && g.interp_pass ? 0 : g.last_kind == 2 ? 2 : -1, interp::logic_steps(), g.calls++);
 #endif
@@ -500,7 +500,7 @@ QNote qsnap(uint32_t q) {
 }
 }  // namespace
 void qnote(int where) {
-    static const bool on = getenv("WWHD_CHEAPIB_QNOTE") && atoi(getenv("WWHD_CHEAPIB_QNOTE"));  // (debug, off by default)
+    static const bool on = getenv("TPHD_CHEAPIB_QNOTE") && atoi(getenv("TPHD_CHEAPIB_QNOTE"));  // (debug, off by default)
     if (!on) return;
     const uint32_t q = pfq();
     if (!q) return;

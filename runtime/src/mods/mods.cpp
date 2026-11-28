@@ -1,16 +1,16 @@
 // Gameplay mods: switches and shared helpers. See mods.h.
 //
 // Start-up / test switches (all off by default, also switchable from the Gameplay menu):
-//   WWHD_MOD_DIRECT_CAMERA=1   direct right-stick camera (WWHD_MOD_CAMERA_SPEED=1.5 multiplier)
-//   WWHD_MOD_MOUSE_CAMERA=1    mouse camera (WWHD_MOD_MOUSE_SENS=0.15 degrees per point)
-//   WWHD_MOD_FIRST_PERSON=1    first person on R3 / mouse wheel
-//   WWHD_MOD_QUICK_USE=1       one-press items against locked enemies (quick_use.cpp)
-//   WWHD_MOD_QUICK_DOORS=1     quick doors (WWHD_MOD_DOOR_MODE=walk: walk through, WWHD_MOD_WALK_DOORS_A=1 with A)
-//   WWHD_MOD_FAST_SCENES=1     fast scene changes
-//   WWHD_MOD_INSTANT_TEXT=1    instant text (instant_text.cpp)
-//   WWHD_MOD_NO_TEXT_PAUSES=1  no pauses in texts (instant_text.cpp)
-//   WWHD_MOD_CLASSIC_TACT=1    Classic Wind Waker: dive and dry storage (speedrun.cpp)
-//   WWHD_MODS_TRACE=path       log of mod decisions and timing events (door events, scene changes,
+//   TPHD_MOD_DIRECT_CAMERA=1   direct right-stick camera (TPHD_MOD_CAMERA_SPEED=1.5 multiplier)
+//   TPHD_MOD_MOUSE_CAMERA=1    mouse camera (TPHD_MOD_MOUSE_SENS=0.15 degrees per point)
+//   TPHD_MOD_FIRST_PERSON=1    first person on R3 / mouse wheel
+//   TPHD_MOD_QUICK_USE=1       one-press items against locked enemies (quick_use.cpp)
+//   TPHD_MOD_QUICK_DOORS=1     quick doors (TPHD_MOD_DOOR_MODE=walk: walk through, TPHD_MOD_WALK_DOORS_A=1 with A)
+//   TPHD_MOD_FAST_SCENES=1     fast scene changes
+//   TPHD_MOD_INSTANT_TEXT=1    instant text (instant_text.cpp)
+//   TPHD_MOD_NO_TEXT_PAUSES=1  no pauses in texts (instant_text.cpp)
+//   TPHD_MOD_CLASSIC_TACT=1    Classic Wind Waker: dive and dry storage (speedrun.cpp)
+//   TPHD_MODS_TRACE=path       log of mod decisions and timing events (door events, scene changes,
 //                              Link's control), one line per event with the logic step
 #include "mods.h"
 #include "move_speed.h"
@@ -41,38 +41,38 @@ float env_f(const char* n, float d) {
     const char* e = getenv(n);
     return e ? (float)atof(e) : d;
 }
-std::atomic<bool> g_direct{env_on("WWHD_MOD_DIRECT_CAMERA")};
-std::atomic<float> g_speed{env_f("WWHD_MOD_CAMERA_SPEED", 1.0f)};
-std::atomic<bool> g_mouse{env_on("WWHD_MOD_MOUSE_CAMERA")};
-std::atomic<float> g_sens{env_f("WWHD_MOD_MOUSE_SENS", 0.15f)};
-std::atomic<bool> g_fp{env_on("WWHD_MOD_FIRST_PERSON")};
-std::atomic<bool> g_doors{env_on("WWHD_MOD_QUICK_DOORS")};
+std::atomic<bool> g_direct{env_on("TPHD_MOD_DIRECT_CAMERA")};
+std::atomic<float> g_speed{env_f("TPHD_MOD_CAMERA_SPEED", 1.0f)};
+std::atomic<bool> g_mouse{env_on("TPHD_MOD_MOUSE_CAMERA")};
+std::atomic<float> g_sens{env_f("TPHD_MOD_MOUSE_SENS", 0.15f)};
+std::atomic<bool> g_fp{env_on("TPHD_MOD_FIRST_PERSON")};
+std::atomic<bool> g_doors{env_on("TPHD_MOD_QUICK_DOORS")};
 std::atomic<int> g_door_mode{[] {
-    const char* e = getenv("WWHD_MOD_DOOR_MODE");
+    const char* e = getenv("TPHD_MOD_DOOR_MODE");
     return e && std::string(e) == "walk" ? int(kDoorWalk) : int(kDoorFaster);
 }()};
-std::atomic<bool> g_doors_by_a{env_on("WWHD_MOD_WALK_DOORS_A")};
-std::atomic<bool> g_move{env_on("WWHD_MOD_MOVE_SPEED")};
+std::atomic<bool> g_doors_by_a{env_on("TPHD_MOD_WALK_DOORS_A")};
+std::atomic<bool> g_move{env_on("TPHD_MOD_MOVE_SPEED")};
 std::atomic<int> g_move_mode{(int)MoveMode::kHold};
-// WWHD_MOD_MOVE_ANIM=native|dash|sprint is the animation test aid.
+// TPHD_MOD_MOVE_ANIM=native|dash|sprint is the animation test aid.
 std::atomic<int> g_move_anim{[]{
-    const char* e = getenv("WWHD_MOD_MOVE_ANIM");
+    const char* e = getenv("TPHD_MOD_MOVE_ANIM");
     return (int)move_anim_from_id(e ? e : "native");
 }()};
-std::atomic<float> g_move_land{clamp_factor(env_f("WWHD_MOD_MOVE_FACTOR", kDefaultLandFactor))};
-// before the split there was one factor: WWHD_MOD_MOVE_FACTOR still feeds swimming when the
+std::atomic<float> g_move_land{clamp_factor(env_f("TPHD_MOD_MOVE_FACTOR", kDefaultLandFactor))};
+// before the split there was one factor: TPHD_MOD_MOVE_FACTOR still feeds swimming when the
 // swimming variable is not given
-std::atomic<float> g_move_swim{clamp_factor(env_f("WWHD_MOD_MOVE_SWIM", env_f("WWHD_MOD_MOVE_FACTOR", kDefaultSwimFactor)))};
-std::atomic<float> g_move_stamina_seconds{clamp_stamina_seconds(env_f("WWHD_MOD_MOVE_STAMINA", kDefaultStaminaSeconds))};
-std::atomic<float> g_move_cooldown_seconds{clamp_cooldown_seconds(env_f("WWHD_MOD_MOVE_COOLDOWN", kDefaultCooldownSeconds))};
-// WWHD_MOD_MOVE_BAR=0 hides the boost's bar (the "Show boost bar" option; on unless set to 0)
+std::atomic<float> g_move_swim{clamp_factor(env_f("TPHD_MOD_MOVE_SWIM", env_f("TPHD_MOD_MOVE_FACTOR", kDefaultSwimFactor)))};
+std::atomic<float> g_move_stamina_seconds{clamp_stamina_seconds(env_f("TPHD_MOD_MOVE_STAMINA", kDefaultStaminaSeconds))};
+std::atomic<float> g_move_cooldown_seconds{clamp_cooldown_seconds(env_f("TPHD_MOD_MOVE_COOLDOWN", kDefaultCooldownSeconds))};
+// TPHD_MOD_MOVE_BAR=0 hides the boost's bar (the "Show boost bar" option; on unless set to 0)
 std::atomic<bool> g_move_bar{[]{
-    const char* e = getenv("WWHD_MOD_MOVE_BAR");
+    const char* e = getenv("TPHD_MOD_MOVE_BAR");
     return !e || atoi(e) != 0;
 }()};
-// WWHD_MOD_MOVE_BUTTON=L3|R3|L|R|ZL|ZR|roll-a picks the boost button (test aid; overrides the saved choice)
+// TPHD_MOD_MOVE_BUTTON=L3|R3|L|R|ZL|ZR|roll-a picks the boost button (test aid; overrides the saved choice)
 std::atomic<uint32_t> g_move_button{[]{
-    const char* e = getenv("WWHD_MOD_MOVE_BUTTON");
+    const char* e = getenv("TPHD_MOD_MOVE_BUTTON");
     const uint32_t b = e ? move_button_from_id(e) : 0;
     return b ? b : uint32_t(input::kStickL);
 }()};
@@ -98,7 +98,7 @@ std::atomic<bool> g_move_swimming{false};
 std::atomic<float> g_move_hud_alpha{0.f};  // the bar's fade (climb.cpp's pattern)
 float g_move_hud_hold = 0.f;               // seconds the full bar stays visible
 constexpr float kRampTau = 0.15f;  // seconds; the ramp's time constant
-std::atomic<bool> g_scenes{env_on("WWHD_MOD_FAST_SCENES")};
+std::atomic<bool> g_scenes{env_on("TPHD_MOD_FAST_SCENES")};
 
 // ---- the animation cadence follows the boost (daPy_lk_c::setFrameCtrl 023DE788) ----
 // The rate the game stores is the authored one. The hook
@@ -533,7 +533,7 @@ uint64_t step() { return interp::logic_steps(); }
 double game_time() { return (double)interp::logic_steps() / 30.0; }
 
 static FILE* g_trace = [] {
-    const char* p = getenv("WWHD_MODS_TRACE");
+    const char* p = getenv("TPHD_MODS_TRACE");
     return p ? fopen(p, "w") : nullptr;
 }();
 bool trace_on() { return g_trace != nullptr; }

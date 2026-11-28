@@ -13,7 +13,7 @@ class Guard {
  std::function<bool()> verify_;
  explicit Guard(std::function<bool()>);
  friend std::optional<Guard> guestmods::acquire_native_people_refresh_dispatch();
-#ifdef WWHD_NATIVE_DISPATCH_GUARD_TEST
+#ifdef TPHD_NATIVE_DISPATCH_GUARD_TEST
  friend struct Fixture;
 #endif
 public:

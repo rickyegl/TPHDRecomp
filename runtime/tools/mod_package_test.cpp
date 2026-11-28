@@ -56,7 +56,7 @@ int player_models_check() {
     auto puts=[&](const fs::path& p,const std::string& t){put(p,std::vector<uint8_t>(t.begin(),t.end()));};
     put(root/"game/content/Common/Pack/permanent_3d.pack",scene.pack);
     mods::content::set_game_root(root/"game");
-    env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
+    env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
     initialize();
     std::mutex m;std::vector<std::vector<std::pair<std::string,std::string>>> pushes;
     set_player_model_sink([&](const auto& files){std::lock_guard g(m);pushes.push_back(files);});
@@ -109,7 +109,7 @@ int player_models_check() {
 int restart_check(const char* storage) {
     using namespace mods::packages;
     namespace fs=std::filesystem;
-    env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",storage);env("WWHD_TEST_TRUST_NATIVE_MODS",nullptr);
+    env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",storage);env("TPHD_TEST_TRUST_NATIVE_MODS",nullptr);
     initialize();std::string error;
     assert(view("fixture").enabled && view("fixture").native_confirmed && unconfirmed_native("fixture").empty());
     frame(1);assert(view("fixture").active && view("fixture").status=="changed");
@@ -126,7 +126,7 @@ int main(int argc, char** argv) {
     using namespace mods::packages;
     namespace fs=std::filesystem;
     if(argc==3&&std::string(argv[1])=="--save-profile-disabled-next-start") {
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",argv[2]);
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",argv[2]);
         set_code_mod_support(true);
         assert(startup_save_profile().empty());
         initialize();frame(1);
@@ -150,9 +150,9 @@ int main(int argc, char** argv) {
         const auto root=fs::path(argv[4]);
         assert(fs::is_directory(root));
         const auto storage=root/"manager";
-        env("WWHD_NO_HOST_INPUT","1");
-        env("WWHD_MOD_MANAGER_DIR",storage.string().c_str());
-        env("WWHD_TEST_TRUST_NATIVE_MODS",mode=="untrusted"?nullptr:"seed,dep");
+        env("TPHD_NO_HOST_INPUT","1");
+        env("TPHD_MOD_MANAGER_DIR",storage.string().c_str());
+        env("TPHD_TEST_TRUST_NATIVE_MODS",mode=="untrusted"?nullptr:"seed,dep");
         set_code_mod_support(mode!="code-off");
         if(mode=="unsupported")set_save_profile_support(false,"Missing platform save bridge");
         auto guest=mods::json::parse(R"({"format_version":1,"id":"seed","name":"Seed","version":"1.0.0","minimum_manager_version":"1.7.0","game_id":"wwhd-usa","kind":"guest","guest":{"api_version":1},"dependencies":[{"id":"dep"}],"save_profile":{"version":1,"provider":"fixture","identity":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}})");
@@ -174,7 +174,7 @@ int main(int argc, char** argv) {
         auto db=mods::json::parse(R"({"format_version":1,"active":"Default","profiles":{"Default":{"enabled":{"seed":true,"dep":true}}}})");
         if(mode=="session"||mode=="ordinary-conflict")db["profiles"]["Default"]["builtins"]["jump-anywhere"]=true;
         if(mode=="ordinary-conflict") {
-            env("WWHD_MOD_CAMERA_SPEED",nullptr);env("WWHD_MOD_FF_RATE",nullptr);
+            env("TPHD_MOD_CAMERA_SPEED",nullptr);env("TPHD_MOD_FF_RATE",nullptr);
             db["profiles"]["Default"]["builtin_options"]["direct-camera.speed"]=1.5;
             db["profiles"]["Default"]["builtin_options"]["fast-forward.rate"]=4;
         }
@@ -305,8 +305,8 @@ int main(int argc, char** argv) {
         const std::string override=argv[2],saved=argv[3];
         auto root=unique_temp("wwhd-quick-speed-");
         fs::create_directories(root);
-        env("WWHD_NO_HOST_INPUT",nullptr);env("WWHD_MOD_MANAGER_DIR",root.string().c_str());
-        env("WWHD_MOD_QUICK_USE_SPEED",override=="unset"?nullptr:override.c_str());
+        env("TPHD_NO_HOST_INPUT",nullptr);env("TPHD_MOD_MANAGER_DIR",root.string().c_str());
+        env("TPHD_MOD_QUICK_USE_SPEED",override=="unset"?nullptr:override.c_str());
         // Simulate runtime startup parsing; invalid overrides retain vanilla but still own precedence.
         mods::set_quick_use_speed(1.f);
         if(override=="1.25")mods::set_quick_use_speed(1.25f);
@@ -353,8 +353,8 @@ int main(int argc, char** argv) {
         const std::string override=argv[2],saved=argv[3];
         auto root=unique_temp("wwhd-quick-use-");
         fs::create_directories(root);
-        env("WWHD_NO_HOST_INPUT",nullptr);env("WWHD_MOD_MANAGER_DIR",root.string().c_str());
-        env("WWHD_MOD_QUICK_USE",override=="unset"?nullptr:override.c_str());
+        env("TPHD_NO_HOST_INPUT",nullptr);env("TPHD_MOD_MANAGER_DIR",root.string().c_str());
+        env("TPHD_MOD_QUICK_USE",override=="unset"?nullptr:override.c_str());
         // Test host simulates the runtime module's environment-owned startup state.
         mods::set_quick_use(override=="1");
         auto database=mods::json::parse(R"({"format_version":1,"active":"Default","profiles":{"Default":{"builtins":{}}}})");
@@ -389,7 +389,7 @@ int main(int argc, char** argv) {
     if(argc==2&&std::string(argv[1])=="--player-models") return player_models_check();
     if(argc==2&&std::string(argv[1])=="--setup-acceptance") {
         auto root=unique_temp("wwhd-acceptance-");
-        fs::create_directories(root/"source");env("WWHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());env("WWHD_TEST_TRUST_NATIVE_MODS",nullptr);
+        fs::create_directories(root/"source");env("TPHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());env("TPHD_TEST_TRUST_NATIVE_MODS",nullptr);
         set_code_mod_support(true);initialize();std::string error;
         auto manifest=mods::json::parse(R"({"format_version":1,"id":"acceptance","name":"Acceptance fixture","version":"1.0.0","game_id":"wwhd-usa","kind":"guest","guest":{"api_version":1,"heap_size":0},"options":[{"id":"consent","name":"Consent","type":"bool","default":false},{"id":"colour","name":"Colour","type":"enum","default":"green","choices":["green","blue"]}],"setup":[{"id":"consent","title":"Prepare the fixture","type":"confirm","option":"consent"},{"id":"colour","title":"Choose a colour","type":"choice","option":"colour","choices":["green","blue"]},{"id":"build","title":"Build fixture","type":"build_guest_mod"}]})");
         std::ofstream(root/"source/manifest.json")<<mods::json::dump(manifest);
@@ -438,7 +438,7 @@ int main(int argc, char** argv) {
     }
     if(argc==3&&std::string(argv[1])=="--game-source-startup") {
         namespace fs=std::filesystem;
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",argv[2]);set_code_mod_support(true);
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",argv[2]);set_code_mod_support(true);
         initialize();auto source=game_source().path;assert(!source.empty());
         auto moved=source+".moved";fs::rename(source,moved);
         bool inspected=false,loaded=false;
@@ -449,7 +449,7 @@ int main(int argc, char** argv) {
     }
     if(argc==2&&std::string(argv[1])=="--game-build-constraint") {
         auto root=unique_temp("wwhd-build-constraint-");
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
         initialize();std::string error;
         auto candidate=[&](const std::string& id,const std::string& builds,const std::string& minimum) {
             auto dir=root/id;fs::create_directories(dir);
@@ -476,7 +476,7 @@ int main(int argc, char** argv) {
     if(argc==2&&std::string(argv[1])=="--game-id") {
         namespace fs=std::filesystem;
         auto root=unique_temp("wwhd-game-id-");
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
         initialize();std::string error;
         assert(mods::packages::game_id_supported("wwhd")&&mods::packages::game_id_supported("wwhd-usa"));
         assert(!mods::packages::game_id_supported("wwhd-eur")&&!mods::packages::game_id_supported("mkw")&&!mods::packages::game_id_supported(""));
@@ -510,7 +510,7 @@ int main(int argc, char** argv) {
         // folder exists; the new mod's manifest (an empty actor list, the notebook dependency) installs and enables
         namespace fs=std::filesystem;
         auto root=unique_temp("wwhd-new-package-");
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
         initialize();std::string error,id;
         auto source=[&](const std::string& name,const std::string& text){auto dir=root/"sources"/name;fs::create_directories(dir);std::ofstream(dir/"manifest.json",std::ios::binary)<<text;return dir.string();};
         auto settings=[&](const std::string& pkg,const std::string& label,const std::string& builtin="wall-climb"){return R"({"format_version":1,"id":")"+pkg+R"(","name":")"+label+R"(","version":"1.0.0","game_id":"wwhd","kind":"settings","settings":{")"+builtin+R"(":true}})";};
@@ -546,7 +546,7 @@ int main(int argc, char** argv) {
         namespace fs=std::filesystem;
         auto root=unique_temp("wwhd-gc-source-");
         fs::create_directories(root/"source");
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
         initialize();std::string error;
         std::ofstream(root/"source/manifest.json")<<R"({"format_version":1,"id":"gc-fixture","name":"GC fixture","version":"1.0.0","game_id":"wwhd-usa","kind":"settings","settings":{"wall-climb":true},"setup":[{"id":"game","type":"game_path","game":"gc_wind_waker","title":"GameCube game"}]})";
         assert(install((root/"source").string(),error));
@@ -629,8 +629,8 @@ int main(int argc, char** argv) {
         const bool supported=active.get("hooks").boolean&&setting=="1";
         set_code_mod_support(supported);
         auto root=data/"package-check";fs::remove_all(root);fs::create_directories(root/"source");
-        env("WWHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
-        env("WWHD_TEST_TRUST_NATIVE_MODS",nullptr);
+        env("TPHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
+        env("TPHD_TEST_TRUST_NATIVE_MODS",nullptr);
         std::ofstream(root/"source/manifest.json")<<R"({"format_version":1,"id":"setup-guest","name":"Setup guest","version":"1.0.0","game_id":"wwhd-usa","kind":"guest","guest":{"api_version":1,"elf":"mod.elf"}})";
         {std::ofstream elf(root/"source/mod.elf",std::ios::binary);elf.write("\x7f" "ELF\x01\x02",6);}
         initialize();std::string error;
@@ -646,7 +646,7 @@ int main(int argc, char** argv) {
     using namespace mods::packages;
     if(argc==3&&std::string(argv[1])=="--profile-read-failure") {
         const auto root=unique_temp("wwhd-profile-read-");fs::create_directories(root);
-        env("WWHD_NO_HOST_INPUT",nullptr);env("WWHD_MOD_MANAGER_DIR",root.string().c_str());
+        env("TPHD_NO_HOST_INPUT",nullptr);env("TPHD_MOD_MANAGER_DIR",root.string().c_str());
         const std::string mode=argv[2];
         const std::string bytes=mode=="format"?R"({"format_version":99,"profiles":{"private":{"native_trust":{"keep":"receipt"}}}})":
                                 mode=="shape"?R"({"format_version":1,"active":"Default","profiles":{"Default":["preserve damaged fields"],"Other":{}}})":
@@ -665,8 +665,8 @@ int main(int argc, char** argv) {
     }
     if(argc==3&&std::string(argv[1])=="--letterbox-startup") {
         const auto root=unique_temp("wwhd-letterbox-");fs::create_directories(root);
-        env("WWHD_NO_HOST_INPUT",nullptr);env("WWHD_MOD_MANAGER_DIR",root.string().c_str());
-        env("WWHD_TARGET_LETTERBOX",nullptr);env("WWHD_TARGET_LETTERBOX_MODE",nullptr);
+        env("TPHD_NO_HOST_INPUT",nullptr);env("TPHD_MOD_MANAGER_DIR",root.string().c_str());
+        env("TPHD_TARGET_LETTERBOX",nullptr);env("TPHD_TARGET_LETTERBOX_MODE",nullptr);
         const std::string how=argv[2];
         auto saved=mods::json::parse(R"({"format_version":1,"active":"Default","profiles":{"Default":{"builtins":{"target-letterbox":false},"builtin_options":{}}}})");
         auto& profile=saved["profiles"]["Default"];
@@ -684,12 +684,12 @@ int main(int argc, char** argv) {
     if(argc==3&&std::string(argv[1])=="--lock-on-startup") {
         auto root=unique_temp("wwhd-lock-on-");
         fs::create_directories(root);
-        env("WWHD_NO_HOST_INPUT",nullptr);env("WWHD_MOD_MANAGER_DIR",root.string().c_str());
+        env("TPHD_NO_HOST_INPUT",nullptr);env("TPHD_MOD_MANAGER_DIR",root.string().c_str());
         const std::string mode=argv[2];
         const bool override=mode=="env", legacy=mode=="legacy", invalid=mode=="invalid";
-        env("WWHD_MOD_LOCK_ON",override?"0":nullptr);
-        env("WWHD_MOD_LOCK_ON_RANGE",override?"1":nullptr);
-        env("WWHD_MOD_LOCK_ON_CYCLING",override?"1":nullptr);
+        env("TPHD_MOD_LOCK_ON",override?"0":nullptr);
+        env("TPHD_MOD_LOCK_ON_RANGE",override?"1":nullptr);
+        env("TPHD_MOD_LOCK_ON_CYCLING",override?"1":nullptr);
         preferences["mod.lock-on.enabled"]="1";
         preferences["mod.lock-on.range"]="2";preferences["mod.lock-on.cycling"]="0";
         auto database=mods::json::parse(R"({"format_version":1,"active":"Default","profiles":{"Default":{"builtins":{"lock-on":true},"builtin_options":{}}}})");
@@ -714,19 +714,19 @@ int main(int argc, char** argv) {
         fs::remove_all(root);return 0;
     }
     // The NPC catalogue's cache (guest_mods.cpp prepare_npc_catalogue) goes to the configured manager's folder:
-    // a hidden test run that sets WWHD_MOD_MANAGER_DIR (or only WWHD_USER_DIR) never writes into the player's
+    // a hidden test run that sets TPHD_MOD_MANAGER_DIR (or only TPHD_USER_DIR) never writes into the player's
     // folder. HOME points into the test folder too, so a wrong path cannot reach the real one.
     if(argc==3&&std::string(argv[1])=="--story-cache-dir") {
         const std::string how=argv[2];
         const auto root=fs::weakly_canonical(unique_temp("wwhd-story-cache-"));
         env("HOME",(root/"home").string().c_str());env("XDG_CONFIG_HOME",nullptr);env("APPDATA",(root/"appdata").string().c_str());
         fs::path expected;
-        if(how=="manager") {  // the run scripts: a manager folder of their own, with or without WWHD_USER_DIR
-            env("WWHD_NO_HOST_INPUT","1");env("WWHD_USER_DIR",nullptr);env("WWHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
+        if(how=="manager") {  // the run scripts: a manager folder of their own, with or without TPHD_USER_DIR
+            env("TPHD_NO_HOST_INPUT","1");env("TPHD_USER_DIR",nullptr);env("TPHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
             expected=root/"manager"/"story";
-        } else {  // the player's game with --user-dir / WWHD_USER_DIR: the user folder's ModManager
+        } else {  // the player's game with --user-dir / TPHD_USER_DIR: the user folder's ModManager
             assert(how=="user");
-            env("WWHD_NO_HOST_INPUT",nullptr);env("WWHD_MOD_MANAGER_DIR",nullptr);env("WWHD_USER_DIR",(root/"user").string().c_str());
+            env("TPHD_NO_HOST_INPUT",nullptr);env("TPHD_MOD_MANAGER_DIR",nullptr);env("TPHD_USER_DIR",(root/"user").string().c_str());
             expected=root/"user"/"ModManager"/"story";
         }
         assert(mods::packages::story_cache_directory().empty());  // nothing before the manager is set up
@@ -740,11 +740,11 @@ int main(int argc, char** argv) {
     if(argc==4&&std::string(argv[1])=="--move-anim-startup") {
         auto root=unique_temp("wwhd-move-anim-");
         fs::create_directories(root);
-        env("WWHD_NO_HOST_INPUT",nullptr);
-        env("WWHD_MOD_MANAGER_DIR",root.string().c_str());
+        env("TPHD_NO_HOST_INPUT",nullptr);
+        env("TPHD_MOD_MANAGER_DIR",root.string().c_str());
         const std::string override=argv[2],saved=argv[3];
         const bool legacy=saved=="legacy-dash";
-        env("WWHD_MOD_MOVE_ANIM",override=="unset"?nullptr:override.c_str());
+        env("TPHD_MOD_MOVE_ANIM",override=="unset"?nullptr:override.c_str());
         mods::set_move_speed_anim(mods::move_anim_from_id(override));
         auto database=mods::json::parse(R"({"format_version":1,"active":"Default","profiles":{"Default":{"builtin_options":{}}}})");
         if(saved!="missing") {
@@ -775,7 +775,7 @@ int main(int argc, char** argv) {
     }
     if(argc==3&&std::string(argv[1])=="--story-notebook") {  // tools/catalogue/test_story_notebook.py
         auto fixtures=fs::absolute(argv[2]);
-        env("WWHD_MOD_MANAGER_DIR",(fixtures/"manager").string().c_str());env("WWHD_TEST_TRUST_NATIVE_MODS",nullptr);
+        env("TPHD_MOD_MANAGER_DIR",(fixtures/"manager").string().c_str());env("TPHD_TEST_TRUST_NATIVE_MODS",nullptr);
         set_code_mod_support(true);initialize();
         // the start: what is installed only (no catalogue is given, nothing is fetched)
         assert(!mods::required::check_local());
@@ -800,7 +800,7 @@ int main(int argc, char** argv) {
     }
     if(argc==4&&std::string(argv[1])=="--catalogue-pilots") {
         auto fixtures=fs::absolute(argv[2]),storage=fixtures/"manager";
-        env("WWHD_MOD_MANAGER_DIR",storage.string().c_str());env("WWHD_TEST_TRUST_NATIVE_MODS",nullptr);
+        env("TPHD_MOD_MANAGER_DIR",storage.string().c_str());env("TPHD_TEST_TRUST_NATIVE_MODS",nullptr);
         initialize();std::string error;
         auto index=mods::catalogue::load((fixtures/"index.json").string(),{},fixtures/"unused");
         assert(index.index.entries.size()==2);
@@ -815,7 +815,7 @@ int main(int argc, char** argv) {
         auto config=mods::json::parse(R"({"format_version":1,"python":[],"compiler":["unused"],"builder":"unused","include":"unused"})");
         config["python"].array={mods::json::Value(argv[3])};
         auto path=fixtures/"guest-sdk.json";{std::ofstream output(path);output<<mods::json::dump(config);}
-        env("WWHD_GUEST_BUILD_CONFIG",path.string().c_str());std::string output;
+        env("TPHD_GUEST_BUILD_CONFIG",path.string().c_str());std::string output;
         assert(!run_setup_tool("catalogue-setup-pilot","prepare",error,output));
         assert(confirm_native("catalogue-setup-pilot",error));
         assert(run_setup_tool("catalogue-setup-pilot","prepare",error,output));
@@ -832,7 +832,7 @@ int main(int argc, char** argv) {
         argv+=3;
         std::ifstream input(argv[2]);std::string script{std::istreambuf_iterator<char>(input),{}};
         std::cout<<"Source: "<<argv[4]<<"\n";
-        if(script.find("fail")!=std::string::npos||std::getenv("WWHD_TEST_SETUP_FAILURE")){
+        if(script.find("fail")!=std::string::npos||std::getenv("TPHD_TEST_SETUP_FAILURE")){
             std::cout<<"synthetic final failure\n";return 7;
         }
         assert(fs::equivalent(fs::current_path(),argv[3]));
@@ -845,7 +845,7 @@ int main(int argc, char** argv) {
     if(argc==2&&std::string(argv[1])=="--guest-prepare") {
         auto root=unique_temp("wwhd-guest-prepare-");
         fs::create_directories(root/"source");auto storage=root/"manager";
-        env("WWHD_MOD_MANAGER_DIR",storage.string().c_str());env("WWHD_TEST_TRUST_NATIVE_MODS",nullptr);
+        env("TPHD_MOD_MANAGER_DIR",storage.string().c_str());env("TPHD_TEST_TRUST_NATIVE_MODS",nullptr);
         auto manifest=mods::json::parse(R"({"format_version":1,"id":"prepare-guest","name":"Prepared guest","version":"1.0.0","game_id":"wwhd-usa","kind":"guest","guest":{"api_version":1,"heap_size":0},"setup":[{"id":"build","type":"build_guest_mod","title":"Build guest module"}]})");
         for(const auto* id:{"prepare-guest","reserved-guest"}) {
             auto source=storage/"Mods"/id;fs::create_directories(source);manifest["id"]=id;
@@ -892,8 +892,8 @@ int main(int argc, char** argv) {
         const std::string mode=argv[2];
         auto root=unique_temp("wwhd-startup-skip-");
         auto storage=root/"manager";
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",storage.string().c_str());
-        env("WWHD_TEST_TRUST_NATIVE_MODS","gc-map,gc-addon,notebook,island");
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",storage.string().c_str());
+        env("TPHD_TEST_TRUST_NATIVE_MODS","gc-map,gc-addon,notebook,island");
         auto package=[&](const std::string& id,const std::string& extra){
             auto source=storage/"Mods"/id;fs::create_directories(source);
             std::ofstream(source/"manifest.json")<<R"({"format_version":1,"id":")"+id+R"(","version":"1.0.0","game_id":"wwhd-usa","kind":"guest","guest":{"api_version":1})"+extra+"}";
@@ -950,8 +950,8 @@ int main(int argc, char** argv) {
     if(argc==2&&std::string(argv[1])=="--guest-startup") {
         auto root=unique_temp("wwhd-guest-startup-");
         auto storage=root/"manager";
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",storage.string().c_str());
-        env("WWHD_TEST_TRUST_NATIVE_MODS","guest-a,guest-b,guest-c");
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",storage.string().c_str());
+        env("TPHD_TEST_TRUST_NATIVE_MODS","guest-a,guest-b,guest-c");
         for(const auto* id:{"guest-a","guest-b","guest-c"}) {
             auto source=storage/"Mods"/id;fs::create_directories(source);
             auto m=mods::json::parse(R"({"format_version":1,"id":"guest-a","name":"Fixture","version":"1.0.0","game_id":"wwhd-usa","kind":"guest","guest":{"api_version":1},"options":[{"id":"amount","name":"Amount","type":"number","min":1,"max":10,"default":3}]})");
@@ -996,8 +996,8 @@ int main(int argc, char** argv) {
         auto root=unique_temp("wwhd-guest-metadata-");
         fs::create_directories(root/"source/content/Common");
         std::ofstream(root/"source/content/Common/fixture.txt")<<"original fixture content";
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
-        env("WWHD_TEST_TRUST_NATIVE_MODS",nullptr);
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",(root/"manager").string().c_str());
+        env("TPHD_TEST_TRUST_NATIVE_MODS",nullptr);
         std::ofstream(root/"source/manifest.json") << R"({"format_version":1,"id":"guest-fixture","name":"Guest fixture","version":"1.0.0","game_id":"wwhd-usa","kind":"guest","guest":{"api_version":1,"elf":"mod.elf"},"options":[{"id":"amount","name":"Amount","type":"number","min":1,"max":10,"default":3}]})";
         {std::ofstream elf(root/"source/mod.elf",std::ios::binary);elf.write("\x7f" "ELF\x01\x02",6);}
         initialize();std::string error;
@@ -1108,7 +1108,7 @@ int main(int argc, char** argv) {
     }
     if(argc == 3 && std::string(argv[1]) == "--restart") return restart_check(argv[2]);
     if(argc==3&&(std::string(argv[1])=="--cemu-conflicts-restart"||std::string(argv[1])=="--cemu-conflicts-legacy")){
-        env("WWHD_MOD_MANAGER_DIR",argv[2]);mods::cemu::set_vulkan(true);initialize();
+        env("TPHD_MOD_MANAGER_DIR",argv[2]);mods::cemu::set_vulkan(true);initialize();
         assert(view("a").enabled&&view("a").active&&!view("a").pending_restart);
         assert(!view("b").enabled&&!view("b").active);
         assert(take_notices().size()==(std::string(argv[1])=="--cemu-conflicts-legacy"?1:0));
@@ -1133,7 +1133,7 @@ int main(int argc, char** argv) {
         mods::json::Value db;db["format_version"]=1;db["active"]="Default";db["profiles"]["Default"]=legacy;
         db["profiles"]["Legacy"]=legacy;db["profiles"]["Legacy"]["enabled_since"]["a"]=0;
         std::ofstream(storage/"profiles.json")<<mods::json::dump(db);
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",storage.string().c_str());mods::cemu::set_vulkan(true);
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",storage.string().c_str());mods::cemu::set_vulkan(true);
         assert(startup_save_profile().empty());initialize();
         assert(!view("a").enabled&&view("b").enabled&&view("b").active&&view("c").active);
         auto messages=take_notices();assert(messages.size()==1&&messages[0]=="a was turned off: it conflicts with b");assert(take_notices().empty());
@@ -1182,7 +1182,7 @@ int main(int argc, char** argv) {
             std::ofstream(content/"manifest.json")<<R"({"format_version":1,"id":"content.test","name":"Content","version":"1.0.0","game_id":"wwhd-usa","kind":"content","content_dir":"content"})";
             std::ofstream(storage/"profiles.json")<<R"({"format_version":1,"active":"Default","profiles":{"Default":{"enabled":{"cemu.test":true,"content.test":true}}}})";
         }
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",storage.string().c_str());initialize();
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",storage.string().c_str());initialize();
         if(backend){
             assert(!mods::content::replacement("Common/test.bin").empty());
             for(const auto& view:list())if(view.id=="cemu.test")assert(!view.active&&!view.compatible&&view.enabled);
@@ -1206,7 +1206,7 @@ int main(int argc, char** argv) {
         std::ofstream(notebook/"manifest.json")<<R"({"format_version":1,"id":"story-notebook","name":"Notebook fixture","version":"1.0.0","game_id":"wwhd","kind":"guest","guest":{"api_version":1}})";
         {std::ofstream elf(notebook/"mod.elf",std::ios::binary);elf.write("\x7f" "ELF\x01\x02",6);}
         std::ofstream(storage/"profiles.json")<<R"({"format_version":1,"active":"Default","profiles":{"Default":{"enabled":{"sdk-v3-windfall":true,"story-notebook":true}}}})";
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",storage.string().c_str());env("WWHD_TEST_TRUST_NATIVE_MODS","story-notebook");
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",storage.string().c_str());env("TPHD_TEST_TRUST_NATIVE_MODS","story-notebook");
         set_code_mod_support(true);initialize();
         assert(view("sdk-v3-windfall").compatible&&view("sdk-v3-windfall").enabled&&view("sdk-v3-windfall").active);
         assert(view("story-notebook").compatible&&view("story-notebook").enabled);
@@ -1323,7 +1323,7 @@ int main(int argc, char** argv) {
         fs::create_directories(pack/"content"/"Common"/"Pack");std::ofstream(pack/"content"/"Common"/"Pack"/"permanent_2d_EuEnglish.pack")<<"SARCsynthetic translation";
         std::ofstream(pack/"manifest.json")<<R"({"format_version":1,"id":"content.test","name":"Test","version":"1.0.0","game_id":"wwhd-usa","kind":"content","content_dir":"content"})";
         std::ofstream(storage/"profiles.json")<<R"({"format_version":1,"active":"Default","profiles":{"Default":{"enabled":{"content.test":true}}}})";
-        env("WWHD_NO_HOST_INPUT","1");env("WWHD_MOD_MANAGER_DIR",storage.string().c_str());
+        env("TPHD_NO_HOST_INPUT","1");env("TPHD_MOD_MANAGER_DIR",storage.string().c_str());
         assert(mods::content::replacement("/vol/content/Common/fixture.bin").empty());initialize();
         auto file=mods::content::replacement("/vol/content/common/FIXTURE.bin");assert(file==(pack/"content"/"Common"/"fixture.bin").string());
         assert(mods::content::replacement("Common/fixture.bin")==file);
@@ -1350,12 +1350,12 @@ int main(int argc, char** argv) {
         fs::remove_all(root);std::cout<<"Startup overrides, read-only routing, boundaries, and restart lifecycle passed\n";return 0;
     }
     assert(argc == 3 || argc == 4);
-    env("WWHD_TEST_TRUST_NATIVE_MODS",nullptr);
+    env("TPHD_TEST_TRUST_NATIVE_MODS",nullptr);
     auto root=fs::path(argv[1])/std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     assert(!fs::exists(root));
     fs::create_directories(root);
-    env("WWHD_NO_HOST_INPUT","1");
-    env("WWHD_MOD_MANAGER_DIR",(root/"storage").string().c_str());
+    env("TPHD_NO_HOST_INPUT","1");
+    env("TPHD_MOD_MANAGER_DIR",(root/"storage").string().c_str());
     initialize();
     std::string error;
     auto package=[&](const char* id, const char* extra, const char* setting="wall-climb") {
@@ -1455,8 +1455,8 @@ int main(int argc, char** argv) {
     pending=unconfirmed_native("needs-native");assert(pending.size()==1 && pending[0].first=="fixture");
     assert(!enable("needs-native",true,error));assert(remove("needs-native",error));
     // Test aid: pre-confirmed only in isolated test runs, and never written to profiles.json.
-    env("WWHD_TEST_TRUST_NATIVE_MODS","other,fixture");assert(find().native_confirmed && unconfirmed_native("fixture").empty());
-    env("WWHD_TEST_TRUST_NATIVE_MODS",nullptr);assert(!find().native_confirmed && trusted().empty());
+    env("TPHD_TEST_TRUST_NATIVE_MODS","other,fixture");assert(find().native_confirmed && unconfirmed_native("fixture").empty());
+    env("TPHD_TEST_TRUST_NATIVE_MODS",nullptr);assert(!find().native_confirmed && trusted().empty());
     assert(confirm_native("fixture",error));assert(trusted().size()==64);
     assert(find().native_confirmed && unconfirmed_native("fixture").empty());
     assert(!confirm_native("climb-preset",error));
@@ -1513,7 +1513,7 @@ int main(int argc, char** argv) {
     auto build_json=mods::json::parse(R"({"format_version":1,"python":[],"compiler":["unused"],"builder":"unused","include":"unused"})");
     build_json["python"].array={mods::json::Value(fs::absolute(argv[0]).string()),mods::json::Value("--setup-tool")};
     {std::ofstream config(build_config);config<<mods::json::dump(build_json);}
-    env("WWHD_GUEST_BUILD_CONFIG",build_config.string().c_str());
+    env("TPHD_GUEST_BUILD_CONFIG",build_config.string().c_str());
     assert(run_setup_tool("setup-fixture","prepare",error,output));
     assert(output.find(disc.string())==std::string::npos&&output.find("[game source]")!=std::string::npos);
     assert(setup_steps("setup-fixture")[0].satisfied);
@@ -1528,9 +1528,9 @@ int main(int argc, char** argv) {
     assert(!setup_steps("setup-fixture")[0].satisfied); // changed source selection
     assert(run_setup_tool("setup-fixture","prepare",error,output));
     assert(setup_steps("setup-fixture")[0].satisfied);
-    env("WWHD_TEST_SETUP_FAILURE","1");
+    env("TPHD_TEST_SETUP_FAILURE","1");
     assert(!run_setup_tool("setup-fixture","prepare",error,output));
-    env("WWHD_TEST_SETUP_FAILURE",nullptr);
+    env("TPHD_TEST_SETUP_FAILURE",nullptr);
     assert(!setup_steps("setup-fixture")[0].satisfied); // old result.bin still exists
     assert(run_setup_tool("setup-fixture","prepare",error,output));
     fs::rename(other_disc,other_disc.string()+".moved");
@@ -1542,7 +1542,7 @@ int main(int argc, char** argv) {
     std::ofstream(toolpkg/"tools"/"prepare.py",std::ios::app)<<"# fail\n";
     assert(install(toolpkg.string(),error)&&confirm_native("setup-fixture",error));
     assert(!run_setup_tool("setup-fixture","prepare",error,output)&&output.find("synthetic final failure")!=std::string::npos);
-    assert(!setup_steps("setup-fixture")[0].satisfied);env("WWHD_GUEST_BUILD_CONFIG",nullptr);
+    assert(!setup_steps("setup-fixture")[0].satisfied);env("TPHD_GUEST_BUILD_CONFIG",nullptr);
     // Remove also deletes what its setup prepared, and says how much that is beforehand
     auto prepared=fs::path(directory()).parent_path()/"Data/setup-fixture";
     assert(fs::is_regular_file(prepared/"result.bin")&&disk_use("setup-fixture")>fs::file_size(prepared/"result.bin"));

@@ -246,7 +246,7 @@ void load_saved_stereo_hdr() {
     if(auto x=num("stereoDepth"))stereo::set_depth(*x);
     if(auto x=num("stereoConvergence"))stereo::set_convergence(*x);
     if(auto x=num("stereoSwap"))stereo::requestedSwap=*x!=0;
-#ifdef WWHD_HDR_OUTPUT
+#ifdef TPHD_HDR_OUTPUT
     if(auto x=num("hdrEnabled"))hdr::enabled=*x!=0;
 #endif
     hdr::sdrCurve=0;hdr::format=0;

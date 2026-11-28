@@ -137,7 +137,7 @@ const Mask* get(const std::string& texture);
 const Mask* find(const uint8_t* image, uint32_t image_size, const uint8_t* mips, uint32_t mip_size);
 // Wait until prepare()'s work is done (tests, tools); true when masks are ready.
 bool wait_ready(int timeout_ms);
-// Once per frame on the game thread (interp.cpp): the test aid WWHD_LINK_COLOURS (link_masks_port.cpp);
+// Once per frame on the game thread (interp.cpp): the test aid TPHD_LINK_COLOURS (link_masks_port.cpp);
 // nothing without it.
 void frame();
 

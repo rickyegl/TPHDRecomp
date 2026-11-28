@@ -68,7 +68,7 @@ def default_include():
 def abi_version(include):
     with open(os.path.join(include, "wwhd_guest_abi.h"), encoding="utf-8") as f:
         for line in f:
-            if line.startswith("#define WWHD_GUEST_ABI_VERSION"):
+            if line.startswith("#define TPHD_GUEST_ABI_VERSION"):
                 return line.split()[2]
     raise guestmod.ModError("wwhd_guest_abi.h without an ABI version")
 

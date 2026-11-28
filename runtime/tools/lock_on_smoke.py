@@ -20,17 +20,17 @@ import portable_state_scenario as scenario
 def run_case(args, enabled, mode):
     directory = Path(scenario.prepare(str(args.work), f"enabled-{enabled}-mode-{mode}", str(args.save)))
     env = {
-        "WWHD_RENDERER_RUNTIME": args.renderer, "WWHD_UNCAPPED": "1",
-        "WWHD_INTERP": "0", "WWHD_INTERP_FPS": "60",
-        "WWHD_INTERP_PACED": "0", "WWHD_DISPLAY_HZ": "0",
-        "WWHD_SETTINGS": str(directory / "settings.ini"),
-        "WWHD_DISPLAY_SETTINGS": str(directory / "display.ini"),
-        "WWHD_TEST_ORIGIN": "600", "WWHD_TEST_DEBUG": "1", "WWHD_TEST_END": "36",
-        "WWHD_TEST_MODE": f"{mode}@25",
-        "WWHD_TEST_PRESS": ",".join(f"{t}-{t + .15}:8000" for t in (5, 8, 11, 14, 17, 20))
+        "TPHD_RENDERER_RUNTIME": args.renderer, "TPHD_UNCAPPED": "1",
+        "TPHD_INTERP": "0", "TPHD_INTERP_FPS": "60",
+        "TPHD_INTERP_PACED": "0", "TPHD_DISPLAY_HZ": "0",
+        "TPHD_SETTINGS": str(directory / "settings.ini"),
+        "TPHD_DISPLAY_SETTINGS": str(directory / "display.ini"),
+        "TPHD_TEST_ORIGIN": "600", "TPHD_TEST_DEBUG": "1", "TPHD_TEST_END": "36",
+        "TPHD_TEST_MODE": f"{mode}@25",
+        "TPHD_TEST_PRESS": ",".join(f"{t}-{t + .15}:8000" for t in (5, 8, 11, 14, 17, 20))
                            + ",24-29:80,26-26.2:20000,28-28.2:20000",
-        "WWHD_MOD_LOCK_ON": str(enabled), "WWHD_MOD_LOCK_ON_RANGE": "3",
-        "WWHD_MOD_LOCK_ON_CYCLING": "1", "WWHD_MODS_TRACE": str(directory / "mods.trace"),
+        "TPHD_MOD_LOCK_ON": str(enabled), "TPHD_MOD_LOCK_ON_RANGE": "3",
+        "TPHD_MOD_LOCK_ON_CYCLING": "1", "TPHD_MODS_TRACE": str(directory / "mods.trace"),
     }
     log = scenario.run_game(str(args.binary), str(args.game), str(directory), env,
                             lambda _: (directory / "test_done").exists(), 120)

@@ -2,10 +2,10 @@
 #include "game_id.h"
 // Settings overlay on the SDL host (Vulkan-only builds: Windows, Linux, Android): hostui.h on top of
 // the SDL windows and the Vulkan renderer's settings. Options are kept in <config dir>/settings.ini
-// (key=value lines; WWHD_SETTINGS names another file; test runs with WWHD_NO_HOST_INPUT use none).
+// (key=value lines; TPHD_SETTINGS names another file; test runs with TPHD_NO_HOST_INPUT use none).
 // The GamePad screen modes are the AppKit host's (gfx/display_modes.cpp): the GamePad window is shown
 // in window mode and hidden in the others, which draw the GamePad picture into the TV window.
-#ifdef WWHD_SDL_HOST
+#ifdef TPHD_SDL_HOST
 #include "backend.h"
 #include "gfx/display_modes.h"
 #include "settings.h"
@@ -47,8 +47,8 @@ bool g_mode_chosen = false;
 bool g_last_fullscreen = false;
 
 std::string path() {
-    if (const char* e = getenv("WWHD_SETTINGS")) return e;
-    if (getenv("WWHD_NO_HOST_INPUT")) return {};  // test runs leave the user's settings alone
+    if (const char* e = getenv("TPHD_SETTINGS")) return e;
+    if (getenv("TPHD_NO_HOST_INPUT")) return {};  // test runs leave the user's settings alone
     return host::config_dir() + "/settings.ini";
 }
 void load_locked() {
@@ -84,11 +84,11 @@ bool env_set(std::initializer_list<const char*> env) {
     return false;
 }
 // the GamePad screen options, as the AppKit host keeps them in display.plist (same keys; the mode's
-// WWHD_DRC_MODE and the overlay's WWHD_DRC_PIP win and are not saved)
+// TPHD_DRC_MODE and the overlay's TPHD_DRC_PIP win and are not saved)
 void save_display_locked() {
     using namespace gfx;
-    if (g_mode_chosen && !env_set({"WWHD_DRC_MODE", "WWHD_TEST_DRC_MODE"})) g_values["drcMode"] = kModeNames[display_saved_mode()];
-    if (!env_set({"WWHD_DRC_PIP"})) {
+    if (g_mode_chosen && !env_set({"TPHD_DRC_MODE", "TPHD_TEST_DRC_MODE"})) g_values["drcMode"] = kModeNames[display_saved_mode()];
+    if (!env_set({"TPHD_DRC_PIP"})) {
         char v[16];
         g_values["pipAnchor"] = kAnchorNames[g_pip_anchor];
         snprintf(v, sizeof v, "%g", g_pip_x.load());
@@ -117,7 +117,7 @@ void apply_drc_window() {
     if (!w) return;
     const bool want = gfx::drc_window_wanted();
     const bool shown = !(SDL_GetWindowFlags(w) & SDL_WINDOW_HIDDEN);
-    if (want && !shown && !getenv("WWHD_HIDDEN_WINDOWS")) {
+    if (want && !shown && !getenv("TPHD_HIDDEN_WINDOWS")) {
         SDL_ShowWindow(w);
         gfxvk::R.drc.visible = true;
     } else if (!want && shown) {
@@ -218,7 +218,7 @@ void set(const char* key, const std::string& value) {
 
 float res_scale() { return gfxvk::requested_res_scale(); }
 void set_res_scale(float s) { gfxvk::set_res_scale(s); }
-// the graphics options are saved as the AppKit host saves them (an option's WWHD_* variable wins and
+// the graphics options are saved as the AppKit host saves them (an option's TPHD_* variable wins and
 // is not saved)
 void graphics_changed() {
     std::lock_guard<std::mutex> lk(g_mu);
@@ -228,33 +228,33 @@ void graphics_changed() {
     };
     char res[16];
     snprintf(res, sizeof res, "%g", gfxvk::requested_res_scale());
-    put("resScale", {"WWHD_RES_SCALE"}, res);
-    put("aoMode", {"WWHD_AO_MODE", "WWHD_NO_AO_QUIRK"}, std::to_string(gfxvk::ao_mode()));
-    put("aoHires", {"WWHD_AO_HIRES"}, gfxvk::ao_hires_enabled() ? "1" : "0");
-    put("aniso", {"WWHD_ANISO"}, gfxvk::aniso_enabled() ? "1" : "0");
-    put("bloomStrength", {"WWHD_BLOOM_STRENGTH"}, std::to_string(render::bloom_strength()));
-    put("grassDistance", {"WWHD_GRASS_DISTANCE"}, std::to_string(render::grass_distance()));
-    put("horizonHaze", {"WWHD_HORIZON_HAZE", "WWHD_SKY_HAZE"}, std::to_string(render::horizon_haze()));
-    put("cloudShadows", {"WWHD_CLOUD_SHADOWS"}, render::cloud_shadows() ? "1" : "0");
-    put("fullLight", {"WWHD_FULL_LIGHT"}, render::full_light() ? "1" : "0");
-    put("cloudStyle", {"WWHD_CLOUD_STYLE"}, std::to_string(render::cloud_style()));
-    put("fxaa", {"WWHD_FXAA"}, gfxvk::fxaa_enabled() ? "1" : "0");
+    put("resScale", {"TPHD_RES_SCALE"}, res);
+    put("aoMode", {"TPHD_AO_MODE", "TPHD_NO_AO_QUIRK"}, std::to_string(gfxvk::ao_mode()));
+    put("aoHires", {"TPHD_AO_HIRES"}, gfxvk::ao_hires_enabled() ? "1" : "0");
+    put("aniso", {"TPHD_ANISO"}, gfxvk::aniso_enabled() ? "1" : "0");
+    put("bloomStrength", {"TPHD_BLOOM_STRENGTH"}, std::to_string(render::bloom_strength()));
+    put("grassDistance", {"TPHD_GRASS_DISTANCE"}, std::to_string(render::grass_distance()));
+    put("horizonHaze", {"TPHD_HORIZON_HAZE", "TPHD_SKY_HAZE"}, std::to_string(render::horizon_haze()));
+    put("cloudShadows", {"TPHD_CLOUD_SHADOWS"}, render::cloud_shadows() ? "1" : "0");
+    put("fullLight", {"TPHD_FULL_LIGHT"}, render::full_light() ? "1" : "0");
+    put("cloudStyle", {"TPHD_CLOUD_STYLE"}, std::to_string(render::cloud_style()));
+    put("fxaa", {"TPHD_FXAA"}, gfxvk::fxaa_enabled() ? "1" : "0");
 #ifdef __ANDROID__
     // the player's choice: the phone pauses interpolation by itself (platform/perf_hint.cpp)
-    put("fps60", {"WWHD_INTERP", "WWHD_TRUE60", "WWHD_INTERP_FPS"}, perf_hint::fps60_chosen() ? "1" : "0");
+    put("fps60", {"TPHD_INTERP", "TPHD_TRUE60", "TPHD_INTERP_FPS"}, perf_hint::fps60_chosen() ? "1" : "0");
     // Graphics > Heat guard: normal | relaxed | off
-    put("heatGuard", {"WWHD_HEAT_GUARD"}, heat_guard::name(heat_guard::to_setting(heat_guard::choice.load())));
+    put("heatGuard", {"TPHD_HEAT_GUARD"}, heat_guard::name(heat_guard::to_setting(heat_guard::choice.load())));
 #else
-    put("fps60", {"WWHD_INTERP", "WWHD_TRUE60", "WWHD_INTERP_FPS"}, std::to_string(interp::mode()));
+    put("fps60", {"TPHD_INTERP", "TPHD_TRUE60", "TPHD_INTERP_FPS"}, std::to_string(interp::mode()));
 #endif
     // (fps60 is the mode, from before 120/240 fps; interpFps the interpolation's frame rate)
-    put("interpFps", {"WWHD_INTERP_FPS"}, std::to_string(interp::fps()));
-    put("fpsGenerated", {"WWHD_FRAMEGEN"}, framegen::chosen() ? "1" : "0");  // 60 fps (generated, framegen.h)
-    put("fps60Paced", {"WWHD_INTERP_PACED"}, interp::paced_interpolation_at(60) ? "1" : "0");
-    put("fpsHighPaced", {"WWHD_INTERP_PACED"}, interp::paced_interpolation_at(120) ? "1" : "0");
-    put("scaleFilter", {"WWHD_SCALE_FILTER"}, std::to_string(gfxvk::scale_filter()));
-    put("vkPresentMode", {"WWHD_VK_PRESENT_MODE"}, std::to_string(gfxvk::present_mode()));
-    put("vkDevice", {"WWHD_VK_DEVICE"}, gfxvk::device_setting());
+    put("interpFps", {"TPHD_INTERP_FPS"}, std::to_string(interp::fps()));
+    put("fpsGenerated", {"TPHD_FRAMEGEN"}, framegen::chosen() ? "1" : "0");  // 60 fps (generated, framegen.h)
+    put("fps60Paced", {"TPHD_INTERP_PACED"}, interp::paced_interpolation_at(60) ? "1" : "0");
+    put("fpsHighPaced", {"TPHD_INTERP_PACED"}, interp::paced_interpolation_at(120) ? "1" : "0");
+    put("scaleFilter", {"TPHD_SCALE_FILTER"}, std::to_string(gfxvk::scale_filter()));
+    put("vkPresentMode", {"TPHD_VK_PRESENT_MODE"}, std::to_string(gfxvk::present_mode()));
+    put("vkDevice", {"TPHD_VK_DEVICE"}, gfxvk::device_setting());
     save_locked();
 }
 // Called before creating windows: retain legacy keys as explicit choices.
@@ -264,9 +264,9 @@ int startup_drc_mode() {
     g_mode_chosen = g_values.count("drcMode") != 0;
     int mode = gfx::find_name(gfx::kModeNames, gfx::kDrcModeCount,
         g_mode_chosen ? g_values["drcMode"].c_str() : nullptr, gfx::g_mode);
-    mode = gaming_mode::defaults(gaming_mode::active() && !getenv("WWHD_NO_GAMEPAD"),
+    mode = gaming_mode::defaults(gaming_mode::active() && !getenv("TPHD_NO_GAMEPAD"),
         mode, g_mode_chosen, false, false).mode;
-    if (const char* e = getenv("WWHD_DRC_MODE"))
+    if (const char* e = getenv("TPHD_DRC_MODE"))
         mode = gfx::find_name(gfx::kModeNames, gfx::kDrcModeCount, e, mode);
     return mode;
 }
@@ -277,7 +277,7 @@ bool apply_startup_fullscreen(bool saved) {
     SDL_Window* tv = gfxvk::R.tv.window;
     if (!tv) return false;
     const bool hidden = SDL_GetWindowFlags(tv) & SDL_WINDOW_HIDDEN;
-    const bool wanted = gfx::display_fullscreen_env() ? atoi(getenv("WWHD_FULLSCREEN")) != 0 : saved;
+    const bool wanted = gfx::display_fullscreen_env() ? atoi(getenv("TPHD_FULLSCREEN")) != 0 : saved;
     const bool apply = gfx::display_start_fullscreen(saved, hidden) ||
         (hidden && gaming_mode::active() && wanted);
     const bool requested = apply && SDL_SetWindowFullscreen(tv, true);
@@ -304,26 +304,26 @@ void load_saved_options() {
     touch_options::load(v);
 #endif
     gfxvk::load_saved_stereo_hdr();  // shared with the AppKit host (init_appkit)
-    if (saved("resScale", {"WWHD_RES_SCALE"})) gfxvk::set_res_scale((float)num("resScale"));
-    if (saved("aoMode", {"WWHD_AO_MODE", "WWHD_NO_AO_QUIRK"})) gfxvk::set_ao_mode((int)num("aoMode"));
-    if (saved("aoHires", {"WWHD_AO_HIRES"})) gfxvk::set_ao_hires(num("aoHires") != 0);
-    if (saved("aniso", {"WWHD_ANISO"})) gfxvk::set_aniso(num("aniso") != 0);
-    if (saved("bloomStrength", {"WWHD_BLOOM_STRENGTH"})) render::set_bloom_strength((float)num("bloomStrength"));
-    if (saved("grassDistance", {"WWHD_GRASS_DISTANCE"})) render::set_grass_distance((int)num("grassDistance"));
-    if (saved("horizonHaze", {"WWHD_HORIZON_HAZE", "WWHD_SKY_HAZE"})) render::set_horizon_haze((float)num("horizonHaze"));
-    if (saved("cloudShadows", {"WWHD_CLOUD_SHADOWS"})) render::set_cloud_shadows(num("cloudShadows") != 0);
-    if (saved("fullLight", {"WWHD_FULL_LIGHT"})) render::set_full_light(num("fullLight") != 0);
-    if (saved("cloudStyle", {"WWHD_CLOUD_STYLE"})) render::set_cloud_style((int)num("cloudStyle"));
-    if (saved("fxaa", {"WWHD_FXAA"})) gfxvk::set_fxaa(num("fxaa") != 0);
-    if (saved("interpFps", {"WWHD_INTERP_FPS"})) interp::set_fps((int)num("interpFps"));
-    if (saved("fps60", {"WWHD_INTERP", "WWHD_TRUE60", "WWHD_INTERP_FPS"})) interp::set_mode((int)num("fps60"));
-    if (saved("fpsGenerated", {"WWHD_FRAMEGEN"})) framegen::set_chosen(num("fpsGenerated") != 0);  // (after fps60: it clears it)
-    if (saved("fps60Paced", {"WWHD_INTERP_PACED"})) interp::load_paced_interpolation_at(60, num("fps60Paced") != 0);
-    if (saved("fpsHighPaced", {"WWHD_INTERP_PACED"})) interp::load_paced_interpolation_at(120, num("fpsHighPaced") != 0);
-    if (saved("scaleFilter", {"WWHD_SCALE_FILTER"})) gfxvk::set_scale_filter((int)num("scaleFilter"));
-    if (saved("vkPresentMode", {"WWHD_VK_PRESENT_MODE"})) gfxvk::set_present_mode((int)num("vkPresentMode"));
+    if (saved("resScale", {"TPHD_RES_SCALE"})) gfxvk::set_res_scale((float)num("resScale"));
+    if (saved("aoMode", {"TPHD_AO_MODE", "TPHD_NO_AO_QUIRK"})) gfxvk::set_ao_mode((int)num("aoMode"));
+    if (saved("aoHires", {"TPHD_AO_HIRES"})) gfxvk::set_ao_hires(num("aoHires") != 0);
+    if (saved("aniso", {"TPHD_ANISO"})) gfxvk::set_aniso(num("aniso") != 0);
+    if (saved("bloomStrength", {"TPHD_BLOOM_STRENGTH"})) render::set_bloom_strength((float)num("bloomStrength"));
+    if (saved("grassDistance", {"TPHD_GRASS_DISTANCE"})) render::set_grass_distance((int)num("grassDistance"));
+    if (saved("horizonHaze", {"TPHD_HORIZON_HAZE", "TPHD_SKY_HAZE"})) render::set_horizon_haze((float)num("horizonHaze"));
+    if (saved("cloudShadows", {"TPHD_CLOUD_SHADOWS"})) render::set_cloud_shadows(num("cloudShadows") != 0);
+    if (saved("fullLight", {"TPHD_FULL_LIGHT"})) render::set_full_light(num("fullLight") != 0);
+    if (saved("cloudStyle", {"TPHD_CLOUD_STYLE"})) render::set_cloud_style((int)num("cloudStyle"));
+    if (saved("fxaa", {"TPHD_FXAA"})) gfxvk::set_fxaa(num("fxaa") != 0);
+    if (saved("interpFps", {"TPHD_INTERP_FPS"})) interp::set_fps((int)num("interpFps"));
+    if (saved("fps60", {"TPHD_INTERP", "TPHD_TRUE60", "TPHD_INTERP_FPS"})) interp::set_mode((int)num("fps60"));
+    if (saved("fpsGenerated", {"TPHD_FRAMEGEN"})) framegen::set_chosen(num("fpsGenerated") != 0);  // (after fps60: it clears it)
+    if (saved("fps60Paced", {"TPHD_INTERP_PACED"})) interp::load_paced_interpolation_at(60, num("fps60Paced") != 0);
+    if (saved("fpsHighPaced", {"TPHD_INTERP_PACED"})) interp::load_paced_interpolation_at(120, num("fpsHighPaced") != 0);
+    if (saved("scaleFilter", {"TPHD_SCALE_FILTER"})) gfxvk::set_scale_filter((int)num("scaleFilter"));
+    if (saved("vkPresentMode", {"TPHD_VK_PRESENT_MODE"})) gfxvk::set_present_mode((int)num("vkPresentMode"));
 #ifdef __ANDROID__
-    if (saved("heatGuard", {"WWHD_HEAT_GUARD"})) heat_guard::choice = heat_guard::parse(v["heatGuard"].c_str());
+    if (saved("heatGuard", {"TPHD_HEAT_GUARD"})) heat_guard::choice = heat_guard::parse(v["heatGuard"].c_str());
     if (v.count("androidSwapDisplays")) dual_display::requested_swap = num("androidSwapDisplays") != 0;
     gfx::load_second_screen_off(v.count("androidSecondScreenOff") && num("androidSecondScreenOff") != 0);
 #endif
@@ -341,7 +341,7 @@ void load_saved_options() {
     if (v.count("pipSize")) g_pip_size = pip_clamp_size((float)num("pipSize"));
     if (v.count("pipOpacity")) g_pip_opacity = pip_clamp_opacity((float)num("pipOpacity"));
     display_env_overrides();
-    if (!drc_mode_offered(g_mode) && g_mode == kDrcWindow) g_mode = kDrcOff;  // no GamePad window (WWHD_NO_GAMEPAD, Android)
+    if (!drc_mode_offered(g_mode) && g_mode == kDrcWindow) g_mode = kDrcOff;  // no GamePad window (TPHD_NO_GAMEPAD, Android)
     g_shown = !input::pro_controller();  // Pro Controller: GamePad screen starts hidden (as on macOS)
     apply_drc_window();
     LOG("[display] GamePad screen mode: %s%s", kModeNames[g_mode], g_shown ? "" : " (hidden)");
@@ -356,10 +356,10 @@ void load_saved_options() {
         SDL_Window** windows = SDL_GetWindows(&window_count);
         SDL_free(windows);
         LOG("[display] Gaming Mode detected (%s): GamePad %s (%s), TV %s (%s); SDL windows: %d", reason,
-            kModeNames[g_mode], getenv("WWHD_NO_GAMEPAD") ? "WWHD_NO_GAMEPAD" :
-            getenv("WWHD_DRC_MODE") ? "WWHD_DRC_MODE" : g_mode_chosen ? "saved choice" : "Gaming Mode default",
-            (display_fullscreen_env() ? atoi(getenv("WWHD_FULLSCREEN")) != 0 : defaults.fullscreen) ? "full screen" : "windowed",
-            display_fullscreen_env() ? "WWHD_FULLSCREEN" : v.count("tvFullScreen") ? "saved choice" : "Gaming Mode default", window_count);
+            kModeNames[g_mode], getenv("TPHD_NO_GAMEPAD") ? "TPHD_NO_GAMEPAD" :
+            getenv("TPHD_DRC_MODE") ? "TPHD_DRC_MODE" : g_mode_chosen ? "saved choice" : "Gaming Mode default",
+            (display_fullscreen_env() ? atoi(getenv("TPHD_FULLSCREEN")) != 0 : defaults.fullscreen) ? "full screen" : "windowed",
+            display_fullscreen_env() ? "TPHD_FULLSCREEN" : v.count("tvFullScreen") ? "saved choice" : "Gaming Mode default", window_count);
     }
 #endif
 }
@@ -394,7 +394,7 @@ void set_fullscreen(bool on) {
 }
 // full screen is remembered for the next start, as display.plist does on macOS (same key): saved
 // whenever the TV window's state differs from the saved one, whichever way it changed (F11, Alt+Enter,
-// the overlay, the window manager); a session started with WWHD_FULLSCREEN does not save it
+// the overlay, the window manager); a session started with TPHD_FULLSCREEN does not save it
 void tv_fullscreen_changed() {
 #ifndef __ANDROID__
     if (gfx::display_fullscreen_env() || !gfxvk::R.tv.window) return;
@@ -522,4 +522,4 @@ namespace gfxvk {
 void load_device_setting() { std::string value; if (hostui::get("vkDevice", value)) set_device_setting(value); }
 void save_device_setting() { if (!device_from_env()) hostui::set("vkDevice", device_setting()); }
 }
-#endif  // WWHD_SDL_HOST
+#endif  // TPHD_SDL_HOST

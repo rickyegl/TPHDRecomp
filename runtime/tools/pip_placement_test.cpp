@@ -48,13 +48,13 @@ int main() {
     assert(pip_clamp_opacity(NAN) == 1.0f && pip_clamp_opacity(0.1f) == 0.1f);
     for (float old : {0.2f, 0.5f, 0.7f, 0.85f, 1.0f}) assert(pip_clamp_opacity(old) == old);
     // the test variable uses the same limits
-    test_env("WWHD_DRC_PIP", "cc:0.03:0.02");
+    test_env("TPHD_DRC_PIP", "cc:0.03:0.02");
     display_env_overrides();
     assert(g_pip_anchor == kPipCC && g_pip_size == 0.05f && g_pip_opacity == 0.1f);
-    test_env("WWHD_DRC_PIP", "br:0.8:0.5");
+    test_env("TPHD_DRC_PIP", "br:0.8:0.5");
     display_env_overrides();
     assert(g_pip_anchor == kPipBR && g_pip_size == 0.8f && g_pip_opacity == 0.5f);
-    test_env("WWHD_DRC_PIP", nullptr);
+    test_env("TPHD_DRC_PIP", nullptr);
     g_pip_size = 0.25f;
     g_pip_opacity = 1.0f;
     assert(pip_place({}, 1, 0.25f, 0, 0).anchor == kPipCustom);

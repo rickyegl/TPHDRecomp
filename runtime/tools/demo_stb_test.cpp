@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// JStudio STB writer/parser contract. With WWHD_TEST_RETAIL_STB_DIR set to a folder of STB files taken
+// JStudio STB writer/parser contract. With TPHD_TEST_RETAIL_STB_DIR set to a folder of STB files taken
 // from the player's own game (e.g. extracted Demo04/stolensister.stb), every retail file must parse and
 // write back byte for byte; without it that part reports SKIP (the repository ships no game data).
 #include "mods/demo_stb.h"
@@ -96,8 +96,8 @@ static void malformed() {
 }
 
 static int retail() {
-    const char* dir = std::getenv("WWHD_TEST_RETAIL_STB_DIR");
-    if (!dir || !*dir) { std::puts("retail STB round trip: SKIP (WWHD_TEST_RETAIL_STB_DIR not set)"); return 0; }
+    const char* dir = std::getenv("TPHD_TEST_RETAIL_STB_DIR");
+    if (!dir || !*dir) { std::puts("retail STB round trip: SKIP (TPHD_TEST_RETAIL_STB_DIR not set)"); return 0; }
     int count = 0;
     for (const auto& e : std::filesystem::recursive_directory_iterator(dir)) {
         if (e.path().extension() != ".stb") continue;

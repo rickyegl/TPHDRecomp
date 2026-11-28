@@ -9,7 +9,7 @@
  *
  * The player's installation translates mod.elf to C and compiles it with its local compiler
  * (tools/guestmod/build_guest_mod.py). Nothing from the game is part of this header: declare the game
- * functions and data you use by address (WWHD_GAME_FUNC / WWHD_GAME_DATA), e.g. from the public
+ * functions and data you use by address (TPHD_GAME_FUNC / TPHD_GAME_DATA), e.g. from the public
  * GameCube decompilation (zeldaret/tww, CC0) plus the HD addresses.
  */
 #pragma once
@@ -28,59 +28,59 @@ typedef signed int s32;
 typedef float f32;
 typedef double f64;
 
-#define WWHD_GUEST_API_VERSION 1
+#define TPHD_GUEST_API_VERSION 1
 
 /* ---- hooks: one descriptor per hook in section .wwhd_hooks (read by the translator) ---- */
 typedef struct { u32 kind, target; void* func; u32 flags; } wwhd_hook_desc;
-#define WWHD_KIND_REPLACE 1
-#define WWHD_KIND_ENTRY 2
-#define WWHD_KIND_RETURN 3
-#define WWHD__CAT2(a, b) a##b
-#define WWHD__CAT(a, b) WWHD__CAT2(a, b)
-#define WWHD__DESC(kind, addr, fn)                                                                   \
-    __attribute__((section(".wwhd_hooks"), used)) static const wwhd_hook_desc WWHD__CAT(wwhd__h_, fn) = \
+#define TPHD_KIND_REPLACE 1
+#define TPHD_KIND_ENTRY 2
+#define TPHD_KIND_RETURN 3
+#define TPHD__CAT2(a, b) a##b
+#define TPHD__CAT(a, b) TPHD__CAT2(a, b)
+#define TPHD__DESC(kind, addr, fn)                                                                   \
+    __attribute__((section(".wwhd_hooks"), used)) static const wwhd_hook_desc TPHD__CAT(wwhd__h_, fn) = \
         {kind, addr, (void*)&fn, 0}
 
 /* Replace the game function at `addr` completely (one mod per function):
- *   WWHD_REPLACE(0x0200ED84, void, my_addcalc2, (f32* v, f32 target, f32 scale, f32 max_step)) { ... } */
-#define WWHD_REPLACE(addr, ret, name, params) \
+ *   TPHD_REPLACE(0x0200ED84, void, my_addcalc2, (f32* v, f32 target, f32 scale, f32 max_step)) { ... } */
+#define TPHD_REPLACE(addr, ret, name, params) \
     static ret name params;                   \
-    WWHD__DESC(WWHD_KIND_REPLACE, addr, name); \
+    TPHD__DESC(TPHD_KIND_REPLACE, addr, name); \
     __attribute__((noinline, used)) static ret name params
 
 /* Run before the function (gets its arguments) or after it (gets the original arguments again).
  * Observer register changes are discarded, including scratch registers and condition bits;
  * all of the game's return registers are kept. Write through pointers for memory effects. */
-#define WWHD_HOOK(addr, name, params) \
+#define TPHD_HOOK(addr, name, params) \
     static void name params;          \
-    WWHD__DESC(WWHD_KIND_ENTRY, addr, name); \
+    TPHD__DESC(TPHD_KIND_ENTRY, addr, name); \
     __attribute__((noinline, used)) static void name params
-#define WWHD_HOOK_RETURN(addr, name, params) \
+#define TPHD_HOOK_RETURN(addr, name, params) \
     static void name params;                 \
-    WWHD__DESC(WWHD_KIND_RETURN, addr, name); \
+    TPHD__DESC(TPHD_KIND_RETURN, addr, name); \
     __attribute__((noinline, used)) static void name params
 
 /* ---- the game ---- */
-#define WWHD__STR2(x) #x
-#define WWHD__STR(x) WWHD__STR2(x)
+#define TPHD__STR2(x) #x
+#define TPHD__STR(x) TPHD__STR2(x)
 /* call a game function (goes through the game's dispatch, so other mods' hooks apply) */
-#define WWHD_GAME_FUNC(addr, ret, name, params) ret name params __asm__("__wwhd_game_" WWHD__STR(addr))
+#define TPHD_GAME_FUNC(addr, ret, name, params) ret name params __asm__("__wwhd_game_" TPHD__STR(addr))
 /* call the game's own code of a function, below every mod's hook/replacement */
-#define WWHD_GAME_ORIGINAL(addr, ret, name, params) ret name params __asm__("__wwhd_orig_" WWHD__STR(addr))
+#define TPHD_GAME_ORIGINAL(addr, ret, name, params) ret name params __asm__("__wwhd_orig_" TPHD__STR(addr))
 /* a game variable at a fixed address (MEM2 data of the USA game) */
-#define WWHD_GAME_DATA(addr, type) (*({ \
-    extern u8 WWHD__CAT(wwhd_game_data_, addr)[] __asm__("__wwhd_gdata_" WWHD__STR(addr)); \
-    (type volatile*)WWHD__CAT(wwhd_game_data_, addr); }))
+#define TPHD_GAME_DATA(addr, type) (*({ \
+    extern u8 TPHD__CAT(wwhd_game_data_, addr)[] __asm__("__wwhd_gdata_" TPHD__STR(addr)); \
+    (type volatile*)TPHD__CAT(wwhd_game_data_, addr); }))
 
 /* The offset of a member of the play object (wwhd_play_get(), g_dComIfG_gameInfo) at USA offset `off`. Builds
  * that moved members (the Japanese one) get theirs: the translator resolves it when the mod is installed. Declare
- * the member once at file scope (the SDK's WWHD_PLAY_*_OFFSET members are declared):
- *   WWHD_GAME_INFO_MEMBER(0x5B2C);  ...  wwhd_play_get() + WWHD_GAME_INFO_OFFSET(0x5B2C)
+ * the member once at file scope (the SDK's TPHD_PLAY_*_OFFSET members are declared):
+ *   TPHD_GAME_INFO_MEMBER(0x5B2C);  ...  wwhd_play_get() + TPHD_GAME_INFO_OFFSET(0x5B2C)
  * Write the offset in hex with 0x (the symbol keeps its text; the translator refuses other spellings).
  * The value is fixed when the mod is linked, not when it is compiled: it can initialize a variable, but is no
  * integer constant expression (no case labels, array sizes or static asserts). */
-#define WWHD_GAME_INFO_MEMBER(off) extern u8 WWHD__CAT(wwhd_game_info_, off)[] __asm__("__wwhd_ginfo_" WWHD__STR(off))
-#define WWHD_GAME_INFO_OFFSET(off) ((u32)WWHD__CAT(wwhd_game_info_, off))
+#define TPHD_GAME_INFO_MEMBER(off) extern u8 TPHD__CAT(wwhd_game_info_, off)[] __asm__("__wwhd_ginfo_" TPHD__STR(off))
+#define TPHD_GAME_INFO_OFFSET(off) ((u32)TPHD__CAT(wwhd_game_info_, off))
 
 /* ---- host services (resolved by name on install; missing ones are an install error) ---- */
 void wwhd_log(const char* message);
@@ -138,29 +138,29 @@ f32 wwhd_ship_sail_target(f32 stock);
  * arrive on the next controller read, before the input filters. Up to 8 rectangles per mod (slots 0..7); a
  * rectangle with x1 <= x0 or y1 <= y0 removes the slot's claim. Register first (0 removes the callback and the
  * claims). Returns 1 when done. */
-#define WWHD_TOUCH_DOWN 0
-#define WWHD_TOUCH_MOVE 1
-#define WWHD_TOUCH_UP 2
-#define WWHD_TOUCH_CANCEL 3
+#define TPHD_TOUCH_DOWN 0
+#define TPHD_TOUCH_MOVE 1
+#define TPHD_TOUCH_UP 2
+#define TPHD_TOUCH_CANCEL 3
 /* Pinches (newer hosts): a second finger next to the mod's finger (Android), or the mouse wheel over a claim (desktop).
- * WWHD_TOUCH_PINCH: x = the spread now / at the pinch's start (> 1: fingers apart, wheel away from the player), y = 0;
- * WWHD_TOUCH_PINCH_END: the pinch is over. A pinch goes to the mod that has the finger, else to the claim under it. */
-#define WWHD_TOUCH_PINCH 4
-#define WWHD_TOUCH_PINCH_END 5
+ * TPHD_TOUCH_PINCH: x = the spread now / at the pinch's start (> 1: fingers apart, wheel away from the player), y = 0;
+ * TPHD_TOUCH_PINCH_END: the pinch is over. A pinch goes to the mod that has the finger, else to the claim under it. */
+#define TPHD_TOUCH_PINCH 4
+#define TPHD_TOUCH_PINCH_END 5
 typedef struct {
-    u32 kind;  /* WWHD_TOUCH_* */
-    f32 x, y;  /* layout units (WWHD_TOUCH_PINCH: the spread, 0) */
+    u32 kind;  /* TPHD_TOUCH_* */
+    f32 x, y;  /* layout units (TPHD_TOUCH_PINCH: the spread, 0) */
 } wwhd_touch_event;
 typedef void (*wwhd_touch_fn)(const wwhd_touch_event* event);
 int wwhd_touch_register(wwhd_touch_fn callback);
 int wwhd_touch_claim(u32 slot, f32 x0, f32 y0, f32 x1, f32 y1);
-/* Touches on the GamePad picture (mod manager 1.12.0): wwhd_touch_claim(WWHD_TOUCH_GAMEPAD | slot, ...) claims a
+/* Touches on the GamePad picture (mod manager 1.12.0): wwhd_touch_claim(TPHD_TOUCH_GAMEPAD | slot, ...) claims a
  * rectangle in the GamePad's touch coordinates (854 x 480 from the top left, +y down), wherever the GamePad shows
  * (its window, a phone, One screen mode), with the same rules: a finger landing in one goes to `callback` and to
  * nothing else (not the game, not the port's GamePad pages, not the input filters) until it lifts. Its events have
- * WWHD_TOUCH_GAMEPAD in `kind` (WWHD_TOUCH_GAMEPAD | WWHD_TOUCH_DOWN, ...). Slots 0..7, apart from the TV picture's.
+ * TPHD_TOUCH_GAMEPAD in `kind` (TPHD_TOUCH_GAMEPAD | TPHD_TOUCH_DOWN, ...). Slots 0..7, apart from the TV picture's.
  * Older hosts return 0 for such a claim: fall back then. */
-#define WWHD_TOUCH_GAMEPAD 0x100
+#define TPHD_TOUCH_GAMEPAD 0x100
 /* Where the drawn camera shows a point of the world (x, y, z of the current room): out[0], out[1] in the same layout
  * units as touches, with the picture's shape and field of view as drawn. Returns 1, or 0 when the point is behind the
  * camera or no camera is drawn (out unchanged). Read it on the logic step you use it (the camera moves). */
@@ -172,11 +172,11 @@ int wwhd_screen_point(const f32* world, f32* out);
  * and dropped: mods get only the pitch, never samples. wwhd_mic_pitch writes out[0] the pitch in Hz (0: none),
  * out[1] the loudness (RMS, 0..1), out[2] the clarity (0..1) of the newest analysed window (~21 ms) and returns how
  * many windows were analysed so far (a new value: a new window; 0 while not listening). */
-#define WWHD_MIC_CLOSED 0
-#define WWHD_MIC_ASKING 1      /* waiting for the player's answer or the device */
-#define WWHD_MIC_OPEN 2
-#define WWHD_MIC_DENIED 3      /* the player declined (the option is being turned off) */
-#define WWHD_MIC_UNAVAILABLE 4 /* no microphone, or this mod may not open it now */
+#define TPHD_MIC_CLOSED 0
+#define TPHD_MIC_ASKING 1      /* waiting for the player's answer or the device */
+#define TPHD_MIC_OPEN 2
+#define TPHD_MIC_DENIED 3      /* the player declined (the option is being turned off) */
+#define TPHD_MIC_UNAVAILABLE 4 /* no microphone, or this mod may not open it now */
 int wwhd_mic_open(void);
 int wwhd_mic_close(void);
 int wwhd_mic_state(void);
@@ -198,10 +198,10 @@ unsigned long long wwhd_logic_step(void);
  * mutation services reject calls from draw or while a scene owns the actor.
  * A failing callback quarantines this actor registration until restart. */
 typedef u32 wwhd_actor_handle;
-enum { WWHD_ACTOR_NEW=0, WWHD_ACTOR_RESTORED=1 };
-enum { WWHD_ACTOR_TALK_BEGIN=0, WWHD_ACTOR_TALK_END=1, WWHD_ACTOR_TALK_CANCEL=2 };
-enum { WWHD_ACTOR_SOURCE_LINK=1, WWHD_ACTOR_SOURCE_MOD=2, WWHD_ACTOR_SOURCE_OTHER=3 };
-enum { WWHD_ACTOR_COLLISION_ENABLED=1, WWHD_ACTOR_PUSHABLE=2, WWHD_ACTOR_SCENE_OWNED=4 };
+enum { TPHD_ACTOR_NEW=0, TPHD_ACTOR_RESTORED=1 };
+enum { TPHD_ACTOR_TALK_BEGIN=0, TPHD_ACTOR_TALK_END=1, TPHD_ACTOR_TALK_CANCEL=2 };
+enum { TPHD_ACTOR_SOURCE_LINK=1, TPHD_ACTOR_SOURCE_MOD=2, TPHD_ACTOR_SOURCE_OTHER=3 };
+enum { TPHD_ACTOR_COLLISION_ENABLED=1, TPHD_ACTOR_PUSHABLE=2, TPHD_ACTOR_SCENE_OWNED=4 };
 typedef struct { f32 x,y,z; } wwhd_actor_vec3;
 typedef struct {
     u32 size,version,sequence,attack_type,attack_power,source_kind;
@@ -262,16 +262,16 @@ u32 wwhd_actor_particle(wwhd_actor_handle,const char* effect,f32 scale,u32 alpha
 u32 wwhd_particle_at(const char* effect,f32 x,f32 y,f32 z,f32 scale,u32 alpha);
 /* Combat is opt-in immutable manifest configuration. These additions preserve v1
  * behavior/hit/state layouts. on_hit remains informational; execute may poll. */
-enum { WWHD_COMBAT_ALIVE=0, WWHD_COMBAT_FLINCH=1, WWHD_COMBAT_STUNNED=2,
-       WWHD_COMBAT_DYING=3, WWHD_COMBAT_DEFEATED=4 };
-enum { WWHD_COMBAT_FLAG_ALIVE=1, WWHD_COMBAT_FLAG_ATTACKING=2,
-       WWHD_COMBAT_FLAG_SCENE_OWNED=4, WWHD_COMBAT_FLAG_QUARANTINED=8 };
-enum { WWHD_COMBAT_REWARD_NONE=0, WWHD_COMBAT_REWARD_PENDING=1,
-       WWHD_COMBAT_REWARD_CLAIMING=2, WWHD_COMBAT_REWARD_COMMITTED=3,
-       WWHD_COMBAT_REWARD_FAILED=4 };
-enum { WWHD_COMBAT_DROP_UNISSUED=0, WWHD_COMBAT_DROP_ISSUING=1,
-       WWHD_COMBAT_DROP_QUEUED=2, WWHD_COMBAT_DROP_FAILED=3,
-       WWHD_COMBAT_DROP_ADMITTED=4 };
+enum { TPHD_COMBAT_ALIVE=0, TPHD_COMBAT_FLINCH=1, TPHD_COMBAT_STUNNED=2,
+       TPHD_COMBAT_DYING=3, TPHD_COMBAT_DEFEATED=4 };
+enum { TPHD_COMBAT_FLAG_ALIVE=1, TPHD_COMBAT_FLAG_ATTACKING=2,
+       TPHD_COMBAT_FLAG_SCENE_OWNED=4, TPHD_COMBAT_FLAG_QUARANTINED=8 };
+enum { TPHD_COMBAT_REWARD_NONE=0, TPHD_COMBAT_REWARD_PENDING=1,
+       TPHD_COMBAT_REWARD_CLAIMING=2, TPHD_COMBAT_REWARD_COMMITTED=3,
+       TPHD_COMBAT_REWARD_FAILED=4 };
+enum { TPHD_COMBAT_DROP_UNISSUED=0, TPHD_COMBAT_DROP_ISSUING=1,
+       TPHD_COMBAT_DROP_QUEUED=2, TPHD_COMBAT_DROP_FAILED=3,
+       TPHD_COMBAT_DROP_ADMITTED=4 };
 typedef struct {
     u32 size,version,health,max_health,phase,flags,last_damage_sequence;
     u32 reward_status,native_drop_status;
@@ -294,7 +294,7 @@ u32 wwhd_actor_attack_cancel(wwhd_actor_handle);
  * was invoked when the scene releases its lease, including failure/abort/load.
  * The callback owns playback through audio services
  * or authored game bindings; return nonzero only after handling the event. */
-enum { WWHD_SCENE_MUSIC_START=0, WWHD_SCENE_MUSIC_STOP=1, WWHD_SCENE_MUSIC_RESTORE=2 };
+enum { TPHD_SCENE_MUSIC_START=0, TPHD_SCENE_MUSIC_STOP=1, TPHD_SCENE_MUSIC_RESTORE=2 };
 u32 wwhd_scene_music_register(u32 (*callback)(const char* cue,u32 phase,u32 fade_frames,u32 stop_reason));
 void* memcpy(void* dst, const void* src, unsigned long n);
 void* memmove(void* dst, const void* src, unsigned long n);
@@ -304,8 +304,8 @@ void* memset(void* dst, int v, unsigned long n);
  * Successful reads return bytes including the string terminator; short buffers
  * are unchanged. A null buffer with capacity 0 queries the required byte count.
  * Buffers and key strings must belong to this mod's code/data/heap region. */
-#define WWHD_SETTING_API_VERSION 1
-enum { WWHD_SETTING_STRING=1, WWHD_SETTING_BOOL=2, WWHD_SETTING_U32=3, WWHD_SETTING_F64=4 };
+#define TPHD_SETTING_API_VERSION 1
+enum { TPHD_SETTING_STRING=1, TPHD_SETTING_BOOL=2, TPHD_SETTING_U32=3, TPHD_SETTING_F64=4 };
 u32 wwhd_setting_get(const char* key,u32 type,void* buffer,u32 capacity);
 /* Per-key observed revision, initially 1; 0 means absent. Compare for inequality. */
 unsigned long long wwhd_setting_changed(const char* key);
@@ -314,14 +314,14 @@ unsigned long long wwhd_setting_changed(const char* key);
  * per logic step. Its immutable output is held for every presentation until the next
  * step. TV=0 (1280x720), DRC=1 (854x480), both=2 (TV coordinates scaled to each screen).
  * Element/text/path buffers must be static or allocated in this mod's heap. */
-#define WWHD_HUD_API_VERSION 3
-enum { WWHD_HUD_TV=0,WWHD_HUD_DRC=1,WWHD_HUD_BOTH=2 };
-enum { WWHD_HUD_RECT=0,WWHD_HUD_TEXT=1,WWHD_HUD_IMAGE=2,WWHD_HUD_RECT_OUTLINE=3,
-       WWHD_HUD_CIRCLE=4,WWHD_HUD_CIRCLE_OUTLINE=5,WWHD_HUD_LINE=6,WWHD_HUD_CLIP_PUSH=7,WWHD_HUD_CLIP_POP=8 };
-enum { WWHD_HUD_CENTER=0,WWHD_HUD_TOP_LEFT=1,WWHD_HUD_TOP=2,WWHD_HUD_TOP_RIGHT=3,
-       WWHD_HUD_LEFT=4,WWHD_HUD_RIGHT=5,WWHD_HUD_BOTTOM_LEFT=6,WWHD_HUD_BOTTOM=7,WWHD_HUD_BOTTOM_RIGHT=8 };
-enum { WWHD_HUD_ALPHA=0,WWHD_HUD_ADDITIVE=1 };
-enum { WWHD_HUD_PACKAGE=0,WWHD_HUD_DATA=1,WWHD_HUD_GAME=2 };
+#define TPHD_HUD_API_VERSION 3
+enum { TPHD_HUD_TV=0,TPHD_HUD_DRC=1,TPHD_HUD_BOTH=2 };
+enum { TPHD_HUD_RECT=0,TPHD_HUD_TEXT=1,TPHD_HUD_IMAGE=2,TPHD_HUD_RECT_OUTLINE=3,
+       TPHD_HUD_CIRCLE=4,TPHD_HUD_CIRCLE_OUTLINE=5,TPHD_HUD_LINE=6,TPHD_HUD_CLIP_PUSH=7,TPHD_HUD_CLIP_POP=8 };
+enum { TPHD_HUD_CENTER=0,TPHD_HUD_TOP_LEFT=1,TPHD_HUD_TOP=2,TPHD_HUD_TOP_RIGHT=3,
+       TPHD_HUD_LEFT=4,TPHD_HUD_RIGHT=5,TPHD_HUD_BOTTOM_LEFT=6,TPHD_HUD_BOTTOM=7,TPHD_HUD_BOTTOM_RIGHT=8 };
+enum { TPHD_HUD_ALPHA=0,TPHD_HUD_ADDITIVE=1 };
+enum { TPHD_HUD_PACKAGE=0,TPHD_HUD_DATA=1,TPHD_HUD_GAME=2 };
 typedef struct {
     u32 kind,anchor,blend;
     f32 x,y,w,h,size,thickness,rotation;
@@ -338,7 +338,7 @@ typedef struct {
  * element: draw mirrored only when wwhd_hud_mirrored_images() is nonzero. */
 static inline u32 wwhd_hud_mirrored_images(void) {
     static u32 version;
-    return wwhd_setting_get("hud.mirrored-images.version", WWHD_SETTING_U32, &version, 4) == 4 ? version : 0;
+    return wwhd_setting_get("hud.mirrored-images.version", TPHD_SETTING_U32, &version, 4) == 4 ? version : 0;
 }
 u32 wwhd_hud_register(void (*callback)(u32 list),u32 screen);
 u32 wwhd_hud_emit(u32 list,const wwhd_hud_element* element);
@@ -349,7 +349,7 @@ u32 wwhd_hud_emit(u32 list,const wwhd_hud_element* element);
  * refuse the module at load, rather than silently drawing without clipping. */
 u32 wwhd_hud_clip(u32 list,const wwhd_hud_element* element);
 /* PNG path relative to this package's assets/ or textures/, or this mod's Data folder.
- * WWHD_HUD_GAME: a texture of the game's own layout art, read from the player's installed 2D pack of
+ * TPHD_HUD_GAME: a texture of the game's own layout art, read from the player's installed 2D pack of
  * the running language: "<Layout>/<texture>" (e.g. "Map_00/MapShip_00^t"), optionally "#<material>" to
  * colour it with that material's black/white colours as the game does, and "@2".."@4" at the end to get it
  * enlarged that many times (Lanczos-3, sharpened; for small art drawn large). Older hosts return zero.
@@ -359,12 +359,12 @@ u32 wwhd_hud_release(u32 image);
 /* Changes after full state load; old handles are invalid. Reload PNGs on a change. */
 unsigned long long wwhd_hud_epoch(void);
 
-#define WWHD_AUDIO_API_VERSION 1
-#define WWHD_AUDIO_INVALID (-1)
-#define WWHD_AUDIO_BUSY (-2)
-#define WWHD_AUDIO_QUOTA (-3)
-#define WWHD_AUDIO_CAPACITY 8192u
-#define WWHD_AUDIO_MAX_SUBMIT 2048u
+#define TPHD_AUDIO_API_VERSION 1
+#define TPHD_AUDIO_INVALID (-1)
+#define TPHD_AUDIO_BUSY (-2)
+#define TPHD_AUDIO_QUOTA (-3)
+#define TPHD_AUDIO_CAPACITY 8192u
+#define TPHD_AUDIO_MAX_SUBMIT 2048u
 /* PCM stream v1: 48000 Hz, signed 16-bit guest-endian mono/stereo.
  * Handles are owned by the calling mod. Errors: -1 invalid/stale, -2 busy,
  * -3 quota. Submit accepts up to 2048 frames and returns accepted frames;
@@ -384,12 +384,12 @@ unsigned long long wwhd_audio_epoch(void);
  * The first call in a session keeps the text; the save file records whether the letter was
  * delivered and read, so calling again (every logic step is fine) never sends it twice.
  * Returns the letter's state in the current save file, or a negative error. */
-#define WWHD_MAIL_API_VERSION 1
-#define WWHD_MAIL_NONE 0     /* never sent to this save file */
-#define WWHD_MAIL_WAITING 1  /* waiting in the postbox (handed out once Link has the Delivery Bag) */
-#define WWHD_MAIL_READ 2     /* handed out and read */
-#define WWHD_MAIL_INVALID (-1)
-#define WWHD_MAIL_NO_ROOM (-2)  /* no save loaded, or its story record is full (19 entries) */
+#define TPHD_MAIL_API_VERSION 1
+#define TPHD_MAIL_NONE 0     /* never sent to this save file */
+#define TPHD_MAIL_WAITING 1  /* waiting in the postbox (handed out once Link has the Delivery Bag) */
+#define TPHD_MAIL_READ 2     /* handed out and read */
+#define TPHD_MAIL_INVALID (-1)
+#define TPHD_MAIL_NO_ROOM (-2)  /* no save loaded, or its story record is full (19 entries) */
 s32 wwhd_mail_send(const char* letter_id, const char* sender, const char* text);
 s32 wwhd_mail_state(const char* letter_id);
 
@@ -398,23 +398,23 @@ s32 wwhd_mail_state(const char* letter_id);
  *   [1][slots: u16 big-endian, bit per slot][R G B for each slot set, in slot order]
  * slots: 0 hair, 1 skin, 2 eyes, 3 tunic and hat (also the island shirt), 4 undershirt, 5 trousers, 6 boots,
  * 7 belt buckle; a slot not set has the game's own colour, {1, 0, 0} is Link as the game has him.
- * get: copies the record into `out` (size at least WWHD_APPEARANCE_MAX) and returns its length.
+ * get: copies the record into `out` (size at least TPHD_APPEARANCE_MAX) and returns its length.
  * set: takes a record; 0 done. open: asks for the port's colour page (Link in a close camera, the player
  * chooses each area's colour from presets with a live preview); it opens once Link can stand still (after a
- * talk has ended) and returns 0 when asked. All: WWHD_APPEARANCE_INVALID (-1) for a bad record or buffer,
- * WWHD_APPEARANCE_NOT_NOW (-2) with no save file played (or the page already open). */
-#define WWHD_APPEARANCE_API_VERSION 1
-#define WWHD_APPEARANCE_MAX 27
-#define WWHD_APPEARANCE_INVALID (-1)
-#define WWHD_APPEARANCE_NOT_NOW (-2)
-#define WWHD_APPEARANCE_HAIR 0
-#define WWHD_APPEARANCE_SKIN 1
-#define WWHD_APPEARANCE_EYES 2
-#define WWHD_APPEARANCE_TUNIC 3
-#define WWHD_APPEARANCE_UNDERSHIRT 4
-#define WWHD_APPEARANCE_TROUSERS 5
-#define WWHD_APPEARANCE_BOOTS 6
-#define WWHD_APPEARANCE_BUCKLE 7
+ * talk has ended) and returns 0 when asked. All: TPHD_APPEARANCE_INVALID (-1) for a bad record or buffer,
+ * TPHD_APPEARANCE_NOT_NOW (-2) with no save file played (or the page already open). */
+#define TPHD_APPEARANCE_API_VERSION 1
+#define TPHD_APPEARANCE_MAX 27
+#define TPHD_APPEARANCE_INVALID (-1)
+#define TPHD_APPEARANCE_NOT_NOW (-2)
+#define TPHD_APPEARANCE_HAIR 0
+#define TPHD_APPEARANCE_SKIN 1
+#define TPHD_APPEARANCE_EYES 2
+#define TPHD_APPEARANCE_TUNIC 3
+#define TPHD_APPEARANCE_UNDERSHIRT 4
+#define TPHD_APPEARANCE_TROUSERS 5
+#define TPHD_APPEARANCE_BOOTS 6
+#define TPHD_APPEARANCE_BUCKLE 7
 s32 wwhd_appearance_get(u8* out, u32 size);
 s32 wwhd_appearance_set(const u8* record, u32 size);
 s32 wwhd_appearance_open(void);
@@ -429,15 +429,15 @@ s32 wwhd_appearance_open(void);
  * south). label: one line of UTF-8, up to 64 bytes, or NULL;
  * it names the marker for lists (a notebook, a minimap); the sea chart shows the circle only.
  * Results: the chart's state in the current save file, or a negative error. */
-#define WWHD_CHART_API_VERSION 1
-#define WWHD_CHART_NONE 0     /* not given to this save file */
-#define WWHD_CHART_OWNED 1    /* Link has it: nothing on the sea chart yet */
-#define WWHD_CHART_DONE 2     /* finished: the red circle marks its markers' spots */
-#define WWHD_CHART_INVALID (-1)
-#define WWHD_CHART_NO_ROOM (-2)  /* no save loaded or its record is full; or too many markers */
-#define WWHD_CHART_ICON_STORY 0  /* the only icon for now */
-#define WWHD_CHART_COLUMN_X(letter) ((f32)((letter) - 'D') * 100000.0f) /* column 'A'..'G' */
-#define WWHD_CHART_ROW_Z(row) ((f32)((row) - 4) * 100000.0f)            /* row 1..7 */
+#define TPHD_CHART_API_VERSION 1
+#define TPHD_CHART_NONE 0     /* not given to this save file */
+#define TPHD_CHART_OWNED 1    /* Link has it: nothing on the sea chart yet */
+#define TPHD_CHART_DONE 2     /* finished: the red circle marks its markers' spots */
+#define TPHD_CHART_INVALID (-1)
+#define TPHD_CHART_NO_ROOM (-2)  /* no save loaded or its record is full; or too many markers */
+#define TPHD_CHART_ICON_STORY 0  /* the only icon for now */
+#define TPHD_CHART_COLUMN_X(letter) ((f32)((letter) - 'D') * 100000.0f) /* column 'A'..'G' */
+#define TPHD_CHART_ROW_Z(row) ((f32)((row) - 4) * 100000.0f)            /* row 1..7 */
 s32 wwhd_chart_give(const char* chart_id);
 s32 wwhd_chart_finish(const char* chart_id);
 s32 wwhd_chart_state(const char* chart_id);
@@ -454,12 +454,12 @@ s32 wwhd_chart_unmark(const char* chart_id, const char* marker_id); /* NULL mark
  * be started now (else the notebook says "Not yet available: <condition>"). next: up to 120 bytes,
  * one sentence. where: up to 48, the island or place. known: up to 600 bytes, '\n' allowed.
  * Results: the quest's state in the current save file, or a negative error. */
-#define WWHD_QUEST_API_VERSION 1
-#define WWHD_QUEST_NEW 0       /* not started in this save file (new, or not yet available) */
+#define TPHD_QUEST_API_VERSION 1
+#define TPHD_QUEST_NEW 0       /* not started in this save file (new, or not yet available) */
                                /* 1..254: the step reached ("in progress") */
-#define WWHD_QUEST_DONE 255
-#define WWHD_QUEST_INVALID (-1)
-#define WWHD_QUEST_NO_ROOM (-2)   /* no save loaded or its story record is full; or too many quests */
+#define TPHD_QUEST_DONE 255
+#define TPHD_QUEST_INVALID (-1)
+#define TPHD_QUEST_NO_ROOM (-2)   /* no save loaded or its story record is full; or too many quests */
 s32 wwhd_quest_define(const char* quest_id, const char* title, const char* reward, const char* condition);
 s32 wwhd_quest_step(const char* quest_id, u32 step, const char* next, const char* where); /* step 0: texts only */
 s32 wwhd_quest_place(const char* quest_id, f32 x, f32 z);  /* the next step's place (wwhd_chart_* coordinates) */
@@ -469,7 +469,7 @@ s32 wwhd_quest_portrait(const char* quest_id, const char* png_path); /* assets/ 
 s32 wwhd_quest_done(const char* quest_id);
 s32 wwhd_quest_state(const char* quest_id);
 /* The quest's 8 flags (n 1..8), saved with the story progress: set_flag returns the new value (0/1),
- * flag the current one; WWHD_QUEST_INVALID / WWHD_QUEST_NO_ROOM as above. */
+ * flag the current one; TPHD_QUEST_INVALID / TPHD_QUEST_NO_ROOM as above. */
 s32 wwhd_quest_set_flag(const char* quest_id, u32 n, s32 on);
 s32 wwhd_quest_flag(const char* quest_id, u32 n);
 /* A letter Link carries for the quest (shown in the Delivery Bag, never in the game's inventory):
@@ -481,7 +481,7 @@ s32 wwhd_quest_carry(const char* quest_id, s32 carried);
  * game's get-item scene) and the quest is done. When several quests want the resident, the one shown on the
  * chart talks first, else the one started first. `resident` is a
  * name from the NPC catalogue (docs/mod-sdk-v2.md), e.g. "windfall-um1"; an unknown name is
- * refused (WWHD_QUEST_INVALID). */
+ * refused (TPHD_QUEST_INVALID). */
 s32 wwhd_quest_talk(const char* quest_id, u32 step, const char* resident, const char* lines, u32 reward);
 
 /* Mod items v1: items the mod declares in its manifest ("items": id, name, description, icon, stack,
@@ -489,10 +489,10 @@ s32 wwhd_quest_talk(const char* quest_id, u32 step, const char* resident, const 
  * save file's story block records how many Link has; nothing is written to the game's items, so a save
  * without the mod is a normal one. item_id: an id of the manifest's "items". A give shows the item's
  * caption with the game's small get jingle. Results: the count now (0..254), or a negative error. */
-#define WWHD_ITEM_API_VERSION 1
-#define WWHD_ITEM_INVALID (-1)     /* not an item of the manifest, or a count of 0 or over 254 */
-#define WWHD_ITEM_NO_ROOM (-2)     /* no save loaded or its story block is full */
-#define WWHD_ITEM_NOT_ENOUGH (-3)  /* take: Link has fewer */
+#define TPHD_ITEM_API_VERSION 1
+#define TPHD_ITEM_INVALID (-1)     /* not an item of the manifest, or a count of 0 or over 254 */
+#define TPHD_ITEM_NO_ROOM (-2)     /* no save loaded or its story block is full */
+#define TPHD_ITEM_NOT_ENOUGH (-3)  /* take: Link has fewer */
 s32 wwhd_item_give(const char* item_id, u32 count);  /* up to the item's "stack" */
 s32 wwhd_item_take(const char* item_id, u32 count);
 s32 wwhd_item_count(const char* item_id);
@@ -500,7 +500,7 @@ s32 wwhd_item_count(const char* item_id);
  * the last call (the count is read and cleared; at most 255). */
 s32 wwhd_item_used(const char* item_id);
 
-/* A pane of the game's own layout art (see WWHD_HUD_GAME): centre and size in the layout's root
+/* A pane of the game's own layout art (see TPHD_HUD_GAME): centre and size in the layout's root
  * coordinates (+y up; parents' translation and scale applied, rotation not), its own Z rotation in
  * degrees, alpha, and for a picture pane its first texture's name (without ".bflim").
  * Returns 1 when found; 0 for a missing pane or an older host. Read it once, it doesn't change. */
@@ -528,11 +528,11 @@ static inline u32 wwhd_game_pane_get(const char* key, wwhd_game_pane* pane) {
  * older hosts). A null buffer with capacity 0 gives the size. The text doesn't change while the game runs: read
  * it once and keep it. wwhd_game_messages() is nonzero on hosts with this query. */
 static inline u32 wwhd_game_message_get(const char* key, char* buffer, u32 capacity) {
-    return wwhd_setting_get(key, WWHD_SETTING_STRING, buffer, capacity);
+    return wwhd_setting_get(key, TPHD_SETTING_STRING, buffer, capacity);
 }
 static inline u32 wwhd_game_messages(void) {
     static u32 version;
-    return wwhd_setting_get("layout-message.version", WWHD_SETTING_U32, &version, 4) == 4 ? version : 0;
+    return wwhd_setting_get("layout-message.version", TPHD_SETTING_U32, &version, 4) == 4 ? version : 0;
 }
 
 /* Optional current-room map from a mod stage. Returns 1 with a 808-byte output,
@@ -549,15 +549,15 @@ typedef struct {
 } wwhd_dungeon_room;
 /* Optional native map/HUD bridge v1. Default helpers return -1 on old hosts,
  * including with older installers. Query the unsigned capability first. */
-#define WWHD_MAP_HUD_API_VERSION 1
-#define WWHD_MAP_HUD_UNSUPPORTED (-1)
-#define WWHD_MAP_HUD_INVALID (-2)
-#define WWHD_MAP_HUD_BUSY (-3)
-#define WWHD_MAP_HUD_PHASE (-4)
+#define TPHD_MAP_HUD_API_VERSION 1
+#define TPHD_MAP_HUD_UNSUPPORTED (-1)
+#define TPHD_MAP_HUD_INVALID (-2)
+#define TPHD_MAP_HUD_BUSY (-3)
+#define TPHD_MAP_HUD_PHASE (-4)
 typedef struct {u32 size,version;f32 x,y,w,h;} wwhd_boat_compasses_rect;
 /* Default helpers use the existing optional query transport, including with
  * older installers. DIRECT_IMPORTS is for bindings using translator >=0.3. */
-#ifdef WWHD_MAP_HUD_DIRECT_IMPORTS
+#ifdef TPHD_MAP_HUD_DIRECT_IMPORTS
 s32 wwhd_hud_boat_compasses(u32 replace);
 s32 wwhd_hud_boat_compasses_rect(wwhd_boat_compasses_rect* out);
 s32 wwhd_map_chart_selected(void);
@@ -568,13 +568,13 @@ s32 wwhd_map_chart_cancel(void);
 static inline s32 wwhd_map_hud_request(u32 action,u32 argument,wwhd_boat_compasses_rect* rect) {
     static struct {u32 size,version,action,argument;s32 result;f32 x,y,w,h;} request;
     request.size=36;request.version=1;request.action=action;request.argument=argument;
-    if(wwhd_setting_get("native-map-hud.v1",7,&request,36)!=36)return WWHD_MAP_HUD_UNSUPPORTED;
+    if(wwhd_setting_get("native-map-hud.v1",7,&request,36)!=36)return TPHD_MAP_HUD_UNSUPPORTED;
     if(rect&&request.result==1){rect->x=request.x;rect->y=request.y;rect->w=request.w;rect->h=request.h;}
     return request.result;
 }
 static inline s32 wwhd_hud_boat_compasses(u32 replace){return wwhd_map_hud_request(1,replace,0);}
 static inline s32 wwhd_hud_boat_compasses_rect(wwhd_boat_compasses_rect* out){
-    if(!out||out->size!=24||out->version!=1)return WWHD_MAP_HUD_INVALID;
+    if(!out||out->size!=24||out->version!=1)return TPHD_MAP_HUD_INVALID;
     return wwhd_map_hud_request(2,0,out);
 }
 static inline s32 wwhd_map_chart_selected(void){return wwhd_map_hud_request(3,0,0);}

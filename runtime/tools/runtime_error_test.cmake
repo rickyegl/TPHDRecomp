@@ -3,8 +3,8 @@ foreach(mode explicit library unknown fatal)
   set(dir "${WORK}/${mode}")
   file(REMOVE_RECURSE "${dir}")
   file(MAKE_DIRECTORY "${dir}")
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E env "WWHD_TEST_RUNTIME_ERROR=${mode}"
-                  WWHD_NO_AUDIO=1 WWHD_NO_HOST_INPUT=1 WWHD_LOG_FILE=0 "WWHD_USER_DIR=${dir}/user" "${WWHD}"
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E env "TPHD_TEST_RUNTIME_ERROR=${mode}"
+                  TPHD_NO_AUDIO=1 TPHD_NO_HOST_INPUT=1 TPHD_LOG_FILE=0 "TPHD_USER_DIR=${dir}/user" "${TPHD}"
                   WORKING_DIRECTORY "${dir}" RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 30)
   if(rc EQUAL 0)
     message(FATAL_ERROR "${mode} did not terminate")
@@ -15,7 +15,7 @@ foreach(mode explicit library unknown fatal)
     message(FATAL_ERROR "${mode}: expected one crash log, got ${count}: ${err}")
   endif()
   file(READ "${logs}" crash)
-  file(READ "${dir}/captures/wwhd.log" regular)
+  file(READ "${dir}/captures/tphd.log" regular)
   if(mode STREQUAL unknown)
     set(expected "native game callback: unknown C[+][+] exception")
   else()

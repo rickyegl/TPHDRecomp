@@ -249,7 +249,7 @@ ShaderCompileResult compile_shader(const std::string& source, ShaderStage stage,
 }
 bool async_shaders_enabled() {
     static const bool enabled = [] {
-        const auto* value = std::getenv("WWHD_VK_ASYNC_SHADERS");
+        const auto* value = std::getenv("TPHD_VK_ASYNC_SHADERS");
         return !value || std::strcmp(value, "0");
     }();
     return enabled;

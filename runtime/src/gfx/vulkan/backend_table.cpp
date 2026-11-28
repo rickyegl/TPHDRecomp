@@ -12,7 +12,7 @@
 namespace gx2 { void shutdown_vulkan_caches(); }
 namespace gfxvk { void sky_clouds_begin(const uint32_t* regs, uint32_t seq); }  // clouds.cpp
 
-#if defined(__APPLE__) && !defined(WWHD_SDL_HOST)
+#if defined(__APPLE__) && !defined(TPHD_SDL_HOST)
 // AppKit host (gfx/display.mm): windows exist, each view gets a CAMetalLayer for a Vulkan surface
 namespace gfx {
 void display_create_windows();
@@ -30,10 +30,10 @@ const Backend& vulkan_backend() {
         Backend b{};
         b.api = Api::Vulkan;
         b.sky_clouds_begin = gfxvk::sky_clouds_begin;
-        // 60 fps (generated, reproj.cpp): called only for the ops emitted while WWHD_FRAMEGEN=1
+        // 60 fps (generated, reproj.cpp): called only for the ops emitted while TPHD_FRAMEGEN=1
         b.framegen_camera = gfxvk::reproj::note_camera;
         b.framegen_layout = gfxvk::reproj::layout;
-#if defined(__APPLE__) && !defined(WWHD_SDL_HOST)
+#if defined(__APPLE__) && !defined(TPHD_SDL_HOST)
         b.init = [] {
             gfx::display_create_windows();
             void *tv = nullptr, *drc = nullptr;

@@ -8,19 +8,19 @@
 namespace gfxvk {
 Renderer R;
 SDL_Window* ensure_gamepad_window(bool) { return R.drc.window; }
-bool gamepad_window_available() { return !getenv("WWHD_NO_GAMEPAD"); }
+bool gamepad_window_available() { return !getenv("TPHD_NO_GAMEPAD"); }
 }
 void log_msg(const char*, ...) {}
 namespace input { void set_touch(bool, float, float) {} }
 namespace aspect { void set_window_aspect(float) {} }
 int main() {
     const auto file = std::filesystem::temp_directory_path() / ("wwhd-gaming-settings-" + std::to_string(getpid()) + ".ini");
-    setenv("WWHD_SETTINGS", file.c_str(), 1);
+    setenv("TPHD_SETTINGS", file.c_str(), 1);
     unsetenv("WAYLAND_DISPLAY"); unsetenv("GAMESCOPE_WAYLAND_DISPLAY");
     unsetenv("WINE_HOST_XDG_CURRENT_DESKTOP");
     setenv("XDG_CURRENT_DESKTOP", "gamescope", 1);
-    unsetenv("WWHD_DRC_MODE"); unsetenv("WWHD_FULLSCREEN"); unsetenv("WWHD_TEST_DRC_MODE");
-    unsetenv("WWHD_NO_GAMEPAD");
+    unsetenv("TPHD_DRC_MODE"); unsetenv("TPHD_FULLSCREEN"); unsetenv("TPHD_TEST_DRC_MODE");
+    unsetenv("TPHD_NO_GAMEPAD");
     auto reset = [&] {
         hostui::g_values.clear(); hostui::g_loaded = true;
         hostui::g_mode_chosen = false; gfx::g_mode = gfx::kDrcWindow;
@@ -36,14 +36,14 @@ int main() {
     assert(hostui::startup_drc_mode() == gfx::kDrcWindow);
     hostui::g_loaded = false; hostui::g_values.clear();
     assert(hostui::startup_drc_mode() == gfx::kDrcWindow); // reload actual settings.ini
-    setenv("WWHD_DRC_MODE", "off", 1);
+    setenv("TPHD_DRC_MODE", "off", 1);
     assert(hostui::startup_drc_mode() == gfx::kDrcOff);
     gfx::g_mode = gfx::kDrcOff; hostui::set_pip_size(.25f);
     assert(hostui::g_values.at("drcMode") == "window"); // override not persisted
-    unsetenv("WWHD_DRC_MODE");
-    reset(); setenv("WWHD_NO_GAMEPAD", "1", 1);
+    unsetenv("TPHD_DRC_MODE");
+    reset(); setenv("TPHD_NO_GAMEPAD", "1", 1);
     assert(hostui::startup_drc_mode() == gfx::kDrcWindow); // host's existing no-window fallback is Off
-    unsetenv("WWHD_NO_GAMEPAD");
+    unsetenv("TPHD_NO_GAMEPAD");
     reset(); setenv("XDG_CURRENT_DESKTOP", "KDE", 1);
     assert(hostui::startup_drc_mode() == gfx::kDrcWindow);
     // Explicitly choosing windowed counts even when the default is already windowed.
@@ -55,9 +55,9 @@ int main() {
     // A hidden Gaming Mode startup issues the real SDL request. On the dummy
     // display, showing it proves fullscreen is queued, without a real display.
     reset(); setenv("XDG_CURRENT_DESKTOP", "gamescope", 1);
-    setenv("WWHD_FULLSCREEN", "0", 1);
+    setenv("TPHD_FULLSCREEN", "0", 1);
     assert(!hostui::apply_startup_fullscreen(true)); // environment wins
-    unsetenv("WWHD_FULLSCREEN");
+    unsetenv("TPHD_FULLSCREEN");
     assert(!hostui::apply_startup_fullscreen(false)); // saved windowed choice wins
     setenv("XDG_CURRENT_DESKTOP", "KDE", 1);
     assert(!hostui::apply_startup_fullscreen(true)); // Desktop hidden-window behavior stays

@@ -36,8 +36,8 @@ typedef struct Cpu {
        decomp_running: the decompiled function whose code runs on this Cpu, slot index + 1 (0: none): the LR of its
        guest calls (decomp.cpp call_lr). On the Cpu instead of a thread_local: Android dlopens libmain.so, where
        every thread_local access goes through bionic's dynamic TLSDESC resolver. Declared in the decomp build only
-       (the runtime's WWHD_DECOMP, the game units' GABI_GAME_BUILD): the normal build compiles the struct as before. */
-#if defined(WWHD_DECOMP) || defined(GABI_GAME_BUILD)
+       (the runtime's TPHD_DECOMP, the game units' GABI_GAME_BUILD): the normal build compiles the struct as before. */
+#if defined(TPHD_DECOMP) || defined(GABI_GAME_BUILD)
     uint8_t native_depth;
     uint16_t decomp_running;
 #endif
@@ -71,8 +71,8 @@ void ppc_trace_enter(uint32_t addr);
 /* per-core scheduling: a higher-priority thread on this core is ready, yield at the next function entry */
 extern volatile int g_core_preempt[3];
 void ppc_preempt(Cpu* c);
-/* PPC_NO_TRACE (CMake -DWWHD_PPC_TRACE=OFF): game code without the trace check, one load and branch
-   less per guest call; the WWHD_* trace and watch switches then see no function entries */
+/* PPC_NO_TRACE (CMake -DTPHD_PPC_TRACE=OFF): game code without the trace check, one load and branch
+   less per guest call; the TPHD_* trace and watch switches then see no function entries */
 #ifdef PPC_NO_TRACE
 #define PPC_ENTER(a) do {                                                     \
         if (__builtin_expect(g_core_preempt[c->core], 0)) ppc_preempt(c);     \
@@ -118,10 +118,10 @@ static inline uint8_t ld8(uint32_t ea) { return *ppc_ptr(ea); }
 static inline uint16_t ld16(uint32_t ea) { uint16_t v; memcpy(&v, ppc_ptr(ea), 2); return __builtin_bswap16(v); }
 static inline uint32_t ld32(uint32_t ea) { uint32_t v; memcpy(&v, ppc_ptr(ea), 4); return __builtin_bswap32(v); }
 static inline uint64_t ld64(uint32_t ea) { uint64_t v; memcpy(&v, ppc_ptr(ea), 8); return __builtin_bswap64(v); }
-/* Local diagnostic (not for releases; CMake -DWWHD_WRITE_WATCH=ON, runtime/src/guest_write_watch.cpp): every store into the
- * blocks named by WWHD_WW_WINDOWS goes through a noinline function whose return address is the exact writer. Without the
+/* Local diagnostic (not for releases; CMake -DTPHD_WRITE_WATCH=ON, runtime/src/guest_write_watch.cpp): every store into the
+ * blocks named by TPHD_WW_WINDOWS goes through a noinline function whose return address is the exact writer. Without the
  * define these are the plain stores and the code is unchanged. */
-#ifdef WWHD_WRITE_WATCH
+#ifdef TPHD_WRITE_WATCH
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -132,11 +132,11 @@ void wwhd_ww_note(uint32_t ea, unsigned n); /* the bytes were stored already (st
 }
 #endif
 static inline __attribute__((always_inline)) int wwhd_ww_block(uint32_t ea) { return wwhd_ww_bm[ea >> 11] >> ((ea >> 8) & 7) & 1; }
-#define WWHD_WW_HIT(ea, n) __builtin_expect(wwhd_ww_block(ea) | wwhd_ww_block((ea) + (n) - 1), 0)
-static inline __attribute__((always_inline)) void st8(uint32_t ea, uint8_t v) { if (WWHD_WW_HIT(ea, 1)) wwhd_ww_store(ea, &v, 1); else *ppc_ptr(ea) = v; }
-static inline __attribute__((always_inline)) void st16(uint32_t ea, uint16_t v) { v = __builtin_bswap16(v); if (WWHD_WW_HIT(ea, 2)) wwhd_ww_store(ea, &v, 2); else memcpy(ppc_ptr(ea), &v, 2); }
-static inline __attribute__((always_inline)) void st32(uint32_t ea, uint32_t v) { v = __builtin_bswap32(v); if (WWHD_WW_HIT(ea, 4)) wwhd_ww_store(ea, &v, 4); else memcpy(ppc_ptr(ea), &v, 4); }
-static inline __attribute__((always_inline)) void st64(uint32_t ea, uint64_t v) { v = __builtin_bswap64(v); if (WWHD_WW_HIT(ea, 8)) wwhd_ww_store(ea, &v, 8); else memcpy(ppc_ptr(ea), &v, 8); }
+#define TPHD_WW_HIT(ea, n) __builtin_expect(wwhd_ww_block(ea) | wwhd_ww_block((ea) + (n) - 1), 0)
+static inline __attribute__((always_inline)) void st8(uint32_t ea, uint8_t v) { if (TPHD_WW_HIT(ea, 1)) wwhd_ww_store(ea, &v, 1); else *ppc_ptr(ea) = v; }
+static inline __attribute__((always_inline)) void st16(uint32_t ea, uint16_t v) { v = __builtin_bswap16(v); if (TPHD_WW_HIT(ea, 2)) wwhd_ww_store(ea, &v, 2); else memcpy(ppc_ptr(ea), &v, 2); }
+static inline __attribute__((always_inline)) void st32(uint32_t ea, uint32_t v) { v = __builtin_bswap32(v); if (TPHD_WW_HIT(ea, 4)) wwhd_ww_store(ea, &v, 4); else memcpy(ppc_ptr(ea), &v, 4); }
+static inline __attribute__((always_inline)) void st64(uint32_t ea, uint64_t v) { v = __builtin_bswap64(v); if (TPHD_WW_HIT(ea, 8)) wwhd_ww_store(ea, &v, 8); else memcpy(ppc_ptr(ea), &v, 8); }
 #else
 static inline void st8(uint32_t ea, uint8_t v) { *ppc_ptr(ea) = v; }
 static inline void st16(uint32_t ea, uint16_t v) { v = __builtin_bswap16(v); memcpy(ppc_ptr(ea), &v, 2); }
@@ -150,11 +150,11 @@ static inline uint64_t f64_as_u64(double d) { uint64_t u; memcpy(&u, &d, 8); ret
 static inline float u32_as_f32(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 static inline uint32_t f32_as_u32(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 
-/* ---- signalling-NaN counter (local diagnostic, CMake -DWWHD_SNAN_COUNT=ON, logs with WWHD_SNAN_COUNT=1):
+/* ---- signalling-NaN counter (local diagnostic, CMake -DTPHD_SNAN_COUNT=ON, logs with TPHD_SNAN_COUNT=1):
  * counts every float load/store of a signalling NaN (which the host float<->double conversions used to quiet;
  * ldf32 / stf32 / psq_* now move it bit-exactly), per call site (snan_count.cpp, captures/snan.log).
  * Not compiled in by default: then these are no-ops and the code is unchanged. */
-#ifdef WWHD_SNAN_COUNT
+#ifdef TPHD_SNAN_COUNT
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -163,7 +163,7 @@ void wwhd_snan_hit(int kind, uint32_t ea, uint64_t bits);  /* noinline: its retu
 #ifdef __cplusplus
 }
 #endif
-enum { WWHD_SNAN_LFS = 0, WWHD_SNAN_STFS = 1, WWHD_SNAN_PSQ_L = 2, WWHD_SNAN_PSQ_ST = 3 };
+enum { TPHD_SNAN_LFS = 0, TPHD_SNAN_STFS = 1, TPHD_SNAN_PSQ_L = 2, TPHD_SNAN_PSQ_ST = 3 };
 static inline __attribute__((always_inline)) uint32_t snan_chk32(uint32_t b, uint32_t ea, int kind) {
     if (__builtin_expect(wwhd_snan_on, 0) && (b & 0x7FC00000u) == 0x7F800000u && (b & 0x003FFFFFu))
         wwhd_snan_hit(kind, ea, b);
@@ -316,18 +316,18 @@ static inline void ppc_stwcx(Cpu* c, uint32_t ea, uint32_t v) {
         uint32_t expected = c->res_val;
         ok = __atomic_compare_exchange_n((uint32_t*)ppc_ptr(ea), &expected, __builtin_bswap32(v), 0,
                                          __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
-#ifdef WWHD_WRITE_WATCH
-        if (ok && WWHD_WW_HIT(ea, 4)) wwhd_ww_note(ea, 4);
+#ifdef TPHD_WRITE_WATCH
+        if (ok && TPHD_WW_HIT(ea, 4)) wwhd_ww_note(ea, 4);
 #endif
     }
     c->res_addr = 0xFFFFFFFFu;
     c->cr[0] = 0; c->cr[1] = 0; c->cr[2] = (uint8_t)ok; c->cr[3] = c->xer_so;
 }
 
-#ifdef WWHD_WRITE_WATCH
+#ifdef TPHD_WRITE_WATCH
 static inline __attribute__((always_inline)) void ppc_dcbz(uint32_t ea) {
     ea &= ~31u;
-    if (WWHD_WW_HIT(ea, 32)) { static const uint8_t z[32] = {0}; wwhd_ww_store(ea, z, 32); }
+    if (TPHD_WW_HIT(ea, 32)) { static const uint8_t z[32] = {0}; wwhd_ww_store(ea, z, 32); }
     else memset(ppc_ptr(ea), 0, 32);
 }
 #else

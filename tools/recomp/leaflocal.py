@@ -22,9 +22,9 @@ instructions.
 import os
 import re
 
-# WWHD_RECOMP_LEAF_POISON=1: a checking build; at each return the scratch registers the function
+# TPHD_RECOMP_LEAF_POISON=1: a checking build; at each return the scratch registers the function
 # used get garbage, so a caller that relied on one would break visibly
-POISON = os.environ.get("WWHD_RECOMP_LEAF_POISON", "0") == "1"
+POISON = os.environ.get("TPHD_RECOMP_LEAF_POISON", "0") == "1"
 
 _R = re.compile(r"c->r\[(\d+)\]")
 _F = re.compile(r"c->f\[(\d+)\]\.ps([01])")

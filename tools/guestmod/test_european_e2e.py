@@ -23,10 +23,10 @@ def main():
     parser.add_argument("--save", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--heart-ticker", type=Path,
-                        default=Path(os.environ.get("WWHD_HEART_TICKER") or ROOT.parent / "ZeldaWWHDMods/heart-ticker"),
-                        help="the heart-ticker folder of a ZeldaWWHDMods checkout (default: $WWHD_HEART_TICKER, else ../ZeldaWWHDMods/heart-ticker beside this repository)")
-    parser.add_argument("--ppc-clang", default=os.environ.get("WWHD_PPC_CLANG", "clang"))
-    parser.add_argument("--ppc-lld", default=os.environ.get("WWHD_PPC_LLD", "ld.lld"))
+                        default=Path(os.environ.get("TPHD_HEART_TICKER") or ROOT.parent / "ZeldaWWHDMods/heart-ticker"),
+                        help="the heart-ticker folder of a ZeldaWWHDMods checkout (default: $TPHD_HEART_TICKER, else ../ZeldaWWHDMods/heart-ticker beside this repository)")
+    parser.add_argument("--ppc-clang", default=os.environ.get("TPHD_PPC_CLANG", "clang"))
+    parser.add_argument("--ppc-lld", default=os.environ.get("TPHD_PPC_LLD", "ld.lld"))
     args = parser.parse_args()
     if os.getloadavg()[0] > 30 or shutil.disk_usage(args.out.parent).free < 15e9:
         parser.error("wait for load1 <= 30 and at least 15 GB free")
@@ -51,15 +51,15 @@ def main():
     config.write_text(json.dumps({"format_version": 1, "python": [sys.executable],
         "compiler": ["clang"], "builder": str(ROOT / "tools/guestmod/build_guest_mod.py"),
         "include": str(ROOT / "runtime/include")}))
-    env = {k: v for k, v in os.environ.items() if not k.startswith("WWHD_")}
-    env.update({"WWHD_CODE_MODS": "1", "WWHD_NO_AUDIO": "1", "WWHD_NO_GAMEPAD": "1",
-        "WWHD_NO_HOST_INPUT": "1", "WWHD_HIDDEN_WINDOWS": "1", "WWHD_UNCAPPED": "1",
-        "WWHD_RENDERER_RUNTIME": "metal", "WWHD_MOD_MANAGER_DIR": str(manager),
-        "WWHD_TEST_TRUST_NATIVE_MODS": "heart-ticker", "WWHD_GUEST_BUILD_CONFIG": str(config),
-        "WWHD_SHADER_CACHE": str(out / "shaders.bin"), "WWHD_SETTINGS": str(out / "settings.ini"),
-        "WWHD_DISPLAY_SETTINGS": str(out / "display.plist"), "XDG_CONFIG_HOME": str(out / "config"),
-        "WWHD_STATE_DIR": str(out / "states"), "WWHD_TEST_ORIGIN": "3000", "WWHD_TEST_END": "12",
-        "WWHD_PRESS": ",".join(f"{frame}-{frame+8}:8000" for frame in range(120, 1800, 30))})
+    env = {k: v for k, v in os.environ.items() if not k.startswith("TPHD_")}
+    env.update({"TPHD_CODE_MODS": "1", "TPHD_NO_AUDIO": "1", "TPHD_NO_GAMEPAD": "1",
+        "TPHD_NO_HOST_INPUT": "1", "TPHD_HIDDEN_WINDOWS": "1", "TPHD_UNCAPPED": "1",
+        "TPHD_RENDERER_RUNTIME": "metal", "TPHD_MOD_MANAGER_DIR": str(manager),
+        "TPHD_TEST_TRUST_NATIVE_MODS": "heart-ticker", "TPHD_GUEST_BUILD_CONFIG": str(config),
+        "TPHD_SHADER_CACHE": str(out / "shaders.bin"), "TPHD_SETTINGS": str(out / "settings.ini"),
+        "TPHD_DISPLAY_SETTINGS": str(out / "display.plist"), "XDG_CONFIG_HOME": str(out / "config"),
+        "TPHD_STATE_DIR": str(out / "states"), "TPHD_TEST_ORIGIN": "3000", "TPHD_TEST_END": "12",
+        "TPHD_PRESS": ",".join(f"{frame}-{frame+8}:8000" for frame in range(120, 1800, 30))})
     with (out / "run.log").open("w") as log:
         proc = subprocess.Popen([str(args.binary.resolve()), "--game", str(args.game.resolve()),
                                  "--save", str(save)], cwd=out, env=env, stdout=log, stderr=subprocess.STDOUT)

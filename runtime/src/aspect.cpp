@@ -53,7 +53,7 @@ namespace {
 constexpr float kBase = 16.0f / 9.0f;
 
 int parse_env_mode(float& custom) {
-    const char* e = getenv("WWHD_ASPECT");
+    const char* e = getenv("TPHD_ASPECT");
     if (!e || !*e) return kOriginal;
     if (!strcmp(e, "window") || !strcmp(e, "match")) return kWindow;
     if (!strcmp(e, "16:9")) return kOriginal;
@@ -219,11 +219,11 @@ static uint64_t g_swaps = 0, g_changed_swap = 0;
 uint64_t game_frame() { return g_swaps; }
 
 float on_swap() {
-    // test aid: WWHD_ASPECT_AT=frame:aspect,... switches the aspect at those swaps (aspect 0 = window)
+    // test aid: TPHD_ASPECT_AT=frame:aspect,... switches the aspect at those swaps (aspect 0 = window)
     static uint64_t swaps = 0;
     static std::vector<std::pair<uint64_t, float>> at = [] {
         std::vector<std::pair<uint64_t, float>> v;
-        if (const char* e = getenv("WWHD_ASPECT_AT"))
+        if (const char* e = getenv("TPHD_ASPECT_AT"))
             for (char* p = (char*)e; *p;) {
                 uint64_t f = strtoull(p, &p, 10);
                 if (*p++ != ':') break;
@@ -309,13 +309,13 @@ extern "C" void site_025ADB38(Cpu* c) { adjust_projection_args(c, 1, 2, false, f
 // At 16:9 nothing is touched.
 namespace {
 bool picto_log() {
-    static const bool on = getenv("WWHD_PICTO_LOG") != nullptr;
+    static const bool on = getenv("TPHD_PICTO_LOG") != nullptr;
     return on;
 }
-// test aid: WWHD_PICTO_FULL_PICTURE=1 keeps the earlier behaviour (the whole wider picture squeezed
+// test aid: TPHD_PICTO_FULL_PICTURE=1 keeps the earlier behaviour (the whole wider picture squeezed
 // into the photo, subjects found in all of it), for comparisons
 bool picto_16x9() {
-    static const bool full = getenv("WWHD_PICTO_FULL_PICTURE") != nullptr;
+    static const bool full = getenv("TPHD_PICTO_FULL_PICTURE") != nullptr;
     return !full;
 }
 void picto_factors(float& kx, float& ky) {
@@ -378,7 +378,7 @@ extern "C" void site_025BFFB0(Cpu* c) { picto_projection(c->r[4]); }
 // DebugDraw: bl setProjectionMtx(mpProjection, r4 matrix, 0): dSnap_project's projection
 extern "C" void site_025C0004(Cpu* c) { picto_projection(c->r[4]); }
 
-// dSnap_packet::Execute, after Judge (r31 the packet): debug, WWHD_PICTO_LOG=1 logs each photo's
+// dSnap_packet::Execute, after Judge (r31 the packet): debug, TPHD_PICTO_LOG=1 logs each photo's
 // result and its subjects (registered objects with pixels in the photo: id type, pixels, pixels per
 // expected area, bounding box in the 800x450 photo)
 extern "C" void site_025BE898(Cpu* c) {
@@ -536,8 +536,8 @@ static void calculate_aspect_pane(Cpu* c) {
         // layers also translate their roots, but those translations stay in native layout space.
         float tx = (float)ldf32(pane + kPaneTrans), ty = (float)ldf32(pane + kPaneTrans + 4);
         bool placed = t_anchor && (tx != 0.0f || ty != 0.0f) && has_world_anchor(pane);
-        // debug: WWHD_ASPECT_LOG=1 logs each placed root (name, translation) once per name
-        static const bool log_roots = getenv("WWHD_ASPECT_LOG") != nullptr;
+        // debug: TPHD_ASPECT_LOG=1 logs each placed root (name, translation) once per name
+        static const bool log_roots = getenv("TPHD_ASPECT_LOG") != nullptr;
         if (log_roots && placed) {
             static std::mutex mu;
             static std::unordered_map<std::string, int> seen;
@@ -570,8 +570,8 @@ static void calculate_aspect_pane(Cpu* c) {
         nx = t.x; ny = t.y; nsx = t.sx; nsy = t.sy;
     }
     bool moved = nx != tx || ny != ty, scaled = nsx != sx || nsy != sy;
-    // debug: WWHD_ASPECT_LOG=1 logs each moved or stretched pane once per layout root and name
-    static const bool log_panes = getenv("WWHD_ASPECT_LOG") != nullptr;
+    // debug: TPHD_ASPECT_LOG=1 logs each moved or stretched pane once per layout root and name
+    static const bool log_panes = getenv("TPHD_ASPECT_LOG") != nullptr;
     if (log_panes && (moved || scaled)) {
         static std::mutex mu;
         static std::unordered_map<std::string, int> seen;
@@ -611,7 +611,7 @@ extern "C" void hook_028766CC(Cpu* c) {
 static void trace_gamepad_backdrop_pane(const char* stage, uint32_t pane) {
     using namespace aspect;
     static const uint64_t first = [] {
-        const char* e = std::getenv("WWHD_GAMEPAD_BACKDROP_LOG");
+        const char* e = std::getenv("TPHD_GAMEPAD_BACKDROP_LOG");
         return e && *e ? std::strtoull(e, nullptr, 10) : ~uint64_t{0};
     }();
     if (game_frame() < first) return;
@@ -649,7 +649,7 @@ extern "C" void hook_02877100(Cpu* c) {
     uint32_t pane = c->r[3];
     trace_gamepad_backdrop_pane("Draw", pane);
     if(guestmods::maphud::hide_pane(pane))return;
-    static const uint64_t trace_frame = getenv("WWHD_ASPECT_TRACE_FRAME") ? strtoull(getenv("WWHD_ASPECT_TRACE_FRAME"), nullptr, 10) : 0;
+    static const uint64_t trace_frame = getenv("TPHD_ASPECT_TRACE_FRAME") ? strtoull(getenv("TPHD_ASPECT_TRACE_FRAME"), nullptr, 10) : 0;
     if (trace_frame && game_frame() == trace_frame) {
         auto trace = [](auto&& self, uint32_t p, int depth) -> void {
             if (depth > 32) return;
@@ -848,7 +848,7 @@ extern "C" void hook_02704D2C(Cpu* c) {
     if(particle_panes.size()>=kMaxParticlePanes && !particle_panes.count(particle_key(x,-y)))return;
     const auto offset=particle_pane_offset(pane);
     particle_panes[particle_key(x,-y)]={pane,std::string(aspect::name_of(pane)),offset.first,offset.second};
-    if (getenv("WWHD_EFFECT_ASPECT_TRACE")) {
+    if (getenv("TPHD_EFFECT_ASPECT_TRACE")) {
         static std::unordered_map<uint32_t,uint64_t> seen;
         auto& frame=seen[pane];
         if (!frame || aspect::game_frame()-frame>=120) {
@@ -877,7 +877,7 @@ extern "C" void hook_025A847C(Cpu* c) {
     if(found && particle_bindings.size()<kMaxParticlePanes) {
         const auto key=particle_key(ldf32(emitter+0x22c),ldf32(emitter+0x230));
         particle_bindings.emplace(emitter,ParticleBinding{key,source});
-        if(getenv("WWHD_EFFECT_ASPECT_TRACE"))
+        if(getenv("TPHD_EFFECT_ASPECT_TRACE"))
             LOG("[effect-create] frame=%llu aspect=%.6f emitter=%08X group=%u pane=%08X anchor=%.3f/%.3f",(unsigned long long)aspect::game_frame(),aspect::game(),emitter,group,source.pane,source.dx,source.dy);
     }
 }
@@ -927,7 +927,7 @@ extern "C" void hook_0282D9C0(Cpu* c) {
         stf32(projection+4*i,float(ldf32(projection+4*i))/kx);
         stf32(projection+16+4*i,float(ldf32(projection+16+4*i))/ky);
     }
-    if (getenv("WWHD_EFFECT_ASPECT_TRACE")) {
+    if (getenv("TPHD_EFFECT_ASPECT_TRACE")) {
         static std::unordered_map<uint32_t,uint64_t> seen;
         auto& frame=seen[emitter];
         if (!frame || aspect::game_frame()-frame>=120) {

@@ -51,11 +51,11 @@ def run(args, fps):
     directory = scenario.prepare(args.work, f"pirate-sail-{fps}", args.save)
     first, count = 3800, 24
     env = {
-        "WWHD_INTERP": "0", "WWHD_INTERP_FPS": str(fps), "WWHD_INTERP_AT_STEP": "3720",
-        "WWHD_DISPLAY_HZ": "0", "WWHD_INTERP_PACED": "0", "WWHD_TEST_FIXED_SEED": "1",
-        "WWHD_PRESS": scenario.presses(), "WWHD_PORTABLE_LOAD": str(Path(args.state).resolve()),
-        "WWHD_RSTICK": "3600-3680:1:0",
-        "WWHD_DUMP_FRAMES": ",".join(str(f) for f in range(first, first + count)),
+        "TPHD_INTERP": "0", "TPHD_INTERP_FPS": str(fps), "TPHD_INTERP_AT_STEP": "3720",
+        "TPHD_DISPLAY_HZ": "0", "TPHD_INTERP_PACED": "0", "TPHD_TEST_FIXED_SEED": "1",
+        "TPHD_PRESS": scenario.presses(), "TPHD_PORTABLE_LOAD": str(Path(args.state).resolve()),
+        "TPHD_RSTICK": "3600-3680:1:0",
+        "TPHD_DUMP_FRAMES": ",".join(str(f) for f in range(first, first + count)),
     }
     scenario.run_game(args.binary, args.game, directory, env,
                       lambda _: Path(directory, f"frame_{first + count - 1}.png").exists(), 300)

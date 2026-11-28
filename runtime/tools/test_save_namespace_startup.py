@@ -57,7 +57,7 @@ class SaveNamespaceStartup(unittest.TestCase):
             self.assertIn('catch(const std::exception& e)',window)
             self.assertIn(message,window)
             self.assertIn('mod_recovery',window)
-        self.assertIn('WWHD_CODE_MODS=0',source)
+        self.assertIn('TPHD_CODE_MODS=0',source)
         self.assertIn('return to setup, turn code mods off and rebuild',source)
 
 

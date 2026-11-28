@@ -122,9 +122,9 @@ int main(int argc,char** argv) {
          out<<R"({"format_version":2,"python":["./python/python3"],"compiler":["./toolchain/zig","cc"],"builder":"./tools/guestmod/build_guest_mod.py","include":"./sdk/include"})";}
         const auto config=(rel/"guest-sdk.json").string();
 #ifdef _WIN32
-        _putenv_s("WWHD_GUEST_BUILD_CONFIG",config.c_str());
+        _putenv_s("TPHD_GUEST_BUILD_CONFIG",config.c_str());
 #else
-        setenv("WWHD_GUEST_BUILD_CONFIG",config.c_str(),1);
+        setenv("TPHD_GUEST_BUILD_CONFIG",config.c_str(),1);
 #endif
         using Missing=guestmods::BuildBridge::Missing;
         assert(guestmods::BuildBridge::read(config,"cache","").missing()==Missing::None);
@@ -167,7 +167,7 @@ int main(int argc,char** argv) {
          out<<R"({"format_version":3,"python":["./py/python3"],"compiler":["cc"],"builder":"./tools/guestmod/build_guest_mod.py",)"
               R"("include":"./sdk/include","setup":"./setup.sh","data_dir":".","python_pending":"HTTP Error 504","setup_python":["/bin/sh"]})";}
         const auto config=(rel/"guest-sdk.json").string();
-        setenv("WWHD_GUEST_BUILD_CONFIG",config.c_str(),1);
+        setenv("TPHD_GUEST_BUILD_CONFIG",config.c_str(),1);
         auto attempt=[]{std::string why;try{guestmods::BuildBridge::installed(std::string(),false);}catch(const std::exception& e){why=e.what();}return why;};
         auto settle=[]{for(int i=0;i<500;i++){{std::lock_guard l(guestmods::PythonRepair::get().mutex);if(!guestmods::PythonRepair::get().running)return;}
             std::this_thread::sleep_for(std::chrono::milliseconds(10));}assert(!"repair did not finish");};

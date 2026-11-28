@@ -54,7 +54,7 @@ int main() {
             assert(android(caps, env).path == RenderingPath::RenderPass);
     }
     assert(!std::strcmp(android(core).reason, "platform default"));
-    assert(!std::strcmp(android(core, "1").reason, "WWHD_VK_FORCE_RENDERPASS=1"));
+    assert(!std::strcmp(android(core, "1").reason, "TPHD_VK_FORCE_RENDERPASS=1"));
     assert(android(core, "0").path == RenderingPath::Core);
     assert(android({VK_API_VERSION_1_1, false, true}, "0").path == RenderingPath::KHR);
     assert(android({VK_API_VERSION_1_1, false, false}, "0").path == RenderingPath::None);

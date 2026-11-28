@@ -312,9 +312,9 @@ void unicode_paths() {
 
 void manager_flow() {
     auto root = temp_root("wwhd-experimental-manager");
-    env("WWHD_NO_HOST_INPUT", "1");
-    env("WWHD_MOD_MANAGER_DIR", (root / "manager").string().c_str());
-    env("WWHD_TEST_TRUST_NATIVE_MODS", nullptr);
+    env("TPHD_NO_HOST_INPUT", "1");
+    env("TPHD_MOD_MANAGER_DIR", (root / "manager").string().c_str());
+    env("TPHD_TEST_TRUST_NATIVE_MODS", nullptr);
     auto save = root / "save";
     write(save / "user/cking.sav", "before the mod");
     {

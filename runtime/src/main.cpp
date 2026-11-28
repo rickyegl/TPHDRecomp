@@ -479,6 +479,9 @@ static void enter_data_folder(int argc, char** argv) {
 
 extern "C" void synthetic_game_frame(Cpu*, PpcFunc);
 
+#ifdef _WIN32
+namespace hw_watch { void start(); }
+#endif
 int main(int argc, char** argv) {
     // setup's start check of a newly built game, before it replaces the one before (tools/installer/setup.py
     // build_identity): proves the binary starts here (its libraries load) and says what it is, then exits.
@@ -937,11 +940,30 @@ int main(int argc, char** argv) {
     init_data_imports();
     mem_setup_heaps(m.data_end);
     threads::init(m);
+#ifdef _WIN32
+    hw_watch::start();  // debug: WWHD_HW_WATCH=ADDR (platform/hw_watch_win.cpp)
+#endif
 
-    uint32_t argv_arr = mem::runtime_alloc(16);
-    uint32_t arg0 = mem::runtime_alloc(16);
-    mem::write_cstr(arg0, game_id::kRpx, 16);
-    st32(argv_arr, arg0);
+    // argv as the system gives it (code/cos.xml argstr: the rpx name only), plus WWHD_GUEST_ARGS or else game_id::kDefaultGuestArgs (space-
+    // separated, e.g. TP's --develop / --nodevelop)
+    std::vector<std::string> guest_args{game_id::kRpx};
+    if (const char* e = getenv("WWHD_GUEST_ARGS") ? getenv("WWHD_GUEST_ARGS") : game_id::kDefaultGuestArgs) {
+        std::string a;
+        for (const char* p = e;; p++) {
+            if (*p && *p != ' ') { a += *p; continue; }
+            if (!a.empty()) guest_args.push_back(a);
+            a.clear();
+            if (!*p) break;
+        }
+    }
+    uint32_t argv_arr = mem::runtime_alloc(4 * (uint32_t)(guest_args.size() + 1));
+    for (size_t i = 0; i < guest_args.size(); i++) {
+        const uint32_t n = (uint32_t)guest_args[i].size() + 1;
+        uint32_t s = mem::runtime_alloc(n);
+        mem::write_cstr(s, guest_args[i].c_str(), n);
+        st32(argv_arr + 4 * (uint32_t)i, s);
+    }
+    static const int guest_argc = (int)guest_args.size();
     // the game runs on its own threads; the process main thread belongs to the window system
     const std::string shader_renderer = render::requested() == render::Api::Metal ? "metal" : "vulkan";
     // a platform backend (gfx/renderer_ext.h) keeps its own shader caches: Metal's and Vulkan's prepared
@@ -987,7 +1009,7 @@ int main(int argc, char** argv) {
     static LoadedModule mod = m;
     static uint32_t args = argv_arr;
     std::thread([] {
-        threads::run_main(mod, 1, args);
+        threads::run_main(mod, guest_argc, args);
         LOG("[boot] game main thread returned");
         std::exit(0);
     }).detach();

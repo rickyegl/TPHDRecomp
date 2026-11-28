@@ -11,4 +11,9 @@ constexpr const char* kShortName = "TPHD";
 // Off, they are skipped wherever they are wired into the HLE (they would only touch poisoned
 // addresses, runtime/include/guest_addr.h); kept compiled until they are ported or removed.
 constexpr bool kWwLayers = false;
+// Arguments after the rpx name when WWHD_GUEST_ARGS does not choose them. TP turns its development mode on
+// unless told --nodevelop (main entry 02AF1418: developmentMode -1 becomes 1 after the argument parse), and
+// development mode draws the process bar (CPU/GPU/heap meters) over the picture. What keeps it off on a
+// retail console is not known yet (docs/tphd-port-log.md); the game's own release switch does it here.
+constexpr const char* kDefaultGuestArgs = "--nodevelop";
 }  // namespace game_id

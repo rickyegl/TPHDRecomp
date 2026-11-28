@@ -104,3 +104,18 @@ Entries are only ever appended; earlier entries are never edited. Newest at the 
   Epona through Castle Town and Hyrule Field) render in Vulkan at 1920x1080, GamePad image too.
   Visible issues: TP's debug process bar (JUTProcBar) drawn at the bottom; a large black sharp-edged shape
   over Hyrule Field (some effect or the RECTS fallback); no "Press START" layer seen yet.
+
+## 2026-11-28 (5) Process bar, title screen, menus
+
+- A debug bar (CPU/GPU/heap meters, JUTProcBar) was drawn over every frame. TP's main entry (02AF1418)
+  parses argv (--develop, --nodevelop, --noprint, --autotest=, --e3menu=0x, --gameheapsize=0x, ...) and then
+  turns developmentMode (byte 1012B51C, initially -1) into 1 when no argument chose it; development mode
+  shows the bar. cos.xml's argstr is only "Zelda.rpx", so what keeps the bar off on a retail console is still
+  open (OSGetConsoleType: now the retail 0x03000050 instead of a CAT-DEV value, which only decides 02AF424C).
+  The game's own --nodevelop is passed by default (game_id::kDefaultGuestArgs; WWHD_GUEST_ARGS overrides).
+- Found with a new debug aid, WWHD_HW_WATCH=ADDR[:SIZE] (platform/hw_watch_win.cpp): a hardware write
+  watchpoint in every thread (guest threads armed before they start) logging each writer's backtrace with
+  game function names. lldb cannot run the game (it exits under the debugger), so this replaces watchpoints.
+- Scripted input (WWHD_PRESS=from-to:bits in TV frames; TP runs at 30 fps) reaches the title screen
+  ("PRESS START", logo over the castle demo), Choose a Quest Log, Enter Name, Enter Horse Name: all 2D layouts
+  and fonts render.

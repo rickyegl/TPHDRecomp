@@ -24,7 +24,7 @@ HLE(coreinit, OSCoherencyBarrier) { __atomic_thread_fence(__ATOMIC_SEQ_CST); }
 HLE(coreinit, OSEnforceInorderIO) { __atomic_thread_fence(__ATOMIC_SEQ_CST); }
 HLE(coreinit, OSCheckActiveThreads) { ret(c, 1); }
 HLE(coreinit, OSDriver_Register) { ret(c, 0); }
-HLE(coreinit, OSGetConsoleType) { ret(c, 0x13000048); }  // retail Wii U
+HLE(coreinit, OSGetConsoleType) { ret(c, 0x03000050); }  // retail Wii U (bit 0x10000000 is a development unit: TP shows its process bar)
 HLE(coreinit, OSGetCurrentContext) { ret(c, threads::current_thread()); }  // the context is the OSThread's first member
 HLE(coreinit, OSGetShutdownReason) { ret(c, 0); }
 HLE(coreinit, OSGetStackPointer) { ret(c, c->r[1]); }

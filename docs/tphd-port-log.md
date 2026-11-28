@@ -161,3 +161,18 @@ Entries are only ever appended; earlier entries are never edited. Newest at the 
   - Shader `3165`'s `tex1` is format `0x02` (`FMT_4_4`), and Cemu's `LatteTextureLoader.h` (`TextureDecoder_R4_G4_UNORM_*`) puts R in the low nibble (`v & 0xF`) and G in the high nibble (`v >> 4`). Our `Convert::RG4` in `gfx/vulkan/formats.cpp` and `gfx/formats.mm` had the nibbles swapped.
 - Fixed `Convert::RG4` in both `gfx/vulkan/formats.cpp` and `gfx/formats.mm` (`dst[2*i+0] = ex4(v & 0xF); dst[2*i+1] = ex4(v >> 4);`).
 - Rebuilt `tphd.exe` and dumped `run/frame_900.png` and `run/frame_900_drc.png`: the black slab is completely gone, replaced by golden sun shafts over Hyrule Field.
+
+
+## 2026-11-28 (8) GX2 surface format/tiling fixes and end-to-end Ordon gameplay verification
+
+- GX2 HLE fixes in `runtime/src/gx2/gx2_tphd.cpp` and `runtime/src/gx2/gx2_core.cpp`:
+  - `GX2GetSurfaceFormatBits` (`gx2_tphd.cpp`): replaced the rough lookup with Cemu's exact `Latte::GetFormatBits(fmt)` logic (divided by 16 for compressed formats `Latte::IsCompressedFormat(fmt)`), fixing wrong bit widths for `R16_FLOAT` (`0x06`), `X24_8_32F` (`0x1C`), and `R16G16B16A16_FLOAT` (`0x20`).
+  - `GX2SetSpecialState` (`gx2_tphd.cpp`): silenced per-frame log spam for `stateId == 2` (`FAST_CLEAR_HIZ`, ignored in Cemu too) while keeping once-logged diagnostics for other non-zero states.
+  - `GX2CopySurfaceEx` (`gx2_core.cpp`): reads `numRects`, `srcRects`, and stack argument `dstPoints` and logs up to 16 times if a multi-rect or partial sub-rect copy is encountered.
+  - `GX2AllocateTilingApertureEx` / `GX2FreeTilingAperture` (`gx2_core.cpp`): untiles non-depth uncompressed surfaces through `LatteAddrLib` into a reusable mutex-guarded guest buffer pool (supporting endian swaps `1/2/3`, freed on `GX2FreeTilingAperture`), and logs unique depth surfaces (`D24_S8_UNORM` `0011` `tile 4`) once before returning their base pointer without a per-frame CPU stall.
+  - Rebuilt and checked `frame_900.png` + `frame_900_drc.png`: zero `GX2SetSpecialState` spam, clean golden sun shafts over Hyrule Field.
+- End-to-end gameplay verification (`tphd.exe` under `WWHD_UNCAPPED=1` + scripted inputs):
+  - Title/File Select (`F_SP102`) -> opening (`F_SP108`, `F_SP104`) -> Ordon Village (`F_SP103`) player control verified (`step3_ordon2.log`, TV + GamePad Minimap screenshots `frame_1950`, `frame_11000`, `frame_14500`); confirmed TP HD file select keeps `stageName=F_SP102`.
+  - Verified Wii U menus (`step3_menu_probe.log`): D-Pad Down (`0x0100`) opens Collection (`Save Game` / `Options`); Plus (`0x0008`) pauses TV (`Look at the Wii U GamePad`) and opens Items grid on the GamePad.
+  - Verified in-game Save & Reload (`step3_save1.log`, `step3_reload2.log`): saved Quest Log 1 (`Link / Ordon Village`) to `run/save/user/ZTP00.dat` (3,584 bytes, `dSv_save_c` size 3,576) and cleanly reloaded directly into Ordon Village (`F_SP103`) from the Quest Log menu.
+  - Verified gameplay movement (`WWHD_STICK`) and stage transition (`step3_stage_nw2.log`): ran Link from Ordon Village (`F_SP103`) along the northwest trail into Ordon Woods (`F_SP104`, `dScnRoom_Create` + `Epona` minimap icon on GamePad); zero crashes, zero missing HLE errors, and zero `GX2CopySurfaceEx` partial-rect hits.

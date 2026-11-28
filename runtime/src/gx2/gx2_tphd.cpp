@@ -60,7 +60,7 @@ HLE(gx2, GX2SetMaxTessellationLevel) {}
 HLE(gx2, GX2SetMinTessellationLevel) {}
 HLE(gx2, GX2SetHiStencilInfo) {}
 HLE(gx2, GX2SetAAMode) { if (arg(c, 0)) once("GX2SetAAMode", arg(c, 0)); }
-HLE(gx2, GX2SetSpecialState) { if (arg(c, 1)) once("GX2SetSpecialState", arg(c, 0), arg(c, 1)); }
+HLE(gx2, GX2SetSpecialState) { if (arg(c, 1) && arg(c, 0) != 2) once("GX2SetSpecialState", arg(c, 0), arg(c, 1)); }
 
 // gamma and debug
 HLE(gx2, GX2SetTVGamma) {}
@@ -96,18 +96,9 @@ HLE(gx2, GX2SurfaceIsCompressed) {
     ret(c, f >= 0x31 && f <= 0x35 ? 1 : 0);
 }
 // bits per element of a GX2 surface format (for BC formats: per 4x4 block divided by 16, as GX2 reports)
-static uint32_t format_bits(uint32_t format) {
-    switch (format & 0x3F) {
-    case 0x01: case 0x02: return 8;                       // R8, R4G4
-    case 0x05: case 0x07: case 0x08: case 0x0A: case 0x0B: case 0x0C: return 16;
-    case 0x03: return 16;                                 // R16
-    case 0x06: case 0x0D: case 0x0E: case 0x0F: case 0x10: case 0x11: case 0x13: case 0x16: case 0x19: case 0x1A: case 0x1B: case 0x1C: return 32;
-    case 0x04: return 16;
-    case 0x1D: case 0x1E: case 0x1F: return 64;
-    case 0x20: case 0x22: case 0x23: return 128;
-    case 0x31: case 0x34: return 4;                       // BC1, BC4
-    case 0x32: case 0x33: case 0x35: return 8;            // BC2, BC3, BC5
-    default: return 32;
-    }
+HLE(gx2, GX2GetSurfaceFormatBits) {
+    const auto fmt = static_cast<Latte::E_GX2SURFFMT>(arg(c, 0));
+    uint32_t bpp = Latte::GetFormatBits(fmt);
+    if (Latte::IsCompressedFormat(fmt)) bpp /= 16;
+    ret(c, bpp);
 }
-HLE(gx2, GX2GetSurfaceFormatBits) { ret(c, format_bits(arg(c, 0))); }

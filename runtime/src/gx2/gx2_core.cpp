@@ -32,6 +32,7 @@
 #include "submitted_uniforms.h"
 #include "../cloud_proto.h"
 #include "gx2_regs.h"
+#include "gx2_surface_calc.h"
 #include "register_blocks.h"
 #include "gx2_texture_regs.h"
 #include "backend_hooks.h"
@@ -1959,8 +1960,30 @@ extern "C" void imp_gx2_GX2CopySurface(Cpu* c);
 // GX2CopySurfaceEx(src, srcMip, srcSlice, dst, dstMip, dstSlice, numRects, srcRects, dstPoints): Twilight Princess
 // copies whole surfaces with it; rectangles are not emulated yet (the whole level is copied, a partial copy logged)
 HLE(gx2, GX2CopySurfaceEx) {
-    static int logged = 0;
-    if (arg(c, 6) > 1 && logged++ < 16) LOG("[gx2] GX2CopySurfaceEx with %u rectangles: whole level copied", arg(c, 6));
+    const uint32_t numRects = arg(c, 6);
+    const uint32_t srcRects = arg(c, 7);
+    const uint32_t dstPoints = ld32(c->r[1] + 8);
+    if (numRects > 1) {
+        static int logged = 0;
+        if (logged++ < 16) LOG("[gx2] GX2CopySurfaceEx with %u rectangles: whole level copied", numRects);
+    } else if (numRects == 1 && srcRects && dstPoints) {
+        const auto* src = reinterpret_cast<const GX2Surface*>(mem::ptr(arg(c, 0)));
+        const uint32_t srcMip = arg(c, 1);
+        const uint32_t sw = std::max<uint32_t>(uint32_t(src->width) >> srcMip, 1);
+        const uint32_t sh = std::max<uint32_t>(uint32_t(src->height) >> srcMip, 1);
+        const int32_t left = (int32_t)ld32(srcRects + 0);
+        const int32_t top = (int32_t)ld32(srcRects + 4);
+        const int32_t right = (int32_t)ld32(srcRects + 8);
+        const int32_t bottom = (int32_t)ld32(srcRects + 12);
+        const int32_t dx = (int32_t)ld32(dstPoints + 0);
+        const int32_t dy = (int32_t)ld32(dstPoints + 4);
+        if (left != 0 || top != 0 || right != (int32_t)sw || bottom != (int32_t)sh || dx != 0 || dy != 0) {
+            static int loggedPartial = 0;
+            if (loggedPartial++ < 16)
+                LOG("[gx2] GX2CopySurfaceEx partial rect (%d,%d)-(%d,%d) -> (%d,%d) on %ux%u surface (fmt %X tile %u): whole level copied",
+                    left, top, right, bottom, dx, dy, sw, sh, uint32_t(src->format.value()), uint32_t(src->tileMode.value()));
+        }
+    }
     imp_gx2_GX2CopySurface(c);
 }
 // GX2ConvertDepthBufferToTextureSurface(depthBuffer, surface, mip, slice): the depth buffer's own surface (its first
@@ -1970,17 +1993,156 @@ HLE(gx2, GX2ConvertDepthBufferToTextureSurface) {
     c->r[3] = db, c->r[4] = mip, c->r[5] = slice, c->r[6] = dst, c->r[7] = mip, c->r[8] = slice;
     imp_gx2_GX2CopySurface(c);
 }
-// GX2AllocateTilingApertureEx(surface, level, slice, endian, handleOut, addrOut): a linear CPU view of a tiled
-// surface. Not emulated yet: the surface's own image is handed out (right for linear surfaces), and logged.
-HLE(gx2, GX2AllocateTilingApertureEx) {
-    const uint32_t surf = arg(c, 0);
-    static int logged = 0;
-    if (logged++ < 16) LOG("[gx2] GX2AllocateTilingApertureEx(surface %08X tile mode %u level %u): image handed out as is",
-                           surf, ld32(surf + 0x30), arg(c, 1));
-    st32(arg(c, 4), 1);
-    st32(arg(c, 5), arg(c, 1) ? ld32(surf + 0x28) : ld32(surf + 0x24));
+namespace {
+struct TilingApertureSlot {
+    bool inUse = false;
+    uint32_t guestBuf = 0;
+    uint32_t capacity = 0;
+};
+std::mutex g_aperture_mutex;
+std::vector<TilingApertureSlot> g_aperture_slots;
+
+void copy_with_endian(uint8_t* dst, const uint8_t* src, uint32_t bytes, uint32_t endian) {
+    if (endian == 1 && (bytes & 1) == 0) {
+        for (uint32_t i = 0; i < bytes; i += 2) { dst[i] = src[i + 1]; dst[i + 1] = src[i]; }
+    } else if (endian == 2 && (bytes & 3) == 0) {
+        for (uint32_t i = 0; i < bytes; i += 4) {
+            dst[i + 0] = src[i + 3]; dst[i + 1] = src[i + 2]; dst[i + 2] = src[i + 1]; dst[i + 3] = src[i + 0];
+        }
+    } else if (endian == 3 && (bytes & 7) == 0) {
+        for (uint32_t i = 0; i < bytes; i += 8) {
+            for (uint32_t j = 0; j < 8; ++j) dst[i + j] = src[i + 7 - j];
+        }
+    } else {
+        memcpy(dst, src, bytes);
+    }
 }
-HLE(gx2, GX2FreeTilingAperture) {}
+}  // namespace
+
+// GX2AllocateTilingApertureEx(surface, level, slice, endian, handleOut, addrOut): a linear CPU view of a tiled
+// surface. Untiles CPU-backed color surfaces into reusable guest buffers; depth surfaces are logged once per
+// unique surface and handed out as is to avoid multi-megabyte per-frame copies while GPU depth isn't written back.
+HLE(gx2, GX2AllocateTilingApertureEx) {
+    const uint32_t surf = arg(c, 0), level = arg(c, 1), slice = arg(c, 2), endian = arg(c, 3);
+    const uint32_t handleOut = arg(c, 4), addrOut = arg(c, 5);
+    if (!surf) {
+        if (handleOut) st32(handleOut, 0);
+        if (addrOut) st32(addrOut, 0);
+        return;
+    }
+    auto* s = reinterpret_cast<GX2Surface*>(mem::ptr(surf));
+    const uint32_t base = level == 0 ? (uint32_t)s->imagePtr
+                        : (level == 1 || !s->mipPtr ? (uint32_t)(s->mipPtr ? s->mipPtr : s->imagePtr)
+                                                    : (uint32_t)s->mipPtr + (uint32_t)s->mipOffset[level - 1]);
+    if (!base) {
+        if (handleOut) st32(handleOut, 0);
+        if (addrOut) st32(addrOut, 0);
+        return;
+    }
+    LatteAddrLib::AddrSurfaceInfo_OUT info{};
+    gx2calc::CalculateSurfaceInfo(s, level, &info);
+    const uint32_t fmt = uint32_t(s->format.value());
+    const uint32_t hw = fmt & 0x3F;
+    const bool isDepth = (s->resFlag & 4) != 0 || (hw >= 0x11 && hw <= 0x14) || hw == 0x1C;
+    const auto tm = static_cast<Latte::E_HWTILEMODE>(info.hwTileMode);
+    const bool isLinear = tm == Latte::E_HWTILEMODE::TM_LINEAR_GENERAL || tm == Latte::E_HWTILEMODE::TM_LINEAR_ALIGNED;
+    const uint32_t bytesPerBlock = info.bpp / 8;
+    const uint32_t w = std::max<uint32_t>(uint32_t(s->width) >> level, 1);
+    const uint32_t h = std::max<uint32_t>(uint32_t(s->height) >> level, 1);
+    const uint32_t linearPitch = level == 0 && s->pitch ? uint32_t(s->pitch) : info.pitch;
+
+    if (isDepth) {
+        static std::mutex logMu;
+        static std::vector<uint32_t> seen;
+        {
+            std::lock_guard<std::mutex> lk(logMu);
+            if (seen.size() < 16 && std::find(seen.begin(), seen.end(), surf) == seen.end()) {
+                seen.push_back(surf);
+                LOG("[gx2] GX2AllocateTilingApertureEx depth surface %08X base %08X %ux%u fmt %04X tile %u pitch %u endian %u: handed out as is",
+                    surf, base, w, h, fmt, uint32_t(s->tileMode.value()), linearPitch, endian);
+            }
+        }
+        if (handleOut) st32(handleOut, 0);
+        if (addrOut) st32(addrOut, base);
+        return;
+    }
+    if (isLinear && endian == 0) {
+        const uint32_t sliceOff = slice ? LatteAddrLib::ComputeSurfaceAddrFromCoordLinear(
+                                              0, 0, slice, 0, info.bpp, info.pitch, info.height, std::max<uint32_t>(info.depth, 1))
+                                        : 0;
+        if (handleOut) st32(handleOut, 0);
+        if (addrOut) st32(addrOut, base + sliceOff);
+        return;
+    }
+    if (Latte::IsCompressedFormat(s->format.value()) || bytesPerBlock == 0 ||
+        (bytesPerBlock != 1 && bytesPerBlock != 2 && bytesPerBlock != 4 && bytesPerBlock != 8 && bytesPerBlock != 16)) {
+        static int loggedUnsupported = 0;
+        if (loggedUnsupported++ < 16)
+            LOG("[gx2] GX2AllocateTilingApertureEx unsupported surface %08X %ux%u fmt %04X tile %u: handed out as is",
+                surf, w, h, fmt, uint32_t(s->tileMode.value()));
+        if (handleOut) st32(handleOut, 0);
+        if (addrOut) st32(addrOut, base);
+        return;
+    }
+
+    const uint32_t stride = std::max(linearPitch, w);
+    const uint32_t needed = stride * h * bytesPerBlock;
+    uint32_t slotIndex = 0;
+    uint32_t guestBuf = 0;
+    {
+        std::lock_guard<std::mutex> lk(g_aperture_mutex);
+        size_t best = g_aperture_slots.size();
+        for (size_t i = 0; i < g_aperture_slots.size(); ++i) {
+            if (!g_aperture_slots[i].inUse && g_aperture_slots[i].capacity >= needed &&
+                (best == g_aperture_slots.size() || g_aperture_slots[i].capacity < g_aperture_slots[best].capacity)) {
+                best = i;
+            }
+        }
+        if (best == g_aperture_slots.size()) {
+            const uint32_t buf = mem::runtime_alloc(needed, 64);
+            g_aperture_slots.push_back({true, buf, needed});
+            slotIndex = (uint32_t)g_aperture_slots.size() - 1;
+            guestBuf = buf;
+            if (g_aperture_slots.size() <= 16)
+                LOG("[gx2] GX2AllocateTilingApertureEx untiling %08X %ux%u fmt %04X tile %u pitch %u endian %u -> slot %u (%08X, %u bytes)",
+                    surf, w, h, fmt, uint32_t(s->tileMode.value()), stride, endian, slotIndex + 1, guestBuf, needed);
+        } else {
+            g_aperture_slots[best].inUse = true;
+            slotIndex = (uint32_t)best;
+            guestBuf = g_aperture_slots[best].guestBuf;
+        }
+    }
+
+    const uint8_t* src = mem::ptr(base);
+    uint8_t* dst = mem::ptr(guestBuf);
+    const uint32_t swz = s->swizzle;
+    const uint32_t depthSlices = std::max<uint32_t>(info.depth, 1);
+    const bool macro = Latte::TM_IsMacroTiled(tm);
+    LatteAddrLib::CachedSurfaceAddrInfo ci{};
+    if (macro)
+        LatteAddrLib::SetupCachedSurfaceAddrInfo(&ci, slice, 0, info.bpp, info.pitch, info.height, depthSlices, 1, tm, false,
+                                                 (swz >> 8) & 1, (swz >> 9) & 3);
+    for (uint32_t y = 0; y < h; ++y) {
+        for (uint32_t x = 0; x < w; ++x) {
+            uint32_t srcOff;
+            if (isLinear)
+                srcOff = LatteAddrLib::ComputeSurfaceAddrFromCoordLinear(x, y, slice, 0, info.bpp, info.pitch, info.height, depthSlices);
+            else if (!macro)
+                srcOff = LatteAddrLib::ComputeSurfaceAddrFromCoordMicroTiled(x, y, slice, info.bpp, info.pitch, info.height, tm, false);
+            else
+                srcOff = LatteAddrLib::ComputeSurfaceAddrFromCoordMacroTiledCached(x, y, &ci);
+            copy_with_endian(dst + (size_t(y) * stride + x) * bytesPerBlock, src + srcOff, bytesPerBlock, endian);
+        }
+    }
+    if (handleOut) st32(handleOut, slotIndex + 1);
+    if (addrOut) st32(addrOut, guestBuf);
+}
+HLE(gx2, GX2FreeTilingAperture) {
+    const uint32_t h = arg(c, 0);
+    if (!h) return;
+    std::lock_guard<std::mutex> lk(g_aperture_mutex);
+    if (h <= g_aperture_slots.size()) g_aperture_slots[h - 1].inUse = false;
+}
 HLE(gx2, GX2CopySurface) {
     NATIVE_COVERAGE(kCopy, c->lr, 1, 0);
     // debug: WWHD_COPYDBG=1 logs each copy as issued (thread, caller, source and destination images)

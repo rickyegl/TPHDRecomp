@@ -92,6 +92,7 @@ void request_save(int slot, std::function<void(bool ok, const std::string& why)>
 void request_save_portable(int slot);
 void request_save_full(int slot);
 bool in_gameplay();                     // a save file is being played (quit_prompt.h: gameplay_stage)
+std::string stage_name();               // active guest stage name (8 chars max, "" before start)
 void request_load(int slot);
 // Completion runs once on refusal or after restore/portable arrival, outside
 // the request mutex. Parsing failures may complete synchronously.

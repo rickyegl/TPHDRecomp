@@ -108,6 +108,7 @@ namespace gfxvk { bool buffer_cache_enabled(); unsigned submission_pool_slots();
 #include "../interp.h"
 #include "../interp_pacing.h"
 #include "../runtime.h"
+#include "../game_id.h"
 #include "../savestate.h"
 #include "../save_convenience.h"
 #include "../screenshot.h"
@@ -599,6 +600,15 @@ void tab_saves_crash_recovery();
 void tab_saves_folder();
 void tab_saves_convenience();
 void tab_saves() {
+    if (!game_id::kWwLayers) {
+        heading("Saves");
+        note("Twilight Princess HD uses the game's built-in Quest Log saves. Save states are not yet ported.");
+#ifndef __ANDROID__
+        tab_saves_folder();
+#endif
+        if (ext::features().screenshots) tab_saves_screenshots();
+        return;
+    }
     refresh_slots(false);
     std::string msg = ss::last_message();
     if (!msg.empty()) note("%s", msg.c_str());
@@ -960,6 +970,9 @@ void tab_graphics() {
         }
     }
     heading("Frame rate");
+    if (!game_id::kWwLayers) {
+        note("Original 30 fps (frame interpolation is not yet ported).");
+    } else {
     int m = interp::mode(), f = interp::fps();
     // 60 fps (generated, framegen.h): Vulkan only; one choice with the others (picking another clears it)
     const bool genShown = framegen::available(), gen = genShown && m == 0 && framegen::chosen(), genFixed = framegen::env_override();
@@ -1053,6 +1066,7 @@ void tab_graphics() {
              "longer on any device; Off never pauses 60 fps for heat.");
     }
 #endif
+    }
     // debug only, not saved (gx2::uncapped)
     bool unc;
     if (check("Uncapped (debug: the game runs too fast)", gx2::uncapped(), &unc)) hostui::post([unc] { gx2::set_uncapped(unc); });
@@ -1090,7 +1104,7 @@ void tab_graphics() {
     }
 
 #ifdef WWHD_HAS_VULKAN
-    if (render::g_backend->api == render::Api::Vulkan) {
+    if (game_id::kWwLayers && render::g_backend->api == render::Api::Vulkan) {
         heading("Grass draw distance");
         static const int dists[] = {0, 4000, 3000, 2000};
         static const char* const gnames[] = {"All (original)##grass", "Far##grass", "Medium##grass", "Near##grass"};
@@ -1107,6 +1121,7 @@ void tab_graphics() {
              "thinner. All draws every patch, as the original game. Applies immediately.");
     }
 #endif
+    if (game_id::kWwLayers) {
     float fovPercent=aspect::fov_scale()*100.0f;
     if(ImGui::SliderFloat("Gameplay FOV", &fovPercent,75.0f,250.0f,"%.0f%%",ImGuiSliderFlags_AlwaysClamp))
         hostui::post([fovPercent] { game_settings::set_fov_scale(fovPercent / 100.0f); });  // (game_settings.h, as the item menu's page)
@@ -1123,9 +1138,10 @@ void tab_graphics() {
         if (radio(aspect::mode_name(i), am == i))
             post_changed([i] { aspect::set_mode(i); hostui::set("aspectMode", std::to_string(i)); });
     }
+    }
 
 #ifdef WWHD_HAS_VULKAN
-    if (render::g_backend->api == render::Api::Vulkan) {
+    if (game_id::kWwLayers && render::g_backend->api == render::Api::Vulkan) {
         heading("Stereoscopic 3D (experimental)");
         const char* modes[] = {"Off", "Half SBS", "Full SBS", "Top and bottom (TAB)"};
         int mode = stereo::requestedMode.load();
@@ -1211,6 +1227,7 @@ void tab_graphics() {
 #endif
     heading("Effects");
     bool v;
+    if (game_id::kWwLayers) {
     float bloom = render::bloom_strength() * 100.0f;
     ImGui::SetNextItemWidth(260);
     if (ImGui::SliderFloat("Bloom strength", &bloom, 0.0f, 200.0f, "%.0f%%", ImGuiSliderFlags_AlwaysClamp))
@@ -1252,6 +1269,7 @@ void tab_graphics() {
     help("Torches and other point lights at the screen's resolution. Off lights them at half size, as the original "
          "game does, which gives lit objects such as torches blocky, flickering outlines.");
     flow::next(flow::check("16x anisotropic filtering"), 30);
+    }
     if (check("16x anisotropic filtering", render::aniso(), &v, render::feature_available(render::kFeatureAniso)))
         post_changed([v] { render::set_aniso(v); });
     flow::next(flow::check("Edge smoothing (FXAA)"), 30);
@@ -1643,12 +1661,14 @@ void tab_display() {
         hostui::post([v] { gfx::gamepad_backdrop::set_option(v); });
     help("Fills the space around the GamePad picture with its menu background or edge colours. Menus and touch positions keep their normal size.");
     // One screen (handheld) mode (mods/one_screen.cpp): applies at the next start
-    if (check("One screen (handheld)", mods::one_screen_next(), &v)) hostui::post([v] { mods::set_one_screen_next(v); });
-    help("The game plays on one screen as on the Wii U GamePad alone (Off-TV Play) from the start: no GamePad "
-         "or Pro Controller question, Plus or Minus pauses, touches on the picture work the game's menus. "
-         "Off: the TV and GamePad pictures as on the Wii U. With the Pro Controller chosen in Controls it does "
-         "nothing. Off by default on a device with a second screen for the GamePad picture. Applies at the next start.");
-    if (mods::one_screen_next() != mods::one_screen_enabled()) note("Restart the game to apply.");
+    if (game_id::kWwLayers) {
+        if (check("One screen (handheld)", mods::one_screen_next(), &v)) hostui::post([v] { mods::set_one_screen_next(v); });
+        help("The game plays on one screen as on the Wii U GamePad alone (Off-TV Play) from the start: no GamePad "
+             "or Pro Controller question, Plus or Minus pauses, touches on the picture work the game's menus. "
+             "Off: the TV and GamePad pictures as on the Wii U. With the Pro Controller chosen in Controls it does "
+             "nothing. Off by default on a device with a second screen for the GamePad picture. Applies at the next start.");
+        if (mods::one_screen_next() != mods::one_screen_enabled()) note("Restart the game to apply.");
+    }
 #ifdef __ANDROID__
     if (check("Swap TV and GamePad displays", hostui::displays_swapped(), &v))
         hostui::post([v] { hostui::set_displays_swapped(v); });
@@ -1668,7 +1688,8 @@ void tab_display() {
         if (mode == 0)
             note("Gaming Mode shows one window at a time. A separate GamePad window may make the game picture blurry.");
         if (mode == 2)
-            note("Shows GamePad menus and the Wind Waker song list while open and follows Off-TV Play.");
+            note(game_id::kWwLayers ? "Shows GamePad menus and the Wind Waker song list while open and follows Off-TV Play."
+                                    : "Shows GamePad menus and map while open and follows Off-TV Play.");
         if (mode == 4)
             note("Only the GamePad picture. In the game, Minus switches to Off-TV "
                  "Play (the game on the GamePad).");
@@ -1793,17 +1814,19 @@ void tab_display() {
     }
 #endif
     // HUD fades (mods/hud_fade.h): every platform
-    heading("Screen (HUD)");
-    if (check("Hearts only in combat", mods::hud_fade_on(0), &v)) hostui::post([v] { mods::set_hud_fade_on(0, v); });
-    help("The hearts fade out unless the sword is drawn, an enemy is locked on, Link was hit or healed in the "
-         "last 5 seconds, or his life is low.");
-    if (check("Rupees only when they change", mods::hud_fade_on(1), &v)) hostui::post([v] { mods::set_hud_fade_on(1, v); });
-    help("The rupee counter shows for a few seconds after the count changed, and in shops.");
-    if (check("Magic only while used", mods::hud_fade_on(2), &v)) hostui::post([v] { mods::set_hud_fade_on(2, v); });
-    help("The magic bar shows for a moment whenever magic is used or refilled.");
-    if (check("Large Picto Box view", mods::large_picto_on(), &v)) hostui::post([v] { mods::set_large_picto_on(v); });
-    help("The Picto Box's finder fills the screen instead of its small window. The photo is still what the "
-         "corner marks frame.");
+    if (game_id::kWwLayers) {
+        heading("Screen (HUD)");
+        if (check("Hearts only in combat", mods::hud_fade_on(0), &v)) hostui::post([v] { mods::set_hud_fade_on(0, v); });
+        help("The hearts fade out unless the sword is drawn, an enemy is locked on, Link was hit or healed in the "
+             "last 5 seconds, or his life is low.");
+        if (check("Rupees only when they change", mods::hud_fade_on(1), &v)) hostui::post([v] { mods::set_hud_fade_on(1, v); });
+        help("The rupee counter shows for a few seconds after the count changed, and in shops.");
+        if (check("Magic only while used", mods::hud_fade_on(2), &v)) hostui::post([v] { mods::set_hud_fade_on(2, v); });
+        help("The magic bar shows for a moment whenever magic is used or refilled.");
+        if (check("Large Picto Box view", mods::large_picto_on(), &v)) hostui::post([v] { mods::set_large_picto_on(v); });
+        help("The Picto Box's finder fills the screen instead of its small window. The photo is still what the "
+             "corner marks frame.");
+    }
     heading("Picture scaling");
     static const char *const f[] = {"Smooth", "Sharp", "Integer scale (pixel exact)"};
     const bool fok = hostui::scale_filter_available();
@@ -2927,7 +2950,7 @@ void controls_bindings_page(input_map::Mapping& m, bool pro) {
     ImGui::EndDisabled();
     help(compact ? "The list keeps every binding readable in this window. Widen it to use the controller drawing."
                  : "A plain table of all inputs instead of the controller drawing.");
-    jump_row(m);
+    if (game_id::kWwLayers) jump_row(m);
     // status line: capture prompt > note > hovered input > duplicates > help
     std::string status;
     ImVec4 sc(0.70f, 0.78f, 0.84f, 1.0f);
@@ -3077,9 +3100,11 @@ void controls_controller_page(input_map::Mapping& m, bool pro) {
             edit_set(m);
         }
     }
-    help("GameCube: A action, B sword, X/Y/Z items, L target, R shield (25% travel). Start opens "
-         "items/map; Start + up looks in first person, + down is Minus, + left is L, + right opens "
-         "Settings. D-pad up conducts; left/right keep HD's ship controls. Previous bindings are retained.");
+    help(game_id::kWwLayers
+             ? "GameCube: A action, B sword, X/Y/Z items, L target, R shield (25% travel). Start opens "
+               "items/map; Start + up looks in first person, + down is Minus, + left is L, + right opens "
+               "Settings. D-pad up conducts; left/right keep HD's ship controls. Previous bindings are retained."
+             : "GameCube layout: A action, B sword, X/Y/Z items, L target, R shield. Start pauses. Previous bindings are retained.");
     flow::next(flow::button("Restore previous controller bindings"));
     ImGui::BeginDisabled(!m.preset.saved);
     if (ImGui::Button("Restore previous controller bindings")) {
@@ -3148,35 +3173,37 @@ void controls_controller_page(input_map::Mapping& m, bool pro) {
     }
 #endif
     if (remote_pad::host_supported()) remote_pad_section();
-    heading("Menus and background input");
-    {
-        const auto cur = input_map::current();
-        bool v;
-        if (check("Settings page in the pause menu", cur.settings_pause_page, &v)) {
-            input_map::Mapping m = cur;
-            m.settings_pause_page = v;
-            input_map::set_current(m);
+    heading(game_id::kWwLayers ? "Menus and background input" : "Background input");
+    if (game_id::kWwLayers) {
+        {
+            const auto cur = input_map::current();
+            bool mv;
+            if (check("Settings page in the pause menu", cur.settings_pause_page, &mv)) {
+                input_map::Mapping cm = cur;
+                cm.settings_pause_page = mv;
+                input_map::set_current(cm);
+            }
+            help("Show the settings page arrow in the pause menu. Esc / hold Select still opens Settings.");
+            if (check("L turns the GamePad page", cur.l_turns_page, &mv)) {
+                input_map::Mapping cm = cur;
+                cm.l_turns_page = mv;
+                input_map::set_current(cm);
+            }
+            help("L turns the GamePad screen between Items and Map. With Jump anywhere or the moon jump on, the input "
+                 "they share with L (L1 by default) only jumps in play. On: it jumps and turns the page.");
         }
-        help("Show the settings page arrow in the pause menu. Esc / hold Select still opens Settings.");
-        if (check("L turns the GamePad page", cur.l_turns_page, &v)) {
-            input_map::Mapping m = cur;
-            m.l_turns_page = v;
-            input_map::set_current(m);
+        if (check("File select Quit button", m.file_select_quit, &v)) {
+            m.file_select_quit = v;
+            edit_set(m);
         }
-        help("L turns the GamePad screen between Items and Map. With Jump anywhere or the moon jump on, the input "
-             "they share with L (L1 by default) only jumps in play. On: it jumps and turns the page.");
+        help("Show a Quit button on the file selection screen. Down from Quest Log 3 (or Up from Quest Log 1) selects it\n"
+             "like a Quest Log; X or a click works too.");
+        if (check("Skip controller selection", m.skip_controller_selection, &v)) {
+            m.skip_controller_selection = v;
+            edit_set(m);
+        }
+        help("At the title screen, automatically choose the configured Wii U controller.");
     }
-    if (check("File select Quit button", m.file_select_quit, &v)) {
-        m.file_select_quit = v;
-        edit_set(m);
-    }
-    help("Show a Quit button on the file selection screen. Down from Quest Log 3 (or Up from Quest Log 1) selects it\n"
-         "like a Quest Log; X or a click works too.");
-    if (check("Skip controller selection", m.skip_controller_selection, &v)) {
-        m.skip_controller_selection = v;
-        edit_set(m);
-    }
-    help("At the title screen, automatically choose the configured Wii U controller.");
 #ifndef __ANDROID__
     // issue #267 (not on Android: the app is in front or paused there). Saved with the controls; the host
     // applies it at once (input_sdl.cpp, gfx/input.mm); beside Skip, or below it in a narrow window
@@ -3313,41 +3340,43 @@ void tab_controls() {
             ImGui::EndChild();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Prompts", nullptr, U.select_controls_page == 2 ? ImGuiTabItemFlags_SetSelected : 0)) {
-            if (U.controls_page != 2) {
-                U.cap_action = -1;
-                g_capturing_keys = false;
-                U.cap_note.clear();
+        if (game_id::kWwLayers) {
+            if (ImGui::BeginTabItem("Prompts", nullptr, U.select_controls_page == 2 ? ImGuiTabItemFlags_SetSelected : 0)) {
+                if (U.controls_page != 2) {
+                    U.cap_action = -1;
+                    g_capturing_keys = false;
+                    U.cap_note.clear();
+                }
+                U.controls_page = 2;
+                ImGui::BeginChild("PromptsPage", ImVec2(0, 0), ImGuiChildFlags_NavFlattened);
+                controls_prompts_page(m);
+                ImGui::EndChild();
+                ImGui::EndTabItem();
             }
-            U.controls_page = 2;
-            ImGui::BeginChild("PromptsPage", ImVec2(0, 0), ImGuiChildFlags_NavFlattened);
-            controls_prompts_page(m);
-            ImGui::EndChild();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Camera", nullptr, U.select_controls_page == 3 ? ImGuiTabItemFlags_SetSelected : 0)) {
-            if (U.controls_page != 3) {
-                U.cap_action = -1;
-                g_capturing_keys = false;
-                U.cap_note.clear();
+            if (ImGui::BeginTabItem("Camera", nullptr, U.select_controls_page == 3 ? ImGuiTabItemFlags_SetSelected : 0)) {
+                if (U.controls_page != 3) {
+                    U.cap_action = -1;
+                    g_capturing_keys = false;
+                    U.cap_note.clear();
+                }
+                U.controls_page = 3;
+                ImGui::BeginChild("CameraPage", ImVec2(0, 0), ImGuiChildFlags_NavFlattened);
+                controls_camera_page();
+                ImGui::EndChild();
+                ImGui::EndTabItem();
             }
-            U.controls_page = 3;
-            ImGui::BeginChild("CameraPage", ImVec2(0, 0), ImGuiChildFlags_NavFlattened);
-            controls_camera_page();
-            ImGui::EndChild();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Gameplay", nullptr, U.select_controls_page == 4 ? ImGuiTabItemFlags_SetSelected : 0)) {
-            if (U.controls_page != 4) {
-                U.cap_action = -1;
-                g_capturing_keys = false;
-                U.cap_note.clear();
+            if (ImGui::BeginTabItem("Gameplay", nullptr, U.select_controls_page == 4 ? ImGuiTabItemFlags_SetSelected : 0)) {
+                if (U.controls_page != 4) {
+                    U.cap_action = -1;
+                    g_capturing_keys = false;
+                    U.cap_note.clear();
+                }
+                U.controls_page = 4;
+                ImGui::BeginChild("GameplayPage", ImVec2(0, 0), ImGuiChildFlags_NavFlattened);
+                controls_gameplay_page();
+                ImGui::EndChild();
+                ImGui::EndTabItem();
             }
-            U.controls_page = 4;
-            ImGui::BeginChild("GameplayPage", ImVec2(0, 0), ImGuiChildFlags_NavFlattened);
-            controls_gameplay_page();
-            ImGui::EndChild();
-            ImGui::EndTabItem();
         }
         U.select_controls_page = -1;
         ImGui::EndTabBar();
@@ -3430,8 +3459,11 @@ void tab_about() {
     const std::vector<int>& avail = game_lang::available();
     heading("Console language (applies on the next start)");
     if (avail.empty())
-        note("The game picks its text language from the console language. Its language packs (content/Common/Pack) "
-             "were not found, so every language is offered; the game shows only those its disc carries.");
+        note(game_id::kWwLayers
+                 ? "The game picks its text language from the console language. Its language packs (content/Common/Pack) "
+                   "were not found, so every language is offered; the game shows only those its disc carries."
+                 : "The game picks its text language from the console language. Its language folders (content/res/Msg*) "
+                   "were not found, so every language is offered; the game shows only those its disc carries.");
     else
         note("The game picks its text language from the console language. This game (%s) contains %s; the other "
              "languages need a disc that carries them.", game_lang::region().c_str(), language_list(avail).c_str());
@@ -3478,7 +3510,7 @@ void tab_about() {
              game_lang::name(U.language));
     }
     heading("About");
-    ImGui::Text("The Legend of Zelda: The Wind Waker HD - native port (%s host, %s renderer)", hostui::name(),
+    ImGui::Text("%s - native port (%s host, %s renderer)", game_id::kName, hostui::name(),
                 render::api_name(render::active()));
     if (*build::variant())  // the decomp build (docs/decomp-build.md)
         ImGui::Text("%s (%s), %s build: the game code runs from the decompiled source (experimental)", build::version(),
@@ -3504,7 +3536,7 @@ void tab_about() {
              "Start confirms.");
     }
     note("Built with Dear ImGui %s (MIT License, Omar Cornut and contributors).", IMGUI_VERSION);
-    note("The world editor's handles use ImGuizmo (MIT License, Cedric Guillemet).");
+    if (game_id::kWwLayers) note("The world editor's handles use ImGuizmo (MIT License, Cedric Guillemet).");
 }
 
 // the presented frame rate, over half a second; true when it was just updated
@@ -3674,7 +3706,8 @@ void quit_row(bool& open) {
         if (test == quitprompt::Answer::Cancel) forced = quit::Answer::Cancel;
     }
     const bool back = navigation_pressed(input_map::face_input(input_map::kB));
-    const auto answer = quit::dialog(ask, ss::in_gameplay(), back, forced);
+    const auto answer = quit::dialog(
+        ask, game_id::kWwLayers ? ss::in_gameplay() : quitprompt::gameplay_stage(ss::stage_name()), back, forced);
     if (answer == quit::Answer::None) return;
     asked = -1;
     const bool return_to_game = g_quit_shortcut.exchange(QuitShortcut::None) == QuitShortcut::Game;
@@ -3740,7 +3773,7 @@ void settings_window() {
         ImGui::SetNextWindowFocus();  // keyboard / controller navigation starts in the menu
         U.just_opened = false;
     }
-    if (ImGui::Begin("Wind Waker HD  -  Settings", &open, fl)) {
+    if (ImGui::Begin(game_id::kWwLayers ? "Wind Waker HD  -  Settings" : "Twilight Princess HD  -  Settings", &open, fl)) {
         const std::vector<ext::ShownTab>& tabs = ext::tabs();  // built-in and added (extensions.h)
         // L / R on a controller switch tabs
         if (U.cap_action < 0 && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId)) {
@@ -3748,7 +3781,7 @@ void settings_window() {
             auto areas = [](int builtin, int direction) {
                 if (builtin == kControls) {
                     const int next = U.controls_page + direction;
-                    if (next < 0 || next >= 5) return false;
+                    if (next < 0 || next >= (game_id::kWwLayers ? 5 : 2)) return false;
                     U.select_controls_page = next;
                     return true;
                 }

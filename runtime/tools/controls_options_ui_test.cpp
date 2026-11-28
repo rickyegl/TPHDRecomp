@@ -55,7 +55,7 @@ static void run(const Case& c, const char* dir) {
                                     : ImVec2(std::min(1240.0f, ds.x * 0.98f), std::min(720.0f, ds.y * 0.97f));
         ImGui::SetNextWindowPos(ImVec2(ds.x / 2, ds.y / 2), ImGuiCond_Always, ImVec2(.5f, .5f));
         ImGui::SetNextWindowSize(size, ImGuiCond_Always);
-        ImGui::Begin("Wind Waker HD  -  Settings", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+        ImGui::Begin("Twilight Princess HD  -  Settings", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
         if (ImGui::BeginTabBar("tabs", ImGuiTabBarFlags_FittingPolicyShrink)) {
             for (const char* t : {"Saves", "Graphics", "Display", "Audio", "Controls", "Shortcuts", "Mods", "About"})
                 if (ImGui::BeginTabItem(t, nullptr, !strcmp(t, "Controls") ? ImGuiTabItemFlags_SetSelected : 0)) {

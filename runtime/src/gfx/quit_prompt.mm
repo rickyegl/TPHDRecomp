@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <string>
 
+#include "../game_id.h"
 #include "../quit_prompt.h"
 #include "../savestate.h"
 #include "renderer.h"
@@ -31,7 +32,7 @@ quitprompt::Request request() {
     r.confirmed = g_confirmed;
     r.busy = g_asking || g_saving;
     r.game_window = g_tv && render::frame_count() > 0;
-    r.gameplay = r.game_window && ss::in_gameplay();
+    r.gameplay = r.game_window && (game_id::kWwLayers ? ss::in_gameplay() : quitprompt::gameplay_stage(ss::stage_name()));
     r.suppressed = quitprompt::suppressed(env);
     r.test_answer = quitprompt::test_answer(env) != quitprompt::Answer::None;
     return r;

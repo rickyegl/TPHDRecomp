@@ -1005,6 +1005,7 @@ add_executable(hidden_presentation_test runtime/tools/hidden_presentation_test.c
 target_include_directories(hidden_presentation_test PRIVATE runtime/src)
 target_compile_options(hidden_presentation_test PRIVATE -UNDEBUG)
 add_executable(quit_prompt_test runtime/tools/quit_prompt_test.cpp)
+target_include_directories(quit_prompt_test PRIVATE runtime/src)
 target_compile_options(quit_prompt_test PRIVATE -UNDEBUG)
 # texture change detection: page write tracking of guest memory (runtime/src/write_watch.cpp)
 add_executable(write_watch_test runtime/tools/write_watch_test.cpp runtime/src/write_watch.cpp)

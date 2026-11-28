@@ -27,11 +27,20 @@ int main() {
 
     // gameplay: a stage other than boot (none), the title screen and the file select
     CHECK(!gameplay_stage(""));
-    CHECK(!gameplay_stage("sea_T"));
-    CHECK(!gameplay_stage("Name"));
-    CHECK(gameplay_stage("sea"));
-    CHECK(gameplay_stage("LinkRM"));
-    CHECK(gameplay_stage("M_NewD2"));
+    if (game_id::kWwLayers) {
+        CHECK(std::string(kTitle) == "Quit Wind Waker HD?");
+        CHECK(!gameplay_stage("sea_T"));
+        CHECK(!gameplay_stage("Name"));
+        CHECK(gameplay_stage("sea"));
+        CHECK(gameplay_stage("LinkRM"));
+        CHECK(gameplay_stage("M_NewD2"));
+    } else {
+        CHECK(std::string(kTitle) == "Quit Twilight Princess HD?");
+        CHECK(!gameplay_stage("F_SP102"));
+        CHECK(gameplay_stage("F_SP108"));
+        CHECK(gameplay_stage("F_SP104"));
+        CHECK(gameplay_stage("F_SP103"));
+    }
 
     // environment: a normal start asks; every test / headless variable keeps quitting at once
     g_env.clear();

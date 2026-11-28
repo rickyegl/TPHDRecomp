@@ -74,6 +74,7 @@ extern "C" unsigned g_mod_hook_count;  // mods/guest_mods.cpp: set by a game-cod
 #include "runtime.h"
 #include "game_id.h"
 #include "mods/story_world_arrival.h"
+#include "overlay/extensions.h"
 #include "overlay/editor_panel.h"
 #include "overlay/randomizer_tab.h"
 #include "editor/editor_game.h"
@@ -614,8 +615,12 @@ int main(int argc, char** argv) {
 #endif
     }
     crash_context::initialize();
-    editor_ui::register_tab();  // the world editor's Editor tab (only with --editor)
-    randomizer_tab::register_tab();  // Settings > Randomizer (randomized games made in setup)
+    if (game_id::kWwLayers) {
+        editor_ui::register_tab();  // the world editor's Editor tab (only with --editor)
+        randomizer_tab::register_tab();  // Settings > Randomizer (randomized games made in setup)
+    } else {
+        overlay::ext::hide_tab("mods");
+    }
     index_game_functions();
     install_crash_handler();
     start_log_file();
@@ -697,9 +702,9 @@ int main(int argc, char** argv) {
     // normal game (setup starts that one for it); started anyway, it says so and plays the unrandomized game
     if (const std::string seed = decomp::mods::randomizer_conflict(); !seed.empty()) {
         LOG("[randomizer] randomized game %s is selected; the decomp version plays the game as it is", seed.c_str());
-        if (ask_player("Wind Waker HD: randomized game",
+        if (ask_player((std::string(game_id::kShortTitle) + ": randomized game").c_str(),
                        "The randomized game " + seed + " is selected, but the decomp version plays only the game as it "
-                       "is. To play the randomized game, start Wind Waker HD without the decomp version.",
+                       "is. To play the randomized game, start " + std::string(game_id::kShortTitle) + " without the decomp version.",
                        {"Play the game as it is", "Quit"}) == 1)
             return 1;
     }
@@ -739,7 +744,7 @@ int main(int argc, char** argv) {
             const std::string message = "This randomized game does not match the prepared executable. "
                                         "Run setup again and select the complete output folder for this seed.";
             LOG("[randomizer] %s", message.c_str());
-            ask_player("Wind Waker HD: prepare this seed", message, {"Quit"});
+            ask_player((std::string(game_id::kShortTitle) + ": prepare this seed").c_str(), message, {"Quit"});
             return 1;
         }
     }
@@ -785,7 +790,7 @@ int main(int argc, char** argv) {
             std::string why;
             if (!save_folder::legacy_randomizer_preflight(config::save_dir, host::config_dir(), save_override, why)) {
                 LOG("[save-folder] %s", why.c_str());
-                ask_player("Wind Waker HD: separate randomized saves", why, {"Quit"});
+                ask_player((std::string(game_id::kShortTitle) + ": separate randomized saves").c_str(), why, {"Quit"});
                 return 1;
             }
         }

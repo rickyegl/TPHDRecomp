@@ -176,3 +176,18 @@ Entries are only ever appended; earlier entries are never edited. Newest at the 
   - Verified Wii U menus (`step3_menu_probe.log`): D-Pad Down (`0x0100`) opens Collection (`Save Game` / `Options`); Plus (`0x0008`) pauses TV (`Look at the Wii U GamePad`) and opens Items grid on the GamePad.
   - Verified in-game Save & Reload (`step3_save1.log`, `step3_reload2.log`): saved Quest Log 1 (`Link / Ordon Village`) to `run/save/user/ZTP00.dat` (3,584 bytes, `dSv_save_c` size 3,576) and cleanly reloaded directly into Ordon Village (`F_SP103`) from the Quest Log menu.
   - Verified gameplay movement (`WWHD_STICK`) and stage transition (`step3_stage_nw2.log`): ran Link from Ordon Village (`F_SP103`) along the northwest trail into Ordon Woods (`F_SP104`, `dScnRoom_Create` + `Epona` minimap icon on GamePad); zero crashes, zero missing HLE errors, and zero `GX2CopySurfaceEx` partial-rect hits.
+
+
+
+## 2026-11-28 (9) Twilight Princess HD UI, language detection, and quit prompt cleanup
+
+- `runtime/src/game_languages.cpp`: added a TP HD `content/res/Msg*` directory scan (`msgjp`->0, `msgus`/`msguk`->1, `msgusfr`/`msgfr`->2, `msgde`->3, `msgit`->4, `msgussp`/`msgsp`->5) when `!game_id::kWwLayers`. Verified in `run/step4_saves.log`: `[config] game languages (USA): Japanese, English, French, German, Italian, Spanish` with the missing `content/Common/Pack` warning eliminated.
+- `runtime/src/quit_prompt.h`, `runtime/src/gfx/quit_prompt.mm`, `runtime/src/savestate.h`, `runtime/src/savestate.cpp`: exported `ss::stage_name()` while keeping `ss::in_gameplay()` returning `false` for TP; updated quit prompt title to `"Quit Twilight Princess HD?"` and `gameplay_stage()` to `!stage.empty() && stage != "F_SP102"` when `!game_id::kWwLayers`.
+- `runtime/src/main.cpp`, `runtime/src/overlay/overlay.cpp`, `runtime/src/overlay/controller_setup.h`, `runtime/src/overlay/controls_options.h`:
+  - Skipped WW-only `editor_ui` / `randomizer_tab` registration and called `overlay::ext::hide_tab("mods")` for `!game_id::kWwLayers`; updated player-question fallback titles and Settings window title (`"Twilight Princess HD  -  Settings"`).
+  - Gated WW-specific UI sections (save states, WW Graphics options such as 60/120/240 fps interpolation / Grass / FOV / Aspect / Stereo / Effects, Display `One screen` / `Screen (HUD)`, Controls `Jump` row and `Prompts`/`Camera`/`Gameplay` sub-tabs, and About ImGuizmo note) behind `game_id::kWwLayers`, leaving working TP controls intact (`Uncapped`, `Internal resolution`, `Dynamic resolution`, `HDR`, `Anisotropic filtering`, `FXAA`, `Shader compile`, `Audio`, `Controls > Bindings/Controller`, `Shortcuts`, `Language / About`).
+  - Updated TP labels in `controller_setup.h` (`Transform / Wolf Sense`) and `controls_options.h`.
+- Updated `CMakeLists.txt`, `runtime/tools/quit_prompt_test.cpp`, `runtime/tools/quit_menu_ui_test.cpp`, and `runtime/tools/controls_options_ui_test.cpp`.
+- Verification:
+  - `ctest --test-dir build/win -R "quit_prompt|quit_menu_ui|controls_options_ui|controller_setup"` passed 4/4 (`quit_prompt`, `quit_menu_ui`, `controls_options_ui`, `controller_setup`).
+  - Captured and visually inspected all 5 Settings overlay tabs via `WWHD_DUMP_PRESENT=1` at frame 1920 (`run/step4_saves.png`, `run/step4_graphics.png`, `run/step4_display.png`, `run/step4_controls.png`, `run/step4_about.png`).

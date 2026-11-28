@@ -11,6 +11,7 @@
 #include <mutex>
 #include <string>
 
+#include "game_id.h"
 #include "runtime.h"
 
 namespace game_lang {
@@ -57,6 +58,20 @@ fs::path pack_dir(const fs::path& root) {
     return at;
 }
 
+// <root>/content/res matched without case (TP HD's Msg* language folders); empty if absent
+fs::path tp_res_dir(const fs::path& root) {
+    std::error_code ec;
+    fs::path at = root;
+    for (const char* part : {"content", "res"}) {
+        fs::path next;
+        for (auto& e : fs::directory_iterator(at, ec))
+            if (lower(e.path().filename().string()) == part && e.is_directory(ec)) next = e.path();
+        if (next.empty()) return {};
+        at = next;
+    }
+    return at;
+}
+
 struct Found {
     std::vector<int> languages;
     std::string region;
@@ -67,6 +82,45 @@ const Found& found() {
     static const Found f = [] {
         Found out;
         std::error_code ec;
+        if (!game_id::kWwLayers) {
+            const fs::path at = tp_res_dir(fs::path(config::game_dir));
+            if (at.empty()) {
+                LOG("[config] no content/res in %s: the game's languages are unknown, all are offered",
+                    config::game_dir.c_str());
+                return out;
+            }
+            struct KnownMsgDir { const char* dir; int region; int code; };
+            static const KnownMsgDir kTpMsgDirs[] = {
+                {"msgjp", kJapan, 0},   {"msgus", kUsa, 1},      {"msguk", kEurope, 1},
+                {"msgusfr", kUsa, 2},   {"msgfr", kEurope, 2},   {"msgde", kEurope, 3},
+                {"msgit", kEurope, 4},  {"msgussp", kUsa, 5},    {"msgsp", kEurope, 5},
+            };
+            bool have[kLanguages] = {};
+            bool have_us = false, have_eu = false, have_jp = false;
+            for (auto& e : fs::directory_iterator(at, ec)) {
+                if (!e.is_directory(ec)) continue;
+                const std::string name = lower(e.path().filename().string());
+                for (const KnownMsgDir& m : kTpMsgDirs) {
+                    if (name == m.dir) {
+                        have[m.code] = true;
+                        if (m.region == kUsa) have_us = true;
+                        else if (m.region == kEurope) have_eu = true;
+                        else if (m.region == kJapan) have_jp = true;
+                        break;
+                    }
+                }
+            }
+            for (int i = 0; i < kLanguages; i++)
+                if (have[i]) out.languages.push_back(i);
+            if (have_us) out.region = region_name(kUsa);
+            else if (have_eu) out.region = region_name(kEurope);
+            else if (have_jp) out.region = region_name(kJapan);
+            std::string list;
+            for (int i : out.languages) list += std::string(list.empty() ? "" : ", ") + kNames[i];
+            if (out.languages.empty()) LOG("[config] no Msg* directory in %s: all languages are offered", at.string().c_str());
+            else LOG("[config] game languages (%s): %s", out.region.c_str(), list.c_str());
+            return out;
+        }
         const fs::path at = pack_dir(fs::path(config::game_dir));
         if (at.empty()) {
             LOG("[config] no content/Common/Pack in %s: the game's languages are unknown, all are offered",

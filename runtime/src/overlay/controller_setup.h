@@ -19,6 +19,7 @@
 #include "binding_capture.h"
 #include "popup.h"
 #include "widgets.h"
+#include "../game_id.h"
 #include "../input_map.h"
 #include <algorithm>
 #include <array>
@@ -100,11 +101,11 @@ inline const char* action_use(int a) {
     case kX: case kY: case kR: return "item button";
     case kL: return "turns the GamePad page";
     case kZL: return "target, shield";
-    case kZR: return "crouch, Picto Box";
+    case kZR: return game_id::kWwLayers ? "crouch, Picto Box" : "shield / transform";
     case kPlus: return "item menu";
     case kMinus: return "map";
     case kHome: return "Settings";
-    case kDUp: return "Wind Waker";
+    case kDUp: return game_id::kWwLayers ? "Wind Waker" : "Midna / first-person";
     case kDDown: return "d-pad down";
     case kDLeft: case kDRight: return "d-pad";
     case kStickLClick: return "left stick click";

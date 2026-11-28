@@ -35,7 +35,7 @@ int main(int argc, char** argv) {
     auto frame = [&] {
         ImGui_ImplSDLRenderer3_NewFrame(); ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(50, 40), ImGuiCond_Always); ImGui::SetNextWindowSize(ImVec2(860, 560));
-        ImGui::Begin("Wind Waker HD  -  Settings", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+        ImGui::Begin("Twilight Princess HD  -  Settings", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
         if (ImGui::BeginTabBar("tabs")) {
             if (ImGui::BeginTabItem("Audio")) {
                 ImGui::BeginChild("page", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_NavFlattened);
@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer); SDL_RenderPresent(renderer);
         return answer;
     };
-    auto settings = [] { return ImGui::FindWindowByName("Wind Waker HD  -  Settings"); };
+    auto settings = [] { return ImGui::FindWindowByName("Twilight Princess HD  -  Settings"); };
     auto popup = [] { return ImGui::FindWindowByName(quitprompt::kTitle); };
     auto popup_up = [&] { ImGuiWindow* p = popup(); return p && p->Active; };  // drawn in the last frame
     auto press = [&](ImGuiKey key) {

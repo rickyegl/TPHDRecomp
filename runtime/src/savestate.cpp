@@ -367,6 +367,8 @@ uint64_t game_id() {
 
 // current stage (dComIfG_gameInfo.play: the start stage, 8 chars)
 const uint32_t kStageName = GD(0x1046F0B0) + 0x5134;  // dStage_startStage_c (next stage at +0x5140)
+}  // namespace
+
 std::string stage_name() {
     if (const char* e = getenv("WWHD_STATE_STAGE_ADDR")) {
         uint32_t a = (uint32_t)strtoul(e, nullptr, 16);
@@ -378,6 +380,8 @@ std::string stage_name() {
         if (p[i] < 0x20 || p[i] > 0x7E) return "";
     return std::string(p, n);
 }
+
+namespace {
 
 // ---------------------------------------------------------------- memory
 void capture_memory(Writer& w) {

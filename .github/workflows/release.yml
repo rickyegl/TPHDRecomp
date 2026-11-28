@@ -21,11 +21,8 @@
 # so the prebuilt runtime links with the player's locally compiled game code.
 name: release
 
+# Automatic triggers disabled until updated for TPHDRecomp.
 on:
-  push:
-    tags: ["v*"]
-  schedule:
-    - cron: "23 2 * * *"   # nightly development build, only when devel changed
   workflow_dispatch:
     inputs:
       dry_run:

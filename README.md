@@ -24,7 +24,7 @@ Currently verified end-to-end on Windows (`tphd.exe` built with MSYS2 CLANG64):
 
    Alternatively, extract a `.wud`, `.wux`, or `.wua` image using `tphd-extract` once built.
 
-2. Put MSYS2 `CLANG64` first on `PATH` (in MSYS2 / Git Bash):
+2. Put MSYS2 `CLANG64` first on `PATH` (in MSYS2 / Git Bash; if running from Git Bash with MSYS2 installed outside `C:\msys64`, set `MSYS2_ROOT=/path/to/msys64` first):
 
    ```bash
    . tools/tphd_env.sh

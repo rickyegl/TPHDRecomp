@@ -1,18 +1,8 @@
 name: Android secondary display smoke
 
+# Automatic triggers disabled until updated for TPHDRecomp.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - android/**
-      - runtime/src/gfx/**
-      - runtime/src/main.cpp
-      - tools/android/**
-      - tools/recomp/**
-      - tools/rpx.py
-      - tools/release/guard.py
-      - tools/installer/setup.py
-      - .github/workflows/android-display-smoke.yml
 
 permissions:
   contents: read

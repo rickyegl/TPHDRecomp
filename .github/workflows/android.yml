@@ -12,15 +12,9 @@
 # glslang, zlib and LZ4 (URL + SHA-256 in cmake/WindowsDependencies.cmake, WWHD_BUNDLED_DEPS).
 name: android
 
+# Automatic triggers disabled until updated for TPHDRecomp.
 on:
-  push:
-    branches: ["**"]   # not on tag pushes: a release tag points at a commit CI already tested
-    # Markdown-only pushes (changelog, README, docs) start no build; docs/mod-editor.md is read by a test
-    paths:
-      - "**"
-      - "!**.md"
-      - "docs/mod-editor.md"
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

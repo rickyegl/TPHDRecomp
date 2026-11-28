@@ -5,21 +5,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! A **save state** made where the problem happens (`slotN.wwstate`, a few KB) plus your **save file** (`cking.sav`) lets us reproduce it much faster, so please add them if you can.
+        Thanks for reporting! Only **The Legend of Zelda: Twilight Princess HD (USA Rev 2 / title version 81)** is currently supported.
 
-        **Never share full save states** (`slotN.bin`, hundreds of MB): they contain the game's own code and data from your console, which must not be shared publicly. The small `.wwstate` files only hold your progress and position.
+        **Never share game files, RPX binaries, keys, or full dumps.** Your Quest Log save (`ZTP00.dat`, a few KB) only stores your save progress and is safe to attach if needed.
 
         If a maintainer closed your issue and the problem comes back, comment `/reopen` on it (as the person who opened it) and it reopens automatically.
-  - type: dropdown
-    id: build
-    attributes:
-      label: Build
-      description: Which build you play, so the issue reaches the right project. If you're not sure, check which download or build you used.
-      options:
-        - Recomp (the standard build)
-        - Decomp (native build)
-    validations:
-      required: true
   - type: textarea
     id: what
     attributes:
@@ -31,36 +21,28 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-      description: Where in the game, and what you did right before it happened.
+      description: Stage/area name (e.g. F_SP103 Ordon Village), Quest Log slot, and what you did right before it happened.
       placeholder: |
-        1. Go to ...
+        1. Load Quest Log 1 in ...
         2. ...
     validations:
       required: true
   - type: textarea
     id: savefile
     attributes:
-      label: Save state and save file, or why you can't add them
+      label: Save file (or why you can't add it)
       description: |
-        **Please attach a save state and your save file** (they only hold your progress and position, a few KB each):
-        1. Go to where the problem happens and save a state: **Shift+F1** (or another slot, Shift+F2–F5), or the **Save** button in the Saves tab of the settings overlay (F1). This writes `slotN.wwstate`.
-        2. In the Saves tab, **Copy save for bug report** copies where both files are:
-           - the state: `slotN.wwstate` in the states folder (shown in the Saves tab)
-           - the save file `cking.sav`: `data/save/user/cking.sav` inside the folder you unzipped (release), or `save/user/cking.sav` in the folder you start the game from (built from source, or the folder you pass with `--save`)
-        3. Zip both files and drag the zip into this box.
-
-        Also say where you were and what you did (island or dungeon, room, which file slot).
-
-        **Never attach or link full save states** (`slotN.bin`, hundreds of MB, made with the "Full save states" option): they contain the game's code and data and must not be shared.
-        If you can't add the files, write the reason here instead.
-      placeholder: "state.zip attached (slot1.wwstate + cking.sav), file 1, standing at ... or: no files because ..."
+        Save states are not yet ported. If the issue happens from an existing Quest Log, zip and attach your Quest Log save file:
+        - `save/user/ZTP00.dat` in the folder you start the game from (or the folder you pass with `--save`).
+        If you can't attach it, write the reason here instead.
+      placeholder: "ZTP00.zip attached (Quest Log 1, in ...) or: no file because ..."
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Version
-      description: The release (e.g. v0.2.1), or the commit if you built it yourself (`git rev-parse --short HEAD`).
+      label: Version & game region
+      description: Commit (`git rev-parse --short HEAD`) or release tag, and confirm you are running USA Rev 2 / title version 81.
     validations:
       required: true
   - type: dropdown
@@ -69,17 +51,15 @@ body:
       label: Platform
       options:
         - Windows
+        - Linux
         - macOS
-        - Linux (x86-64)
-        - Linux (arm64)
-        - Android
     validations:
       required: true
   - type: input
     id: hardware
     attributes:
       label: Hardware
-      description: CPU, GPU and RAM (e.g. "Ryzen 5 5600, RTX 3060, 16 GB" or "M1, 8 GB").
+      description: CPU, GPU and RAM (e.g. "Ryzen 5 5600, RTX 3060, 16 GB").
     validations:
       required: true
   - type: dropdown
@@ -87,7 +67,6 @@ body:
     attributes:
       label: Renderer
       options:
-        - Metal
         - Vulkan
         - Don't know
   - type: textarea
@@ -95,4 +74,4 @@ body:
     attributes:
       label: Logs
       description: |
-        If the game crashed: the newest `crash-<date>-<time>.log` from `data/captures/` (release) or `captures/` (built from source). If the setup failed: `data/setup.log`. Drag the file in here.
+        Attach `captures/tphd.log` and, if the game crashed, the newest `captures/crash-<date>-<time>.log` from your run directory.

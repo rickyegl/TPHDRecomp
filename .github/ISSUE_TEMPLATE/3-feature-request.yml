@@ -1,17 +1,7 @@
 name: Feature request
-description: An idea or a wish for the port (an option, a mod, platform support, ...).
+description: An idea or a wish for the port (an option, compatibility improvement, platform support, ...).
 labels: ["enhancement"]
 body:
-  - type: dropdown
-    id: build
-    attributes:
-      label: Build
-      description: Which build you play, so the issue reaches the right project. If you're not sure, check which download or build you used.
-      options:
-        - Recomp (the standard build)
-        - Decomp (native build)
-    validations:
-      required: true
   - type: textarea
     id: idea
     attributes:
@@ -23,4 +13,4 @@ body:
     id: platform
     attributes:
       label: Platform (if it matters)
-      placeholder: "e.g. Windows, Steam Deck, Android"
+      placeholder: "e.g. Windows, Linux, Steam Deck"

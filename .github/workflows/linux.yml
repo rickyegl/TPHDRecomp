@@ -3,15 +3,9 @@
 # smoke test on Mesa's software Vulkan driver (lavapipe) with the Khronos validation layer.
 name: linux
 
+# Automatic triggers disabled until updated for TPHDRecomp.
 on:
-  push:
-    branches: ["**"]   # not on tag pushes: a release tag points at a commit CI already tested
-    # Markdown-only pushes (changelog, README, docs) start no build; docs/mod-editor.md is read by a test
-    paths:
-      - "**"
-      - "!**.md"
-      - "docs/mod-editor.md"
-  pull_request:
+  workflow_dispatch:
 
 # A new push to a pull request cancels its older run; pushes to branches (devel's saves the compiler cache)
 # always finish.

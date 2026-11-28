@@ -1,4 +1,5 @@
 #include "../renderer.h"
+#include "game_id.h"
 // Settings overlay on the SDL host (Vulkan-only builds: Windows, Linux, Android): hostui.h on top of
 // the SDL windows and the Vulkan renderer's settings. Options are kept in <config dir>/settings.ini
 // (key=value lines; WWHD_SETTINGS names another file; test runs with WWHD_NO_HOST_INPUT use none).
@@ -71,7 +72,7 @@ void save_locked() {
     std::string tmp = p + ".tmp";
     {
         std::ofstream out(tmp, std::ios::trunc);
-        out << "# Wind Waker HD settings (settings overlay, Esc or F1)\n";
+        out << "# " << game_id::kShortTitle << " settings (settings overlay, Esc or F1)\n";
         for (auto& [k, v] : g_values) out << k << '=' << v << '\n';
         if (!out) return;
     }

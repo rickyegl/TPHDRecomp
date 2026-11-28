@@ -59,6 +59,7 @@
 #include "vertex_formats.h"
 #include "uniform_snapshot.h"
 #include "index_conversion.h"
+#include "rects.h"
 #include "vertex_history.h"
 #include "vertex_snapshot_history.h"
 #include "pass_reuse.h"
@@ -578,7 +579,7 @@ VkPrimitiveTopology primitive_topology(uint32_t prim) {
   case 2: return VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
   case 3: case 0x12: return VK_PRIMITIVE_TOPOLOGY_LINE_STRIP;
   case 4: case 5: case 0x13: case 0x14: return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-  case 0x11: vk::note_rects(); return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+  case 0x11: return vk::kRectList;  // (rects.h)
   case 6: return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
   default: vk::unsupported_primitive(prim);
   }
@@ -1399,7 +1400,8 @@ Pipeline &pipeline(const uint32_t *r, vk::Shader *vs, vk::Shader *ps,
   vi.pVertexAttributeDescriptions = attributes.data();
   VkPipelineInputAssemblyStateCreateInfo ia{
       VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO};
-  ia.topology = topology;
+  const bool rects = topology == vk::kRectList;  // GX2 RECTS: a triangle list plus the geometry stage (rects.h)
+  ia.topology = rects ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST : topology;
   // Strip restart is native on Metal and required by MoltenVK portability.
   ia.primitiveRestartEnable = topology == VK_PRIMITIVE_TOPOLOGY_LINE_STRIP ||
                               topology == VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
@@ -1601,6 +1603,65 @@ Pipeline &pipeline(const uint32_t *r, vk::Shader *vs, vk::Shader *ps,
   ci.pDynamicState = &dy;
   ci.layout = p.layout;
   GraphicsPipelineState pipelineState(ci, &rc);
+  // GX2 RECTS (rects.h): the vertex and pixel stages plus the geometry stage that completes each rectangle,
+  // made here at once (never a recipe, a warm or a background pipeline: those know two stages). Without the
+  // geometryShader feature or for a vertex shader it cannot follow: the triangle list alone.
+  if (rects && !g_recipeSink && R.enabledFeatures.geometryShader) {
+    static std::unordered_map<uint64_t, std::vector<uint32_t>> geometry;  // by vertex shader (pipelineId)
+    auto gs = geometry.find(vs->pipelineId);
+    if (gs == geometry.end()) {
+      for (size_t i = 0; i < shaderBinaries.size(); ++i)
+        if (recipeSpirv[i].empty() && shaderBinaries[i]) recipeSpirv[i] = vk::shader_binary_words_exact(shaderBinaries[i], R.frame);
+      std::string why;
+      const std::string source = vk::rects_geometry_shader(recipeSpirv[0], why);
+      std::vector<uint32_t> words;
+      if (!source.empty()) {
+        auto compiled = vk::compile_shader(source, vk::ShaderStage::Geometry, R.frame, vs->pipelineId, {}, false);
+        if (compiled.words.empty()) why = "compile: " + compiled.error;
+        words = std::move(compiled.words);
+      }
+      if (words.empty()) LOG("[vulkan] GX2 RECTS: no geometry stage for vertex shader %016llx (%s): half of each rectangle",
+                             (unsigned long long)vs->pipelineId, why.c_str());
+      else LOG("[vulkan] GX2 RECTS: geometry stage for vertex shader %016llx", (unsigned long long)vs->pipelineId);
+      gs = geometry.emplace(vs->pipelineId, std::move(words)).first;
+    }
+    if (!gs->second.empty()) {
+      for (size_t i = 0; i < shaderBinaries.size(); ++i)
+        if (recipeSpirv[i].empty() && shaderBinaries[i]) recipeSpirv[i] = vk::shader_binary_words_exact(shaderBinaries[i], R.frame);
+      VkShaderModule own[3]{};
+      const std::vector<uint32_t>* words[3] = {&recipeSpirv[0], &gs->second, &recipeSpirv[1]};
+      VkPipelineShaderStageCreateInfo three[3]{};
+      const VkShaderStageFlagBits kinds[3] = {VK_SHADER_STAGE_VERTEX_BIT, VK_SHADER_STAGE_GEOMETRY_BIT, VK_SHADER_STAGE_FRAGMENT_BIT};
+      VkResult made = VK_SUCCESS;
+      for (int i = 0; i < 3 && made == VK_SUCCESS; i++) {
+        VkShaderModuleCreateInfo mc{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+        mc.codeSize = words[i]->size() * sizeof(uint32_t);
+        mc.pCode = words[i]->data();
+        made = words[i]->empty() ? VK_ERROR_INITIALIZATION_FAILED : vkCreateShaderModule(R.device, &mc, nullptr, &own[i]);
+        three[i] = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO};
+        three[i].stage = kinds[i];
+        three[i].module = own[i];
+        three[i].pName = "main";
+      }
+      if (made == VK_SUCCESS) {
+        ci.stageCount = 3;
+        ci.pStages = three;
+        ++g_pipelineSyncCompiles;
+        made = vkCreateGraphicsPipelines(R.device, R.pipelineCache, 1, &ci, nullptr, &p.pipeline);
+        ++R.pipelineCreates;
+      }
+      for (auto m : own) if (m) vkDestroyShaderModule(R.device, m, nullptr);
+      for (auto m : modules) if (m) vkDestroyShaderModule(R.device, m, nullptr);
+      if (made != VK_SUCCESS) {
+        LOG("[vulkan] GX2 RECTS pipeline failed (%d)", int(made));
+        p.pipeline = VK_NULL_HANDLE;
+      }
+      R.pipelineCacheDirty = true;
+      R.pipelineCacheChangedFrame = R.frame;
+      return remember(pipelines.emplace(key, std::move(p)).first->second);
+    }
+  }
+  if (rects) vk::note_rects();
   WarmPipeline warmed;
   // debug: WWHD_VK_RECIPE_KEY_DUMP=file appends the portable key (hex) of every pipeline derived for the setup's
   // preparation ("D") and of every pipeline the game asks for that the recipe database does not have ("M")
@@ -4662,7 +4723,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     case 3: case 0x12: topology = VK_PRIMITIVE_TOPOLOGY_LINE_STRIP; break;
     case 4: case 5: case 0x13: case 0x14:
       topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; break;
-    case 0x11: vk::note_rects(); topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; break;
+    case 0x11: topology = vk::kRectList; break;
     case 6: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP; break;
     default: vk::unsupported_primitive(prim);
     }
@@ -4708,8 +4769,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     break;
   case 0x11:
-    vk::note_rects();
-    topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    topology = vk::kRectList;
     break;
   case 5:
     topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
@@ -7121,7 +7181,8 @@ std::shared_ptr<PipelineRecipe> derive_guest_pipeline_recipe(const uint32_t* r, 
   case 1: topology = VK_PRIMITIVE_TOPOLOGY_POINT_LIST; break;
   case 2: topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST; break;
   case 3: case 0x12: topology = VK_PRIMITIVE_TOPOLOGY_LINE_STRIP; break;
-  case 4: case 5: case 0x11: case 0x13: case 0x14: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; break;
+  case 4: case 5: case 0x13: case 0x14: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; break;
+  case 0x11: topology = vk::kRectList; break;
   case 6: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP; break;
   default: return fail("primitive");
   }

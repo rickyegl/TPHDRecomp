@@ -9,13 +9,17 @@
 #include <windows.h>
 #include <tlhelp32.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <set>
+#include <string>
 #include <thread>
+#include <vector>
 
 #include "../crash_addr.h"
+#include "../gfx/renderer.h"
 #include "../runtime.h"
 
 namespace hw_watch {
@@ -84,7 +88,50 @@ void arm_thread(unsigned long tid) {
     if (g_host) arm(tid);
 }
 
+// WWHD_MEM_FIND=TEXT@FRAME[,TEXT@FRAME...]: at TV frame FRAME, logs every guest address (committed memory
+// from 0x10000000) holding the ASCII TEXT, up to 64 of them. Finds a game global holding a known string
+// (a stage name) on a game whose symbols are unknown.
+void mem_find() {
+    const char* e = getenv("WWHD_MEM_FIND");
+    if (!e || !*e) return;
+    struct Find { std::string text; uint64_t frame; };
+    std::vector<Find> finds;
+    for (std::string s = e; !s.empty();) {
+        const size_t comma = s.find(',');
+        std::string item = s.substr(0, comma);
+        s = comma == std::string::npos ? "" : s.substr(comma + 1);
+        const size_t at = item.rfind('@');
+        if (at == std::string::npos || at == 0) continue;
+        finds.push_back({item.substr(0, at), strtoull(item.c_str() + at + 1, nullptr, 10)});
+    }
+    std::thread([finds] {
+        for (const Find& f : finds) {
+            while (render::frame_count() < f.frame) Sleep(20);
+            int hits = 0;
+            const uintptr_t lo = (uintptr_t)mem::ptr(0x10000000), hi = (uintptr_t)mem::ptr(0) + 0x100000000ull;
+            for (uintptr_t a = lo; a < hi && hits < 64;) {
+                MEMORY_BASIC_INFORMATION mi{};
+                if (!VirtualQuery((const void*)a, &mi, sizeof mi)) break;
+                const uintptr_t end = std::min<uintptr_t>((uintptr_t)mi.BaseAddress + mi.RegionSize, hi);
+                if (mi.State == MEM_COMMIT && !(mi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) {
+                    const char* p = (const char*)a;
+                    const size_t n = end - a;
+                    for (size_t i = 0; i + f.text.size() <= n && hits < 64; i++)
+                        if (p[i] == f.text[0] && !memcmp(p + i, f.text.data(), f.text.size())) {
+                            LOG("[mem find] \"%s\" at guest %08X (frame %llu)", f.text.c_str(),
+                                (uint32_t)(a + i - (uintptr_t)mem::ptr(0)), (unsigned long long)render::frame_count());
+                            hits++;
+                        }
+                }
+                a = end;
+            }
+            if (!hits) LOG("[mem find] \"%s\" not found (frame %llu)", f.text.c_str(), (unsigned long long)render::frame_count());
+        }
+    }).detach();
+}
+
 void start() {
+    mem_find();
     const char* e = getenv("WWHD_HW_WATCH");
     if (!e || !*e) return;
     char* end = nullptr;

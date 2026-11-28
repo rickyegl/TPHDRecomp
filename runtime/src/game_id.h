@@ -6,6 +6,7 @@ constexpr const char* kRpx = "Zelda.rpx";                 // code/<kRpx> in the 
 constexpr const char* kTitleId = "000500001019E500";
 constexpr const char* kName = "The Legend of Zelda: Twilight Princess HD";
 constexpr const char* kShortName = "TPHD";
+constexpr const char* kShortTitle = "Twilight Princess HD";  // window and message box titles
 // The runtime was written for The Wind Waker HD: its gameplay layers (mods, story pages, frame
 // interpolation, editor, ...) read and call WW code and data, none of which exists in this game.
 // Off, they are skipped wherever they are wired into the HLE (they would only touch poisoned

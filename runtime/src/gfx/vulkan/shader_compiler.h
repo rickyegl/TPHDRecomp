@@ -7,7 +7,7 @@
 #include <vector>
 
 namespace gfxvk::vk {
-enum class ShaderStage { Vertex, Fragment, Compute };
+enum class ShaderStage { Vertex, Fragment, Compute, Geometry };  // (Geometry: GX2 RECTS, rects.h)
 struct ShaderCompileResult {
     std::vector<uint32_t> words;
     std::string error;

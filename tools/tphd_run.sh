@@ -8,4 +8,4 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 secs="$1"; log="$2"; shift 2
 mkdir -p "$here/run"
 cd "$here/run"
-timeout "$secs" env "$@" ../build/win/wwhd.exe --game ../game --save ./save > "$log" 2>&1 || true
+timeout "$secs" env "$@" ../build/win/tphd.exe --game ../game --save ./save > "$log" 2>&1 || true

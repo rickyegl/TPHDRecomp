@@ -22,6 +22,7 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include "game_id.h"
 #include "state_load_result.h"
 #include "mods/fast_forward.h"
 #include "mods/story_store.h"
@@ -371,6 +372,7 @@ std::string stage_name() {
         uint32_t a = (uint32_t)strtoul(e, nullptr, 16);
         return std::string((const char*)mem::ptr(a), strnlen((const char*)mem::ptr(a), 8));
     }
+    if (!game_id::kWwLayers) return "";  // TODO TPHD: TP's own start stage (kStageName is WW's)
     const char* p = (const char*)mem::ptr(kStageName);
     size_t n = strnlen(p, 8);
     for (size_t i = 0; i < n; i++)

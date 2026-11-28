@@ -119,3 +119,28 @@ Entries are only ever appended; earlier entries are never edited. Newest at the 
 - Scripted input (WWHD_PRESS=from-to:bits in TV frames; TP runs at 30 fps) reaches the title screen
   ("PRESS START", logo over the castle demo), Choose a Quest Log, Enter Name, Enter Horse Name: all 2D layouts
   and fonts render.
+- Boot 26 (240 s, A pressed every 300 frames): a new quest starts the opening at the Ordon spring (Rusl and
+  Link); 3D scene, characters and dialogue boxes ("A Next") render; no crash, no unknown import.
+
+## 2026-11-28 (6) Gameplay in Ordon, settings overlay, RECTS, rename start
+
+- Boot 27 (A every 150 frames): past the opening into player control in Ordon Village at frame 9000 (Link,
+  hearts, minimap, rupees, button HUD, an NPC with a talk marker). Then a crash: an Xbox controller was
+  connected, the settings overlay opened (controller setup) and its Saves tab read the stage name at WW's
+  address (ss::stage_name, poisoned). stage_name() is "" for TP until TP's own is known (in_gameplay false).
+  All eight overlay tabs then opened in game (WWHD_TEST_OVERLAY=open:<tab>@2500) without a crash.
+- Config/user folder: was %APPDATA%\WWHD (the Wind Waker port's). Now %APPDATA%\TPHD (~/.config/tphd,
+  ~/Library/Application Support/TPHD). (%APPDATA%\WWHD was created by these test runs only: ModManager and
+  shader-prebuild folders, made today.)
+- Rename (user-visible part): program tphd.exe (CMake target still wwhd), Windows version info "Twilight
+  Princess HD, native PC port", window title, message boxes, boot log line and settings.ini header from
+  game_id::kName / kShortTitle. Not renamed: WWHD_* environment variables (~70k references; debug and test
+  switches), internal identifiers, the WW setup/launcher, release CI and mod tooling (WW-only for now).
+- GX2 RECTS emulated (gfx/vulkan/rects.{h,cpp}): RECTS draws carry their own topology value (kRectList),
+  their pipeline is made at once with a geometry stage generated from the vertex shader's SPIR-V outputs
+  (reflection: located outputs with flat/noperspective, gl_PointSize/ClipDistance), which emits the corner
+  opposite the longest side, the other two, and the fourth (a + b - corner). geometryShader feature enabled.
+  Without the feature: the old half-rectangle fallback. Seen: one vertex shader in a title-to-gameplay run.
+- The black sharp-edged slab over Hyrule Field in the title demo (frame 900) remains: not RECTS.
+- Audio: WWHD_AUDIO_DUMP of 400 s is non-silent throughout (peaks 2-8k/32k in the title and opening).
+- New debug aid WWHD_MEM_FIND=TEXT@FRAME (hw_watch_win.cpp): guest addresses holding a string.

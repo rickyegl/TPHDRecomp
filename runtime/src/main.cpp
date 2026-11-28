@@ -643,7 +643,7 @@ int main(int argc, char** argv) {
         });
     }
     // which build on which system: also in crash logs (their last log lines)
-    LOG("[boot] Wind Waker HD %s (%s)%s%s, %s", build::version(), build::commit(), *build::variant() ? " " : "",
+    LOG("[boot] %s %s (%s)%s%s, %s", game_id::kShortTitle, build::version(), build::commit(), *build::variant() ? " " : "",
         build::variant(), reporthdr::os_description().c_str());
     if (!g_start_folder_note.empty()) LOG("[boot] %s", g_start_folder_note.c_str());
 #if defined(__linux__) && !defined(__ANDROID__)

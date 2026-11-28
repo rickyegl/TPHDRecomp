@@ -8,11 +8,12 @@
 #include <cstdio>
 
 namespace gfxvk::vk {
-// GX2 RECTS (0x11): three corners per rectangle, the GPU makes the fourth. Not emulated yet (needs a
-// geometry stage, as Cemu does): drawn as a triangle list, the first half of each rectangle.
+// GX2 RECTS (0x11): three corners per rectangle, the GPU makes the fourth (rects.h: a geometry stage).
+// Without one (no geometryShader device feature, the setup's recipes): a triangle list, the first half
+// of each rectangle.
 inline void note_rects() {
   static bool logged = false;
-  if (!logged) { logged = true; fprintf(stderr, "[vulkan] GX2 RECTS drawn as triangles (half of each rectangle; not emulated yet)\n"); }
+  if (!logged) { logged = true; fprintf(stderr, "[vulkan] GX2 RECTS drawn as triangles (half of each rectangle: no geometry stage)\n"); }
 }
 [[noreturn]] inline void unsupported_primitive(uint32_t prim) {
   exception_report::raise("unsupported Vulkan primitive 0x" + [&] { char b[16]; snprintf(b, sizeof b, "%X", prim); return std::string(b); }());

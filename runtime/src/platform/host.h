@@ -239,8 +239,8 @@ inline const std::string& portable_user_dir() {
 inline bool portable() { return !portable_user_dir().empty(); }
 // Shared Linux/Android XDG resolution; Android supplies its external app config root.
 inline std::string xdg_config_dir(const char* xdg, const char* home) {
- if(xdg)return std::string(xdg)+"/wwhd";
- return std::string(home?home:".")+"/.config/wwhd";
+ if(xdg)return std::string(xdg)+"/tphd";  // (WW: wwhd; separate settings per game)
+ return std::string(home?home:".")+"/.config/tphd";
 }
 inline std::string config_dir() {
 #ifdef _WIN32
@@ -250,9 +250,9 @@ inline std::string config_dir() {
 #endif
  if(portable()) return portable_user_dir();
 #ifdef __APPLE__
- const char* home=getenv("HOME");return std::string(home?home:".")+"/Library/Application Support/WWHD";
+ const char* home=getenv("HOME");return std::string(home?home:".")+"/Library/Application Support/TPHD";
 #elif defined(_WIN32)
- const auto root=environment_utf8(L"APPDATA");return (root.empty()?std::string("."):root)+"/WWHD";
+ const auto root=environment_utf8(L"APPDATA");return (root.empty()?std::string("."):root)+"/TPHD";
 #else
  return xdg_config_dir(getenv("XDG_CONFIG_HOME"),getenv("HOME"));
 #endif

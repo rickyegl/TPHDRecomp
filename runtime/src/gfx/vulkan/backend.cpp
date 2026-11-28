@@ -1,3 +1,4 @@
+#include "game_id.h"
 #include "../gamepad_backdrop.h"
 #include "latency_test.h"
 #include "gamepad_backdrop.h"
@@ -2722,7 +2723,7 @@ static void fall_back_to_automatic_gpu(const std::string& why) {
 #ifdef WWHD_SDL_HOST
     const char* hidden = getenv("WWHD_HIDDEN_WINDOWS");
     if (!hidden || !*hidden || !strcmp(hidden, "0"))
-      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Wind Waker HD",
+      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, game_id::kShortTitle,
                                "Your chosen GPU couldn't show the picture. The game now uses the automatic "
                                "choice again: please start it again.", nullptr);
 #endif
@@ -5160,6 +5161,7 @@ static void init_device(std::vector<const char *> extensions,
   } else if (!available.depthClamp)
     LOG("[vulkan] device has no depth clamp: emulated in vertex shaders");
   enabled.depthBiasClamp = available.depthBiasClamp;
+  enabled.geometryShader = available.geometryShader;  // GX2 RECTS (rects.h)
   enabled.shaderClipDistance = available.shaderClipDistance;
   enabled.shaderCullDistance = available.shaderCullDistance;
   enabled.fillModeNonSolid = available.fillModeNonSolid;
@@ -5605,7 +5607,7 @@ void init() {
 #endif
                                       (hidden_windows() ? SDL_WINDOW_HIDDEN : 0);
 #endif
-  R.tv.window = SDL_CreateWindow("Wind Waker HD — Vulkan", 1280, 720, windowFlags);
+  R.tv.window = SDL_CreateWindow((std::string(game_id::kShortTitle) + " — Vulkan").c_str(), 1280, 720, windowFlags);
   if (!R.tv.window)
     exception_report::raise(SDL_GetError());
 #ifdef WWHD_HDR_OUTPUT
@@ -6294,7 +6296,7 @@ void run_main_loop() {
       char title[160];
       int mode = interp::mode();
       std::snprintf(title, sizeof title,
-          "The Legend of Zelda: The Wind Waker HD (Vulkan) — %.0f fps%s%s · %gx%s",
+          "%s (Vulkan) — %.0f fps%s%s · %gx%s", game_id::kName,
           double(frames - titleFrames) / elapsed,
           mode ? " · " : "", mode ? interp::mode_name() : "",
           double(requested_res_scale()), fxaa_enabled() ? " · FXAA" : "");

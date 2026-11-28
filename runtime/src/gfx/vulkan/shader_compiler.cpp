@@ -78,6 +78,7 @@ ShaderCompileResult execute(const std::string& source, ShaderStage stage, uint64
     case ShaderStage::Vertex: language = EShLangVertex; break;
     case ShaderStage::Fragment: language = EShLangFragment; break;
     case ShaderStage::Compute: language = EShLangCompute; break;
+    case ShaderStage::Geometry: language = EShLangGeometry; break;
     default: throw std::runtime_error("invalid shader compiler stage");
     }
     ShaderCompileResult result;

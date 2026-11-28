@@ -1953,6 +1953,34 @@ HLE(gx2, GX2SetClearDepthStencil) {
     db->clearDepth = farg(c, 0);
     db->clearStencil = arg(c, 1) & 0xFF;
 }
+HLE(gx2, GX2SetClearDepth) { ((GX2::GX2DepthBuffer*)mem::ptr(arg(c, 0)))->clearDepth = farg(c, 0); }
+HLE(gx2, GX2SetClearStencil) { ((GX2::GX2DepthBuffer*)mem::ptr(arg(c, 0)))->clearStencil = arg(c, 1) & 0xFF; }
+extern "C" void imp_gx2_GX2CopySurface(Cpu* c);
+// GX2CopySurfaceEx(src, srcMip, srcSlice, dst, dstMip, dstSlice, numRects, srcRects, dstPoints): Twilight Princess
+// copies whole surfaces with it; rectangles are not emulated yet (the whole level is copied, a partial copy logged)
+HLE(gx2, GX2CopySurfaceEx) {
+    static int logged = 0;
+    if (arg(c, 6) > 1 && logged++ < 16) LOG("[gx2] GX2CopySurfaceEx with %u rectangles: whole level copied", arg(c, 6));
+    imp_gx2_GX2CopySurface(c);
+}
+// GX2ConvertDepthBufferToTextureSurface(depthBuffer, surface, mip, slice): the depth buffer's own surface (its first
+// member) copied into the texture surface
+HLE(gx2, GX2ConvertDepthBufferToTextureSurface) {
+    const uint32_t db = arg(c, 0), dst = arg(c, 1), mip = arg(c, 2), slice = arg(c, 3);
+    c->r[3] = db, c->r[4] = mip, c->r[5] = slice, c->r[6] = dst, c->r[7] = mip, c->r[8] = slice;
+    imp_gx2_GX2CopySurface(c);
+}
+// GX2AllocateTilingApertureEx(surface, level, slice, endian, handleOut, addrOut): a linear CPU view of a tiled
+// surface. Not emulated yet: the surface's own image is handed out (right for linear surfaces), and logged.
+HLE(gx2, GX2AllocateTilingApertureEx) {
+    const uint32_t surf = arg(c, 0);
+    static int logged = 0;
+    if (logged++ < 16) LOG("[gx2] GX2AllocateTilingApertureEx(surface %08X tile mode %u level %u): image handed out as is",
+                           surf, ld32(surf + 0x30), arg(c, 1));
+    st32(arg(c, 4), 1);
+    st32(arg(c, 5), arg(c, 1) ? ld32(surf + 0x28) : ld32(surf + 0x24));
+}
+HLE(gx2, GX2FreeTilingAperture) {}
 HLE(gx2, GX2CopySurface) {
     NATIVE_COVERAGE(kCopy, c->lr, 1, 0);
     // debug: WWHD_COPYDBG=1 logs each copy as issued (thread, caller, source and destination images)
@@ -2149,6 +2177,7 @@ HLE(gx2, GX2GetSwapStatus) {
     if (arg(c, 3)) st64(arg(c, 3), timebase::guest_now());
 }
 HLE(gx2, GX2SetSwapInterval) { g_swap_interval = std::max<uint32>(arg(c, 0), 1); }
+namespace gx2 { uint32_t swap_interval() { return g_swap_interval; } }  // GX2GetSwapInterval (gx2_tphd.cpp)
 HLE(gx2, GX2WaitForVsync) {
 #ifdef WWHD_VK_SMOOTH
     struct VsyncRow {  // (gfx/vulkan/frame_breakdown.h)

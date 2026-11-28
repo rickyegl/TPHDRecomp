@@ -4,6 +4,7 @@
 // Online services (Miiverse, SpotPass, accounts) report "unavailable".
 #include "../crashrec.h"
 #include "../runtime.h"
+#include "../game_id.h"
 #include "../input.h"
 #include "../controller_reapply.h"
 #include "../mods/story_notebook.h"
@@ -110,31 +111,33 @@ HLE(vpad, VPADRead) {
     interp::trace_read("VPAD");
     // frame interpolation: the read after a logic pass repeats the last sample (interp.cpp)
     static input::PadState last_p;
-    const bool repeat = interp::repeat_input();
+    const bool repeat = game_id::kWwLayers && interp::repeat_input();
     input::PadState p = repeat ? last_p : crashrec::read(0);  // live input, recorded/replayed by crash recovery
-    if (!repeat && latency_test::on()) latency_test::pad(p.buttons, p.ly);  // (test: latency_test.h)
-    if (!repeat) mods::one_screen_pad(p);  // One screen: Minus pauses as Plus (Off-TV Play has no TV to switch to)
-    if (!repeat) mods::pad_play_rules(p);  // L and d-pad down by whether Link plays (input_map::play_buttons)
-    mods::guest_gamepad_touch(p, repeat);  // a finger on a code mod's GamePad claim is the mod's only
-    const uint32_t live_virt = p.virt;  // the virtual inputs (Jump, moon jump) as read now: not on a stale repeat
-    const bool live = !repeat;
-    if (!input::pro_controller()) mods::item_ring_pad(p, repeat);  // X / Y / R: tap, or hold for the item ring
-    if (!input::pro_controller()) mods::context_touch_pad(p, repeat);  // touch play: items by tap, put-away, ZL latch
-    if (!input::pro_controller()) mods::touch_talk_pad(p, repeat);  // talks, answers, shops by touch; hold to go on
-    if (!input::pro_controller()) mods::guest_pad_filter(c, p, repeat);  // code mods: their touches and input filters
-    last_p = p;
-    story_notebook::pad(p, c);  // the story notebook's page takes the controller while it is open
-    story_scenes::mute(p);
-    story_bag::pad(p, c);       // then the Delivery Bag's extra pages (mod items), while open
-    game_settings_page::pad(p, c);  // the settings page in the item menu (left of the items), while open
-    link_appearance::pad(p, c);     // the colour page of Link's look (mods/link_appearance.h), while open
-    if (!repeat) menu_sounds::service(c);  // the Settings overlay's menu sounds, through the game (menu_sounds.h)
-    player_name::service(c);  // a new name for Link (settings page or Settings window) goes in here, on the game's thread
-    long_name::service(c);    // save file names over 8 characters (mods/long_name.h)
-    if (!input::pro_controller()) mods::moon_jump_input(p);
-    if (!input::pro_controller()) mods::move_speed_input(p.buttons);
-    if (!input::pro_controller() && live) mods::jump_input(live_virt);
-    if (!input::pro_controller()) mods::fast_forward_input(p.buttons);
+    if (game_id::kWwLayers) {  // the Wind Waker HD layers (game_id.h)
+        if (!repeat && latency_test::on()) latency_test::pad(p.buttons, p.ly);  // (test: latency_test.h)
+        if (!repeat) mods::one_screen_pad(p);  // One screen: Minus pauses as Plus (Off-TV Play has no TV to switch to)
+        if (!repeat) mods::pad_play_rules(p);  // L and d-pad down by whether Link plays (input_map::play_buttons)
+        mods::guest_gamepad_touch(p, repeat);  // a finger on a code mod's GamePad claim is the mod's only
+        const uint32_t live_virt = p.virt;  // the virtual inputs (Jump, moon jump) as read now: not on a stale repeat
+        const bool live = !repeat;
+        if (!input::pro_controller()) mods::item_ring_pad(p, repeat);  // X / Y / R: tap, or hold for the item ring
+        if (!input::pro_controller()) mods::context_touch_pad(p, repeat);  // touch play: items by tap, put-away, ZL latch
+        if (!input::pro_controller()) mods::touch_talk_pad(p, repeat);  // talks, answers, shops by touch; hold to go on
+        if (!input::pro_controller()) mods::guest_pad_filter(c, p, repeat);  // code mods: their touches and input filters
+        last_p = p;
+        story_notebook::pad(p, c);  // the story notebook's page takes the controller while it is open
+        story_scenes::mute(p);
+        story_bag::pad(p, c);       // then the Delivery Bag's extra pages (mod items), while open
+        game_settings_page::pad(p, c);  // the settings page in the item menu (left of the items), while open
+        link_appearance::pad(p, c);     // the colour page of Link's look (mods/link_appearance.h), while open
+        if (!repeat) menu_sounds::service(c);  // the Settings overlay's menu sounds, through the game (menu_sounds.h)
+        player_name::service(c);  // a new name for Link (settings page or Settings window) goes in here, on the game's thread
+        long_name::service(c);    // save file names over 8 characters (mods/long_name.h)
+        if (!input::pro_controller()) mods::moon_jump_input(p);
+        if (!input::pro_controller()) mods::move_speed_input(p.buttons);
+        if (!input::pro_controller() && live) mods::jump_input(live_virt);
+        if (!input::pro_controller()) mods::fast_forward_input(p.buttons);
+    }
     if (input::pro_controller()) {
         // GamePad on the table: screen and touch only. Not yet while the game still reads it and is
         // being switched to the Pro Controller (controller_reapply::holds_gamepad, issue #330)

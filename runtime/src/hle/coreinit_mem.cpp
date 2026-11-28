@@ -108,10 +108,19 @@ uint32_t g_default_heap = 0, g_mem1_heap = 0, g_fg_heap = 0;
 
 constexpr uint32_t kHeapHeader = 0x40;
 
+// MEMHeapHead fields games read directly: +0x18 heapStart, +0x1C heapEnd (TP builds its own page
+// allocator over the MEM1 and foreground-bucket base heaps from them). The list fields stay zero.
+void write_heap_head(uint32_t head, uint32_t start, uint32_t end) {
+    for (uint32_t o = 4; o < 0x18; o += 4) st32(head + o, 0);
+    st32(head + 0x18, start);
+    st32(head + 0x1C, end);
+}
+
 uint32_t create_exp(uint32_t start, uint32_t size) {
     auto* h = new ExpHeap();
     h->init(start + kHeapHeader, start + size);
     st32(start, 0x45585048);  // "EXPH"
+    write_heap_head(start, start + kHeapHeader, start + size);
     g_exp[start] = h;
     return start;
 }
@@ -119,6 +128,7 @@ uint32_t create_exp(uint32_t start, uint32_t size) {
 uint32_t create_frm(uint32_t start, uint32_t size) {
     auto* h = new FrmHeap{start + kHeapHeader, start + size, start + kHeapHeader, start + size};
     st32(start, 0x46524D48);  // "FRMH"
+    write_heap_head(start, start + kHeapHeader, start + size);
     g_frm[start] = h;
     return start;
 }

@@ -4,8 +4,19 @@
 #include <cstring>
 #include <stdexcept>
 #include <vector>
+#include <string>
+#include <cstdio>
 
 namespace gfxvk::vk {
+// GX2 RECTS (0x11): three corners per rectangle, the GPU makes the fourth. Not emulated yet (needs a
+// geometry stage, as Cemu does): drawn as a triangle list, the first half of each rectangle.
+inline void note_rects() {
+  static bool logged = false;
+  if (!logged) { logged = true; fprintf(stderr, "[vulkan] GX2 RECTS drawn as triangles (half of each rectangle; not emulated yet)\n"); }
+}
+[[noreturn]] inline void unsupported_primitive(uint32_t prim) {
+  exception_report::raise("unsupported Vulkan primitive 0x" + [&] { char b[16]; snprintf(b, sizeof b, "%X", prim); return std::string(b); }());
+}
 // Emit the same uint32 stream as the original draw conversion. Native guest
 // indices remain on their existing upload path; this helper owns no GPU state.
 template<class Read>
@@ -17,8 +28,8 @@ void expand_indices(uint32_t prim, uint32_t count, bool indexed,
   case 0x13: n = size_t(count / 4) * 6; break;
   case 0x14: n = count >= 4 ? size_t((count - 2) / 2) * 6 : 0; break;
   case 0x12: n = size_t(count) + 1; break;
-  case 1: case 2: case 3: case 4: case 6: break;
-  default: exception_report::raise("unsupported Vulkan primitive");
+  case 1: case 2: case 3: case 4: case 6: case 0x11: break;
+  default: unsupported_primitive(prim);
   }
   // Preserve the original empty-conversion indexed fallback (short fan).
   if (!n && indexed) n = count;

@@ -1244,6 +1244,203 @@ HLE(coreinit, OSWaitEventWithTimeout) {
     const auto simulation_deadline = timebase::simulation_now() + arg64(c, 5);
     ret(c, event_wait(arg(c, 0), &deadline, &simulation_deadline));
 }
+// OSSignalEventAll: every waiter wakes; a manual event also stays signaled, an auto event does not
+HLE(coreinit, OSSignalEventAll) {
+    HEvent* ev = g_events.get(arg(c, 0));
+    {
+        std::lock_guard<std::mutex> lk(ev->m);
+        if (!ev->auto_reset || ev->waiters.empty()) ev->signaled = true;
+        for (HostThread* w : ev->waiters) w->woken = true;
+        ev->waiters.clear();
+    }
+    ev->cv.notify_all();
+}
+
+// ---------------------------------------------------------------- Twilight Princess HD: more Cafe OS objects
+// OSSemaphore (tag "sSpH", count at +0x0C as in Cafe OS): wait takes one unit, blocking while there is none, and
+// returns the count before; signal adds one and returns the count before.
+struct HSemaphore {
+    std::mutex m;
+    std::condition_variable cv;
+    int32_t count = 0;
+};
+static ObjTable<HSemaphore> g_semaphores;
+static constexpr uint32_t kSemCount = 0x0C;
+HLE(coreinit, OSInitSemaphore) {
+    HSemaphore* s = g_semaphores.get(arg(c, 0));
+    {
+        std::lock_guard<std::mutex> lk(s->m);
+        s->count = (int32_t)arg(c, 1);
+    }
+    s->cv.notify_all();
+    st32(arg(c, 0), 0x73537048);  // "sSpH"
+    st32(arg(c, 0) + 4, 0);
+    st32(arg(c, 0) + kSemCount, arg(c, 1));
+}
+HLE(coreinit, OSInitSemaphoreEx) {
+    HSemaphore* s = g_semaphores.get(arg(c, 0));
+    {
+        std::lock_guard<std::mutex> lk(s->m);
+        s->count = (int32_t)arg(c, 1);
+    }
+    s->cv.notify_all();
+    st32(arg(c, 0), 0x73537048);
+    st32(arg(c, 0) + 4, arg(c, 2));
+    st32(arg(c, 0) + kSemCount, arg(c, 1));
+}
+HLE(coreinit, OSWaitSemaphore) {
+    HSemaphore* s = g_semaphores.get(arg(c, 0));
+    std::unique_lock<std::mutex> lk(s->m);
+    park_wait(lk, s->cv, [&] { return s->count > 0; }, W_EVENT, arg(c, 0));
+    int32_t prev = s->count--;
+    st32(arg(c, 0) + kSemCount, (uint32_t)s->count);
+    ret(c, (uint32_t)prev);
+}
+HLE(coreinit, OSTryWaitSemaphore) {
+    HSemaphore* s = g_semaphores.get(arg(c, 0));
+    std::lock_guard<std::mutex> lk(s->m);
+    int32_t prev = s->count;
+    if (s->count > 0) s->count--;
+    st32(arg(c, 0) + kSemCount, (uint32_t)s->count);
+    ret(c, (uint32_t)prev);
+}
+HLE(coreinit, OSSignalSemaphore) {
+    HSemaphore* s = g_semaphores.get(arg(c, 0));
+    int32_t prev;
+    {
+        std::lock_guard<std::mutex> lk(s->m);
+        prev = s->count++;
+        st32(arg(c, 0) + kSemCount, (uint32_t)s->count);
+    }
+    s->cv.notify_all();
+    ret(c, (uint32_t)prev);
+}
+HLE(coreinit, OSGetSemaphoreCount) {
+    HSemaphore* s = g_semaphores.get(arg(c, 0));
+    std::lock_guard<std::mutex> lk(s->m);
+    ret(c, (uint32_t)s->count);
+}
+
+// OSCond (tag "cNdV"): OSWaitCond releases the mutex completely (whatever its recursion count), waits for a
+// signal, then takes the mutex back with the same count. OSSignalCond wakes every waiter, as Cafe OS does
+// (OSWakeupThread on the condition's queue).
+struct HCond {
+    std::mutex m;
+    std::condition_variable cv;
+    uint64_t gen = 0;
+};
+static ObjTable<HCond> g_conds;
+HLE(coreinit, OSInitCond) {
+    g_conds.get(arg(c, 0));
+    st32(arg(c, 0), 0x634E6456);  // "cNdV"
+}
+HLE(coreinit, OSInitCondEx) {
+    g_conds.get(arg(c, 0));
+    st32(arg(c, 0), 0x634E6456);
+    st32(arg(c, 0) + 4, arg(c, 1));
+}
+HLE(coreinit, OSWaitCond) {
+    const uint32_t cond = arg(c, 0), mutex = arg(c, 1);
+    HCond* cv = g_conds.get(cond);
+    HMutex* mx = g_mutexes.get(mutex);
+    int saved = 1;
+    {
+        std::unique_lock<std::mutex> lk(cv->m);
+        const uint64_t gen = cv->gen;
+        {
+            std::lock_guard<std::mutex> ml(mx->m);
+            saved = mx->count > 0 ? mx->count : 1;
+            mx->owner = nullptr;
+            mx->count = 0;
+        }
+        mx->cv.notify_one();
+        park_wait(lk, cv->cv, [&] { return cv->gen != gen; }, W_EVENT, cond);
+    }
+    mutex_lock(mutex);
+    std::lock_guard<std::mutex> ml(mx->m);
+    mx->count = saved;
+}
+HLE(coreinit, OSSignalCond) {
+    HCond* cv = g_conds.get(arg(c, 0));
+    {
+        std::lock_guard<std::mutex> lk(cv->m);
+        cv->gen++;
+    }
+    cv->cv.notify_all();
+}
+
+// thread control the WW port never needed
+HLE(coreinit, OSSetThreadPriority) {
+    const uint32_t t = arg(c, 0);
+    const uint32_t prev = ld32(t + osthread::kBasePrio);
+    st32(t + osthread::kBasePrio, arg(c, 1));
+    st32(t + osthread::kEffPrio, arg(c, 1));
+    if (HostThread* ht = host_thread(t)) ht->prio = (int)arg(c, 1);
+    (void)prev;
+    ret(c, 1);
+}
+HLE(coreinit, OSIsThreadTerminated) {
+    HostThread* ht = host_thread(arg(c, 0));
+    ret(c, !ht || ht->exited.load() ? 1 : 0);
+}
+HLE(coreinit, OSDetachThread) {}
+HLE(coreinit, OSCancelThread) {
+    LOG("[thread] OSCancelThread(%08X) from lr %08X: not supported, ignored", arg(c, 0), c->lr);
+}
+// OSSuspendThread: counted. A thread that suspends itself waits here until it is continued; suspending another
+// running thread is only counted (TP's use is logged so a real need shows up).
+HLE(coreinit, OSSuspendThread) {
+    HostThread* ht = host_thread(arg(c, 0));
+    if (!ht) { ret(c, 0); return; }
+    int prev;
+    {
+        std::unique_lock<std::mutex> lk(ht->m);
+        prev = ht->suspend++;
+        st32(ht->guest + osthread::kSuspend, ht->suspend);
+        if (ht == t_self) {
+            park_wait(lk, ht->cv, [&] { return ht->suspend <= 0; }, W_SLEEPQ, arg(c, 0));
+        } else if (ht->started) {
+            static int logged = 0;
+            if (logged++ < 8) LOG("[thread] OSSuspendThread(%08X) of a running thread from lr %08X: counted only", arg(c, 0), c->lr);
+        }
+    }
+    ret(c, (uint32_t)prev);
+}
+HLE(coreinit, OSContinueThread) {  // like OSResumeThread, but to a suspend count of zero at once
+    HostThread* ht = host_thread(arg(c, 0));
+    if (!ht) { ret(c, 0); return; }
+    int prev;
+    bool start = false;
+    {
+        std::lock_guard<std::mutex> lk(ht->m);
+        prev = ht->suspend;
+        ht->suspend = 0;
+        if (!ht->started) { ht->started = true; start = true; }
+        st32(ht->guest + osthread::kSuspend, 0);
+    }
+    if (start) start_host_thread(ht);
+    ht->cv.notify_all();
+    ret(c, (uint32_t)prev);
+}
+// OSSwitchFiberEx(a0, a1, a2, a3, func, stack): runs func(a0..a3) on the given stack and returns its result
+HLE(coreinit, OSSwitchFiberEx) {
+    const uint32_t a0 = arg(c, 0), a1 = arg(c, 1), a2 = arg(c, 2), a3 = arg(c, 3), fn = arg(c, 4), stack = arg(c, 5);
+    const uint32_t save_sp = c->r[1];
+    c->r[1] = (stack & ~0xFu) - 0x10;
+    st32(c->r[1], 0);
+    uint32_t r = guest_call(c, fn, {a0, a1, a2, a3});
+    c->r[1] = save_sp;
+    ret(c, r);
+}
+HLE(coreinit, OSSwitchFiber) {
+    const uint32_t fn = arg(c, 0), stack = arg(c, 1);
+    const uint32_t save_sp = c->r[1];
+    c->r[1] = (stack & ~0xFu) - 0x10;
+    st32(c->r[1], 0);
+    uint32_t r = guest_call(c, fn, {});
+    c->r[1] = save_sp;
+    ret(c, r);
+}
 
 // OSMessageQueue: messages are 16 bytes
 struct HQueue {
@@ -1424,6 +1621,18 @@ HLE(coreinit, OSInitMessageQueue) {
     }
     hq->cv.notify_all();
     st32(q, 0x6D536751);  // "mSgQ"
+}
+HLE(coreinit, OSInitMessageQueueEx) {  // (queue, messages, count, name)
+    uint32_t q = arg(c, 0);
+    HQueue* hq = g_queues.get(q);
+    {
+        std::lock_guard<std::mutex> lk(hq->m);
+        hq->msgs.clear();
+        hq->capacity = arg(c, 2);
+    }
+    hq->cv.notify_all();
+    st32(q, 0x6D536751);
+    st32(q + 4, arg(c, 3));
 }
 HLE(coreinit, OSSendMessage) {
     HQueue* q = g_queues.get(arg(c, 0));
@@ -1704,6 +1913,14 @@ static void arm_alarm(uint32_t alarm, uint64_t when, uint64_t period, uint32_t c
         std::thread(alarm_thread).detach();
     }
     uint64_t s = g_next_serial++;
+    {  // debug: WWHD_TRACE_ALARMS=n logs the first n alarms armed
+        static int trace = getenv("WWHD_TRACE_ALARMS") ? atoi(getenv("WWHD_TRACE_ALARMS")) : 0;
+        if (trace > 0) {
+            trace--;
+            const uint64_t now = timebase::simulation_now();
+            LOG("[alarm] arm %08X cb %08X in %lld ticks, period %llu", alarm, cb, (long long)(when - now), (unsigned long long)period);
+        }
+    }
     g_alarm_serial[alarm] = s;
     g_alarm_queue.emplace(when, Alarm{t_self ? t_self->core : 1u, alarm, when, period, cb, s});
     g_alarm_cv.notify_all();
@@ -1714,6 +1931,11 @@ static void arm_alarm(uint32_t alarm, uint64_t when, uint64_t period, uint32_t c
 HLE(coreinit, OSCreateAlarm) {
     memset(mem::ptr(arg(c, 0)), 0, 0x58);
     st32(arg(c, 0), 0x614C724D);  // "aLrM"
+}
+HLE(coreinit, OSCreateAlarmEx) {  // (alarm, name)
+    memset(mem::ptr(arg(c, 0)), 0, 0x58);
+    st32(arg(c, 0), 0x614C724D);
+    st32(arg(c, 0) + 4, arg(c, 1));
 }
 HLE(coreinit, OSSetAlarm) {
     uint32_t alarm = arg(c, 0), cb = c->r[7];

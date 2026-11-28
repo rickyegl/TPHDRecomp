@@ -63,3 +63,8 @@ ERREULA(ErrEulaDrawTV__3RplFv) {}
 ERREULA(ErrEulaDrawDRC__3RplFv) {}
 ERREULA(ErrEulaIsSelectCursorActive__3RplFv) { ret(c, 0); }
 ERREULA(ErrEulaSetControllerRemo__3RplFQ3_2nn7erreula14ControllerType) {}
+// Twilight Princess HD: the version of the error viewer it was built for, its sound on appearing,
+// and a jump to another title (eShop/manual links from an error) -- nothing to do without a viewer.
+ERREULA(ErrEulaSetVersion__3RplFi) {}
+ERREULA(ErrEulaPlayAppearSE__3RplFb) {}
+ERREULA(ErrEulaJump__3RplFPCcUi) { LOG("[erreula] jump to %s (ignored)", arg(c, 0) ? (const char*)mem::ptr(arg(c, 0)) : "?"); }

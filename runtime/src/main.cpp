@@ -72,6 +72,7 @@ extern "C" unsigned g_mod_hook_count;  // mods/guest_mods.cpp: set by a game-cod
 #include "mods/save_backup.h"
 #include "mods/save_folder.h"
 #include "runtime.h"
+#include "game_id.h"
 #include "mods/story_world_arrival.h"
 #include "overlay/editor_panel.h"
 #include "overlay/randomizer_tab.h"
@@ -710,14 +711,14 @@ int main(int argc, char** argv) {
         std::error_code ec;
         installs.push_back(std::filesystem::current_path(ec));
         installs.push_back(std::filesystem::absolute(config::game_dir, ec).parent_path());
-        if (!randomizer_files.empty() && std::filesystem::is_regular_file(std::filesystem::path(randomizer_files) / "code" / "cking.rpx", ec)) {
+        if (!randomizer_files.empty() && std::filesystem::is_regular_file(std::filesystem::path(randomizer_files) / "code" / game_id::kRpx, ec)) {
             randomizer::overlay_root() = randomizer_files;  // (checked against the build's identity below)
             LOG("[randomizer] seed files: %s over %s", randomizer_files.c_str(), config::game_dir.c_str());
             installs.clear();
         }
         for (const auto& install : installs) {
             const auto overlay = randomizer::overlay_directory(install);
-            if (!overlay.empty() && std::filesystem::is_regular_file(overlay / "code" / "cking.rpx", ec)) {
+            if (!overlay.empty() && std::filesystem::is_regular_file(overlay / "code" / game_id::kRpx, ec)) {
                 randomizer::overlay_root() = overlay.string();
                 LOG("[randomizer] seed files: %s over %s", randomizer::overlay_root().c_str(), config::game_dir.c_str());
                 break;
@@ -939,7 +940,7 @@ int main(int argc, char** argv) {
 
     uint32_t argv_arr = mem::runtime_alloc(16);
     uint32_t arg0 = mem::runtime_alloc(16);
-    mem::write_cstr(arg0, "cking.rpx", 16);
+    mem::write_cstr(arg0, game_id::kRpx, 16);
     st32(argv_arr, arg0);
     // the game runs on its own threads; the process main thread belongs to the window system
     const std::string shader_renderer = render::requested() == render::Api::Metal ? "metal" : "vulkan";

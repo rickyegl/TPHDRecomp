@@ -73,20 +73,30 @@ static inline int guest_code_unchanged(uint32_t a) {
 static inline int guest_data_valid(uint32_t a) {
     return guest_in_bounds(a, g_guest_data_lo, g_guest_data_hi);
 }
-static inline void guest_bad_address(uint32_t a, const char* kind) {
-    fprintf(stderr, "[%s] unmapped canonical %s address %08X\n", g_guest_build_name, kind, a);
-    abort();
+/* An address that does not exist in this build. The Twilight Princess HD port still carries code written for
+ * The Wind Waker HD, whose addresses are all invalid here (tools/recomp/builds.py): such an address is not an
+ * error until it is used, so it maps to the poison window GUEST_POISON_BASE.. (kept inaccessible by mem::init,
+ * runtime/src/core.cpp), keeping the low 20 bits; any access then faults at a recognisable guest address
+ * FFFxxxxx instead of touching unrelated memory. The first few per source file are logged. */
+#define GUEST_POISON_BASE 0xFFF00000u
+static inline uint32_t guest_bad_address(uint32_t a, const char* kind) {
+    static int logged = 0;
+    if (logged < 4) {
+        logged++;
+        fprintf(stderr, "[%s] canonical %s address %08X does not exist in this game: poisoned\n", g_guest_build_name, kind, a);
+    }
+    return GUEST_POISON_BASE | (a & 0x000FFFFFu);
 }
 
 /* canonical code address -> this build's */
 static inline uint32_t guest_code(uint32_t canon) {
-    if (!guest_code_valid(canon)) guest_bad_address(canon, "code");
+    if (!guest_code_valid(canon)) return guest_bad_address(canon, "code");
     return guest_shift(g_guest_code_steps, g_guest_code_step_count, canon);
 }
 
 /* canonical data address -> this build's */
 static inline uint32_t guest_data(uint32_t canon) {
-    if (!guest_data_valid(canon)) guest_bad_address(canon, "data");
+    if (!guest_data_valid(canon)) return guest_bad_address(canon, "data");
     return guest_shift(g_guest_data_steps, g_guest_data_step_count, canon);
 }
 

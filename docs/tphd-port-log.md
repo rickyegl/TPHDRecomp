@@ -1,0 +1,106 @@
+# Twilight Princess HD port — process log (append-only)
+
+Entries are only ever appended; earlier entries are never edited. Newest at the bottom.
+
+## 2026-11-28 — Session 1: orientation
+
+- Repo: `rickyegl/TPHDRecomp`.
+  It is a verbatim copy of ZeldaWWHDRecomp at `ee0e94d7` (v0.5.3). The `decomp` submodule still points at
+  `ZeldaWWHDDecomp/wwhd` (WW only; no TP HD decompilation exists, so the decomp build is out of scope).
+- Decisions from the owner: toolchain via MSYS2 pacman; commit locally, never push;
+  goal = full playable TP HD + rename wwhd -> tphd throughout.
+- Game image: `ZeldaWWHDRecomp/game/Legend of Zelda, The - Twilight Princess HD (USA) (En,Fr,Es) (Rev 2).wua`
+  (Cemu ZArchive; Rev 2 = latest update merged).
+- Machine: Windows 11, 24 threads. C: nearly full (17 GB), D: 91 GB free, J: 524 GB free.
+  No clang/cmake on PATH; VS 2022/18 present without clang. Installed a fresh MSYS2 CLANG64 toolchain
+  and the clang64 toolchain (clang, lld, cmake, ninja, python+pycryptodome, vulkan, glslang, shaderc, sdl3,
+  lz4, zlib, zstd).
+- Architecture recap (from docs/how-it-works.md): `tools/recomp/recomp.py` translates every PPC function of the
+  RPX into C (`build/gen/code_*.c`, `f_XXXXXXXX(Cpu*)`); guest memory at host `0x200000000000+ea`; Cafe OS HLE
+  in `runtime/src/hle` + `threads.cpp`; GX2 reimplemented natively (`runtime/src/gx2`) with Metal/Vulkan
+  backends (`runtime/src/gfx`) and Cemu's vendored Latte shader decompiler.
+- Game coupling measured: hook lists `tools/recomp/hooks*.txt` (WW USA addresses), build identity in
+  `tools/recomp/builds.py` (WW SHA-256/title id), 61 runtime files define `hook_XXXXXXXX`/`site_XXXXXXXX`
+  (interp*, mods/, aspect, fonts, text, camera...). Generic parts: recompiler core (analyze/ppc2c), loader
+  (core.cpp), threads, hle/, gx2/, gfx/, platform/.
+- Plan: (1) extract TP HD RPX; (2) make the recompiler game-agnostic for TP (new build identity, empty TP hook
+  lists) and fix whatever instructions/patterns TP's RPX adds; (3) build a runtime with all WW-specific layers
+  compiled out; (4) fill HLE imports TP needs; (5) boot to title, then gameplay; (6) rename wwhd -> tphd.
+
+## 2026-11-28 — Extraction and first recompile
+
+- Extracted the .wua with a Python port of `tools/wudextract/zarchive.cpp` (scratch script, uses `zstandard`):
+  4,488 files into `game/` (code/content/meta). The archive is one merged folder `0000000000000000_v0` that also
+  holds a stray system title's `code/app.xml`, `code/cos.xml`, `meta/iconTex.tga`, `meta/meta.xml`
+  (title 0005001010060000); those duplicates were skipped (first copy kept).
+- Game: title `000500001019E500`, title_version 81 (0x51), sdk 21213. Executable `code/Zelda.rpx`,
+  SHA-256 `28922198517578c9261ac0b0b04a586252033d3bbcf7980b79e37638775b12a9`.
+- Imports: 342 (coreinit 154, gx2 99, nn_nfp 22, nn_olv 15, padscore 15, nn_save 8, vpad 8, sndcore2 6, ...).
+  195 already have an HLE implementation in the WW runtime; 147 are missing (list in build/tp_imports.txt diff).
+  Notably TP's audio uses only AXInitWithParams + AXRegisterDeviceFinalMixCallback (software mixer, no voices).
+- `tools/recomp/builds.py`: canonical build is now TP HD USA v81. WW hook lists and EU/JP maps moved to
+  `tools/recomp/ww_reference/` (not read); new empty `tools/recomp/hooks.txt`.
+- `python tools/recomp/recomp.py game/code/Zelda.rpx build/gen`: 1m44s, 46,657 functions, 108 files, 402 MB C,
+  334/342 imports used, only 6 unhandled `op=0` words. The recompiler core needed no change.
+- Runtime coupling audit: 153 runtime files hard-code WW addresses through GC()/GD() (even ax.cpp writes
+  GD(0x10170030) every audio frame). Strategy chosen: keep the runtime building, make every canonical WW address
+  *invalid* for the TP build so GC()/GD() abort loudly (GC_OPTIONAL returns 0), add link stubs for WW guest
+  functions the runtime references, then boot-iterate and progressively cut the WW layers.
+
+## 2026-11-28 — Toolchain build + first HLE additions
+
+- `tools/tphd_env.sh` puts MSYS2 `clang64/bin` on PATH (clang 23.1.6, cmake, ninja).
+  `cmake -S . -B build/win -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release`
+  configures (Vulkan + SDL3 host from MSYS2 packages).
+- `ninja -C build/win gamecode -j6`: all 108 TP code files + table.c + imports.c compile with no error (2m13s).
+- `builds.py`: TP canonical build gets code/data bounds FFFFFFFE..FFFFFFFF, so every WW address in the runtime is
+  invalid (table.c now emits them).
+- New HLE (TP imports the WW runtime lacked):
+  - threads.cpp: OSSignalEventAll, OSInitSemaphore(Ex)/OSWaitSemaphore/OSTryWaitSemaphore/OSSignalSemaphore/
+    OSGetSemaphoreCount, OSInitCond(Ex)/OSWaitCond/OSSignalCond, OSSetThreadPriority, OSIsThreadTerminated,
+    OSDetachThread, OSCancelThread (logged), OSSuspendThread (self-suspend waits; others counted+logged),
+    OSContinueThread, OSSwitchFiber(Ex), OSInitMessageQueueEx, OSCreateAlarmEx.
+  - fs.cpp: FSReadFileWithPos, FSOpenFileAsync, FSCloseFileAsync, FSReadFileAsync, FSReadFileWithPosAsync,
+    FSGetStatAsync (done at once; completion via callback or an FSAsyncResult OSMessage type 8 posted to the
+    queue, result block kept at cmdblock+0xA00), FSGetAsyncResult, FSGetErrorCodeForViewer, SAVERemove,
+    SAVERollbackQuota.
+  - gx2/gx2_tphd.cpp (new): GX2SetDepthOnlyControl, GX2SetCullOnlyControl, GX2SetPolygonOffset (scales x16),
+    GX2SetPrimitiveRestartIndex, misc params, GPU timeout, surface swizzle/format bits/compressed, and no-op
+    stream-out/tessellation/AA/special-state/gamma/debug (non-default values logged).
+    gx2_core.cpp: GX2SetClearDepth/Stencil, GX2CopySurfaceEx (whole level), GX2ConvertDepthBufferToTextureSurface
+    (as a surface copy), GX2AllocateTilingApertureEx/GX2FreeTilingAperture (image handed out as-is, logged),
+    gx2::swap_interval() for GX2GetSwapInterval.
+  - hle/tphd_imports.cpp (new): misc coreinit (OSGetMemBound, locked cache LC*, MCP_GetSysProdSettings USA,
+    register stubs, bspGetHardwareVersion...), sndcore2 -> snd_core forwarders (AXInitWithParams -> AXInit),
+    zlib125 inflate on the host zlib (guest z_stream mirrored per call), KPAD/VPAD no-ops, ProcUIInitEx,
+    SYSGetArguments, nn_act GetUuid, nn_olv offline, nn_nfp (amiibo) never detecting.
+
+## 2026-11-28 (4) Link, boot 1-18: the logo and the title demo render
+
+- Link: the runtime calls ~1100 WW game functions by name (f_XXXXXXXX, f_XXXXXXXX_orig) that do not exist in
+  TP. recomp.py now writes build/gen/code_zzz_runtime_refs.c: a weak stub for every such name found in
+  runtime/src and in tools/recomp/ww_reference/*hooks*.txt (ppc_unimplemented if one is ever called); names
+  the TP code defines win. wwhd.exe links.
+- Boot 1: static initializers (GD(0x101F84DC) in mods/) aborted on WW addresses. Now every canonical WW
+  address is *poisoned* instead (guest_addr.h): it maps to 0xFFF00000 | low 20 bits, a window mem::init keeps
+  PAGE_NOACCESS, so a WW layer that touches TP memory faults at a recognisable FFFxxxxx address. First few
+  per file logged.
+- Boot 2: "cannot load cking.rpx" -> runtime/src/game_id.h (kRpx Zelda.rpx, title id, names).
+- Boot 3: TP runs ("ZeldaTP RELEASE build, version 10442"), threads, heaps, GX2Init; then OSPanic
+  "TMGXSystem.cpp:152: Scan buffer alloc failed". TP builds its own page allocator over the range of the
+  MEM1 and foreground base heaps (MEMHeapHead +0x18 heapStart, +0x1C heapEnd), which our heap heads left 0.
+  Fixed: write_heap_head() in coreinit_mem.cpp. (tools/ppcdis.py now reads Zelda.rpx.)
+- Boot 4-5: faults on poisoned addresses from WW layers: VPADRead's mods/story/settings chain, AX DSP guard
+  and sound-player faders. game_id::kWwLayers = false gates them (kept compiled for now). erreula:
+  ErrEulaSetVersion / PlayAppearSE / Jump added (dynamic exports).
+- Boot 6-8: logo scene, then stage F_SP102 + Demo38_01 (title demo) load; the renderer met GX2 primitive
+  0x11 (RECTS), unused by WW. Mapped to a triangle list for now (first half of each rectangle, logged once);
+  TODO proper rect emulation (geometry stage or vertex replay).
+- Boots 9-17 "hang": not a hang. MSYS2 `timeout` drops the caller's environment for a native program, so
+  no WWHD_* debug variable (frame dumps, traces, watchdog) reached the game and nothing more was logged.
+  tools/tphd_run.sh SECS LOG [VAR=v...] passes them through `env`. log_msg now flushes stderr per line.
+  (lldb installed in MSYS2 clang64 for thread dumps: `lldb -p PID --batch -o "thread backtrace all"`.)
+- Boot 18: frames dumped at 60/300/900: the Twilight Princess HD logo screen and the title demo (Link on
+  Epona through Castle Town and Hyrule Field) render in Vulkan at 1920x1080, GamePad image too.
+  Visible issues: TP's debug process bar (JUTProcBar) drawn at the bottom; a large black sharp-edged shape
+  over Hyrule Field (some effect or the RECTS fallback); no "Press START" layer seen yet.

@@ -568,3 +568,91 @@ void fs_ss_load(ss::Reader& r) {
     }
     g_next_handle = std::max(g_next_handle, next);
 }
+
+// ---------------------------------------------------------------- Twilight Princess HD: positioned and async I/O
+// FSReadFileWithPos(client, block, dst, size, count, pos, handle, flag, errMask): FSReadFile from `pos`.
+HLE(coreinit, FSReadFileWithPos) {
+    FILE* f = file(arg(c, 6));
+    if (f) host::file_seek(f, arg(c, 5), SEEK_SET);
+    const uint32_t save8 = c->r[8];
+    c->r[8] = c->r[9];  // FSReadFile's handle argument
+    hle_impl_coreinit_FSReadFile(c);
+    c->r[8] = save8;
+}
+
+// Async calls finish at once, then report as Cafe OS does: the FSAsyncParams {callback, context, queue} either
+// call callback(client, block, status, context) or post an OSMessage {&FSAsyncResult, 0, 0, 8 (FS I/O)} to the
+// queue; FSGetAsyncResult(message) gives the FSAsyncResult back. The result lives in the command block (whose
+// layout is the FS library's own; 0xA00..0xA28 of its 0xA80 bytes).
+extern "C" void imp_coreinit_OSSendMessage(Cpu* c);
+static void fs_async_done(Cpu* c, uint32_t client, uint32_t block, int32_t status, uint32_t params) {
+    const uint32_t cb = ld32(params), ctx = ld32(params + 4), queue = ld32(params + 8);
+    const uint32_t res = block + 0xA00;
+    st32(res + 0x00, cb);
+    st32(res + 0x04, ctx);
+    st32(res + 0x08, queue);
+    st32(res + 0x0C, res);   // OSMessage.message
+    st32(res + 0x10, 0);
+    st32(res + 0x14, 0);
+    st32(res + 0x18, 8);     // OS_MESSAGE_TYPE: FS I/O
+    st32(res + 0x1C, client);
+    st32(res + 0x20, block);
+    st32(res + 0x24, (uint32_t)status);
+    if (cb) {
+        guest_call(c, cb, {client, block, (uint32_t)status, ctx});
+    } else if (queue) {
+        uint32_t save[3] = {c->r[3], c->r[4], c->r[5]};
+        c->r[3] = queue, c->r[4] = res + 0x0C, c->r[5] = 1;  // OS_MESSAGE_FLAGS_BLOCKING
+        imp_coreinit_OSSendMessage(c);
+        c->r[3] = save[0], c->r[4] = save[1], c->r[5] = save[2];
+    }
+}
+HLE(coreinit, FSGetAsyncResult) { ret(c, ld32(arg(c, 0))); }
+HLE(coreinit, FSGetErrorCodeForViewer) { ret(c, 0); }
+
+// FSOpenFileAsync(client, block, path, mode, handleOut, errMask, asyncParams)
+HLE(coreinit, FSOpenFileAsync) {
+    const uint32_t client = arg(c, 0), block = arg(c, 1), params = arg(c, 6);
+    const int32_t st = open_file(mem::read_cstr(arg(c, 2)), mem::read_cstr(arg(c, 3)), arg(c, 4));
+    fs_async_done(c, client, block, st, params);
+    ret(c, FS_OK);
+}
+// FSCloseFileAsync(client, block, handle, errMask, asyncParams)
+HLE(coreinit, FSCloseFileAsync) {
+    const uint32_t client = arg(c, 0), block = arg(c, 1), params = arg(c, 4);
+    hle_impl_coreinit_FSCloseFile(c);
+    const int32_t st = (int32_t)c->r[3];
+    fs_async_done(c, client, block, st, params);
+    ret(c, FS_OK);
+}
+// FSReadFileWithPosAsync(client, block, dst, size, count, pos, handle, flag, errMask, asyncParams): the last two
+// are on the stack (parameter save area at sp+8)
+HLE(coreinit, FSReadFileWithPosAsync) {
+    const uint32_t client = arg(c, 0), block = arg(c, 1), params = ld32(c->r[1] + 12);
+    hle_impl_coreinit_FSReadFileWithPos(c);
+    const int32_t st = (int32_t)c->r[3];
+    fs_async_done(c, client, block, st, params);
+    ret(c, FS_OK);
+}
+// FSReadFileAsync(client, block, dst, size, count, handle, flag, errMask, asyncParams)
+HLE(coreinit, FSReadFileAsync) {
+    const uint32_t client = arg(c, 0), block = arg(c, 1), params = ld32(c->r[1] + 8);
+    hle_impl_coreinit_FSReadFile(c);
+    const int32_t st = (int32_t)c->r[3];
+    fs_async_done(c, client, block, st, params);
+    ret(c, FS_OK);
+}
+// FSGetStatAsync(client, block, path, stat, errMask, asyncParams)
+HLE(coreinit, FSGetStatAsync) {
+    const uint32_t client = arg(c, 0), block = arg(c, 1), params = arg(c, 5);
+    const int32_t st = stat_path(mem::read_cstr(arg(c, 2)), arg(c, 3));
+    fs_async_done(c, client, block, st, params);
+    ret(c, FS_OK);
+}
+
+HLE(nn_save, SAVERemove) {  // (client, block, slot, path, errMask)
+    std::error_code ec;
+    const std::string hp = host_path(save_path(arg(c, 2), mem::read_cstr(arg(c, 3))));
+    ret(c, std::filesystem::remove(hp, ec) ? FS_OK : FS_NOT_FOUND);
+}
+HLE(nn_save, SAVERollbackQuota) { ret(c, 0); }

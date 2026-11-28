@@ -58,6 +58,7 @@ import argparse
 import io
 import bisect
 import collections
+import glob
 import json
 import os
 import re
@@ -507,6 +508,7 @@ class Recompiler:
                 f.write("\n\n".join(funcs))
                 f.write("\n")
         self.write_headers(outdir)
+        self.write_runtime_ref_stubs(outdir)
         if ppc2c.NAN_PROPAGATION:  # the helpers, next to funcs.h (the decomp's verify build has its own runtime)
             with _Output(os.path.join(outdir, "ppc_nan.h")) as f:
                 f.write(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ppc_nan.h"), encoding="utf-8").read())
@@ -626,6 +628,38 @@ class Recompiler:
         f.write("const unsigned g_recomp_decomp_import_call_count = %d;\n" % len(calls))
         shutil.copyfile(self.decomp_hooks_file, os.path.join(outdir, "decomp_hooks.txt"))
 
+    def write_runtime_ref_stubs(self, outdir):
+        """Guest functions the runtime names (f_X, f_X_orig) that this game's code does not define.
+
+        The runtime still carries code written for The Wind Waker HD; its calls into that game's functions are
+        never reached in Twilight Princess (their hooks are not installed, their addresses are invalid in this
+        build: builds.py). Each gets a weak stub that stops with the address, so the runtime links; a strong
+        definition of the game code with the same name (a coincidence of addresses) wins."""
+        root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+        pat = re.compile(r"\bf_([0-9A-F]{8})(_orig)?\b")
+        refs = set()
+        for ext in ("c", "cpp", "h", "mm"):
+            for path in glob.glob(os.path.join(glob.escape(root), "runtime", "src", "**", "*." + ext), recursive=True):
+                with open(path, encoding="utf-8", errors="replace") as src:
+                    refs.update((int(m[0], 16), bool(m[1])) for m in pat.findall(src.read()))
+        # names the runtime builds with macros (f_##addr##_orig): every address of the Wind Waker hook lists
+        for path in glob.glob(os.path.join(glob.escape(os.path.dirname(os.path.abspath(__file__))), "ww_reference", "*hooks*.txt")):
+            with open(path, encoding="utf-8") as src:
+                for line in src:
+                    text = line.split("#")[0].strip().lstrip("@")
+                    if re.fullmatch(r"[0-9A-Fa-f]{8}", text):
+                        refs.update({(int(text, 16), True), (int(text, 16), False)})
+        defined = {(self.sym(e), False) for e in self.sorted_entries}
+        defined |= {(self.sym(h), True) for h in self.hooks}
+        missing = sorted(refs - defined)
+        with _Output(os.path.join(outdir, "code_zzz_runtime_refs.c")) as f:
+            f.write('#include "funcs.h"\n\n/* guest functions the runtime names that this game does not have '
+                    '(tools/recomp/recomp.py write_runtime_ref_stubs): never reached */\n')
+            for a, orig in missing:
+                f.write("__attribute__((weak)) void f_%08X%s(Cpu* __restrict c) { ppc_unimplemented(c, 0x%08Xu, 0); }\n" % (
+                    a, "_orig" if orig else "", a))
+        self.runtime_ref_stubs = len(missing)
+
     def write_build_map(self, f):
         """The address map of this build, for the runtime (runtime/include/guest_addr.h)."""
         b = self.build
@@ -663,6 +697,7 @@ class Recompiler:
                     f.write("  decomp kept: %08X %s\n" % (a, why))
             f.write("functions: %d\nfiles: %d\nfixpoint rounds: %d\n" % (len(self.sorted_entries), nfiles, self.fixpoint_rounds))
             f.write("imports used: %d of %d\n" % (len(self.used_imports), len(self.imports)))
+            f.write("runtime reference stubs: %d\n" % getattr(self, "runtime_ref_stubs", 0))
             if ppc2c.NAN_PROPAGATION:
                 f.write("PowerPC NaN propagation: on (verification build, ppc_nan.h)\n")
             # only with the passes on: with them off (WWHD_RECOMP_PLAIN=1) every output file is the same

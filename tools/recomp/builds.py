@@ -170,8 +170,15 @@ def all_builds():
 # the SHA-256 of its cking.rpx live here, next to the other builds'.
 _CANONICAL = {
     "name": CANONICAL,
-    "title_id": "0005000010143500",
-    "rpx_sha256": "c4f0ab300542e0bfc462696850534e71db2ad02288a7eb55e5a4cd4062f16153",
+    # Twilight Princess HD, USA, title version 81 (the final update): code/Zelda.rpx
+    "title_id": "000500001019E500",
+    "rpx_sha256": "28922198517578c9261ac0b0b04a586252033d3bbcf7980b79e37638775b12a9",
+    # The runtime still carries code written for The Wind Waker HD, whose GC()/GD() addresses mean nothing in
+    # Twilight Princess. These bounds contain no real address, so guest_code_valid()/guest_data_valid() refuse
+    # every one of them (GC_OPTIONAL gives 0, GC()/GD() abort naming the address) instead of the WW code
+    # reading or writing unrelated Twilight Princess memory. TP code in the runtime uses plain addresses.
+    "code_bounds": ["FFFFFFFE", "FFFFFFFF"],
+    "data_bounds": ["FFFFFFFE", "FFFFFFFF"],
 }
 
 

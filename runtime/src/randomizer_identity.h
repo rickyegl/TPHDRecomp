@@ -1,4 +1,5 @@
 #pragma once
+#include "game_id.h"
 #include "guest_addr.h"
 #include "randomizer_paths.h"
 #include <cstring>
@@ -46,7 +47,7 @@ inline std::string& overlay_root() {
     return root;
 }
 inline std::string game_rpx(const std::string& game_dir) {
-    return overlay_root().empty() ? game_dir + "/code/cking.rpx" : overlay_root() + "/code/cking.rpx";
+    return overlay_root().empty() ? game_dir + "/code/" + game_id::kRpx : overlay_root() + "/code/" + game_id::kRpx;
 }
 // Only the per-seed folder preference lives here; general settings stay shared.
 inline std::string config_directory(const std::string& root) {

@@ -74,6 +74,7 @@ void log_msg(const char* fmt, ...) {
     vfprintf(stderr, fmt, ap);
     va_end(ap);
     fputc('\n', stderr);
+    fflush(stderr);  // redirected to a file, stderr is buffered on Windows: a killed (hung) run keeps its log
 #endif
 }
 
@@ -124,6 +125,12 @@ void init() {
 #endif
     if(p != PPC_MEM_BASE) { if(p!=MAP_FAILED)munmap(p,0x100000000ull); fatal("cannot reserve guest address space at %p",PPC_MEM_BASE); }
     if(mprotect(PPC_MEM_BASE,0x10000,PROT_NONE))fatal("cannot protect guest null page");
+#endif
+    // the poison window (guest_addr.h GUEST_POISON_BASE): addresses of the other game fault when used
+#ifdef _WIN32
+    { DWORD old2; if(!VirtualProtect(PPC_MEM_BASE+0xFFF00000ull,0x100000,PAGE_NOACCESS,&old2)) fatal("cannot protect the guest poison window"); }
+#else
+    if(mprotect(PPC_MEM_BASE+0xFFF00000ull,0x100000,PROT_NONE)) fatal("cannot protect the guest poison window");
 #endif
     // texture change detection (write_watch.h): after the crash handler, which it chains to
     if (!wwatch::init(PPC_MEM_BASE, 0x100000000ull)) LOG("[mem] write tracking unavailable: textures use sampled change checks");

@@ -578,8 +578,9 @@ VkPrimitiveTopology primitive_topology(uint32_t prim) {
   case 2: return VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
   case 3: case 0x12: return VK_PRIMITIVE_TOPOLOGY_LINE_STRIP;
   case 4: case 5: case 0x13: case 0x14: return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+  case 0x11: vk::note_rects(); return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
   case 6: return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
-  default: exception_report::raise("unsupported Vulkan primitive");
+  default: vk::unsupported_primitive(prim);
   }
 }
 uint32_t vertex_prefix_size(uint32_t declared, uint32_t stride,
@@ -4661,8 +4662,9 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     case 3: case 0x12: topology = VK_PRIMITIVE_TOPOLOGY_LINE_STRIP; break;
     case 4: case 5: case 0x13: case 0x14:
       topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; break;
+    case 0x11: vk::note_rects(); topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; break;
     case 6: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP; break;
-    default: exception_report::raise("unsupported Vulkan primitive");
+    default: vk::unsupported_primitive(prim);
     }
     vk::convert_indices(indexAddr ? mem::ptr(indexAddr) : nullptr, prim, count,
                         indexType, stripRestart, restartIndex, indices);
@@ -4705,6 +4707,10 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
   case 4:
     topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     break;
+  case 0x11:
+    vk::note_rects();
+    topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    break;
   case 5:
     topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     for (uint32_t i = 1; i + 1 < count; i++)
@@ -4732,7 +4738,7 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
     indices.push_back(idx(0));
     break;
   default:
-    exception_report::raise("unsupported Vulkan primitive");
+    vk::unsupported_primitive(prim);
   }
   if (!nativeIndices && indices.empty() && indexAddr) {
     indices.resize(count);
@@ -7115,7 +7121,7 @@ std::shared_ptr<PipelineRecipe> derive_guest_pipeline_recipe(const uint32_t* r, 
   case 1: topology = VK_PRIMITIVE_TOPOLOGY_POINT_LIST; break;
   case 2: topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST; break;
   case 3: case 0x12: topology = VK_PRIMITIVE_TOPOLOGY_LINE_STRIP; break;
-  case 4: case 5: case 0x13: case 0x14: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; break;
+  case 4: case 5: case 0x11: case 0x13: case 0x14: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; break;
   case 6: topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP; break;
   default: return fail("primitive");
   }

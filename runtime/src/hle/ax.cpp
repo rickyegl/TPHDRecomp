@@ -1,3 +1,4 @@
+#include "../game_id.h"
 #include "../game_clock.h"
 // snd_core (AX): voices, the 3 ms audio frame, mixing and output.
 //
@@ -370,6 +371,7 @@ void init_buffers() {
 // TV fader at +0x194 and GamePad fader at +0x1AC (Player_fadeMaster 0202F14C).
 bool guest_obj(uint32_t a) { return a >= mem::kMem2Start && a < mem::kMem2End - 0x400 && !(a & 3); }
 bool read_game_faders(audio::Fader& tv, audio::Fader& drc) {
+    if (!game_id::kWwLayers) return false;  // WW's sound player (game_id.h)
     uint32_t mgr = ld32(GD(0x1018EC64));
     if (!guest_obj(mgr)) return false;
     uint32_t x = ld32(mgr + 0x10);
@@ -608,6 +610,7 @@ void output_frame(Cpu* c) {
 // The game's DSP overload check off (dsp_overload_guard.h): looping ambience no longer cuts out
 // after a late audio frame. Checked every frame: a save state load brings the game's value back.
 void keep_dsp_channels() {
+    if (!game_id::kWwLayers) return;  // WW's sound engine (game_id.h)
     static const bool game_check = [] {
         const char* e = getenv("WWHD_DSP_KILL");
         bool on = e && *e && strcmp(e, "0") != 0;

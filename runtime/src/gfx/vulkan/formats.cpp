@@ -143,9 +143,9 @@ void convert_row(Convert c, const uint8_t* src, uint8_t* dst, uint32_t n) {
         break;
     case Convert::RG4:
         for (uint32_t i = 0; i < n; i++) {
-            uint8_t v = src[i];
-            dst[2 * i + 0] = ex4(v >> 4);
-            dst[2 * i + 1] = ex4(v & 0xF);
+            uint8_t v = src[i];  // Latte 4_4: X (red) in the low nibble, as Cemu's decoder reads it
+            dst[2 * i + 0] = ex4(v & 0xF);
+            dst[2 * i + 1] = ex4(v >> 4);
         }
         break;
     case Convert::D24S8:

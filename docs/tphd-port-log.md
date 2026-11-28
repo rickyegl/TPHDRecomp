@@ -151,3 +151,13 @@ Entries are only ever appended; earlier entries are never edited. Newest at the 
   r30 + 0x52A0, r30 = 10145348). ss::stage_name() reads it; ss::in_gameplay() stays false for TP (its users
   read WW save/player data). Save states are not ported: they run from the WW frame-interpolation hook and
   restore through WW actor addresses.
+
+
+## 2026-11-28 (7) Title demo black slab fix (`FMT_4_4` / `RG4`), draw/shader trace aids
+
+- Diagnosed the black sharp-edged slab over Hyrule Field in the title demo (`frame_900`):
+  - Added env-gated Vulkan debug switches: `WWHD_VK_TRACE_DRAWS=FRAME` (logs per-draw shaders, primitive, blend/depth/target state, and tex0-3 bindings/samplers in `gfx/vulkan/draw.cpp`), `WWHD_VK_SKIP_PS=ID[,ID...]` (skips pixel shaders by `pipelineId`), and `WWHD_VK_DUMP_SHADERS=DIR` (writes translated GLSL to `DIR/<vs|ps>_<pipelineId>.glsl` in `gfx/vulkan/shaders.cpp`).
+  - Bisected frame 900's 149 draws: skipping pixel shader `74e36f1d` cleared the slab (the composite pass reading draw 81's sun-occlusion / light-shaft buffer), and narrowing further isolated pixel shader `3165` (light-shaft draws 86-100).
+  - Shader `3165`'s `tex1` is format `0x02` (`FMT_4_4`), and Cemu's `LatteTextureLoader.h` (`TextureDecoder_R4_G4_UNORM_*`) puts R in the low nibble (`v & 0xF`) and G in the high nibble (`v >> 4`). Our `Convert::RG4` in `gfx/vulkan/formats.cpp` and `gfx/formats.mm` had the nibbles swapped.
+- Fixed `Convert::RG4` in both `gfx/vulkan/formats.cpp` and `gfx/formats.mm` (`dst[2*i+0] = ex4(v & 0xF); dst[2*i+1] = ex4(v >> 4);`).
+- Rebuilt `tphd.exe` and dumped `run/frame_900.png` and `run/frame_900_drc.png`: the black slab is completely gone, replaced by golden sun shafts over Hyrule Field.

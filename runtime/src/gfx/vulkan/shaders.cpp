@@ -1257,6 +1257,13 @@ Shader* translate(const uint32_t* regs, bool vertex, LatteFetchShader* fetch, ui
     // Exact GLSL+metadata aliases above still share the same Shader object.
     // Computed from the full text, so the recorded identity is unchanged.
     shader->pipelineId = portable_output_identity(*shader);
+    // debug: WWHD_VK_DUMP_SHADERS=DIR writes each translated shader's GLSL to DIR/<vs|ps>_<pipelineId>.glsl
+    // (the ids WWHD_VK_TRACE_DRAWS logs)
+    if (static const char* dumpDir = getenv("WWHD_VK_DUMP_SHADERS"); dumpDir && *dumpDir && !shader->glsl.empty()) {
+        char name[64];
+        snprintf(name, sizeof name, "/%s_%016llx.glsl", vertex ? "vs" : "ps", (unsigned long long)shader->pipelineId);
+        if (FILE* f = fopen((std::string(dumpDir) + name).c_str(), "w")) { fputs(shader->glsl.c_str(), f); fclose(f); }
+    }
     // The compiler job owns its own copy of the text; keep it here only for
     // the verification modes.
     if (retain_shader_source())

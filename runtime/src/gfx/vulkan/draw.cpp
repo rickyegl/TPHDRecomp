@@ -4647,6 +4647,38 @@ void draw(const uint32_t *r, uint32_t prim, uint32_t count, uint32_t indexType,
                              (vs && !vs->ready() ? vs->error
                               : ps               ? ps->error
                                                  : "missing shader"));
+  // debug: WWHD_VK_TRACE_DRAWS=FRAME logs every draw of renderer frame FRAME (shaders, primitive, blend, depth,
+  // color target); WWHD_VK_SKIP_PS=ID[,ID...] leaves out the draws of those pixel shaders (pipelineId, hex),
+  // to find which draw makes a wrong picture
+  {
+    static const uint64_t traceFrame = [] { const char* e = getenv("WWHD_VK_TRACE_DRAWS"); return e && *e ? strtoull(e, nullptr, 10) : ~0ull; }();
+    static const std::vector<uint64_t> skipPs = [] {
+      std::vector<uint64_t> v;
+      for (const char* e = getenv("WWHD_VK_SKIP_PS"); e && *e;) {
+        char* end = nullptr;
+        v.push_back(strtoull(e, &end, 16));
+        if (end == e) break;
+        e = *end == ',' ? end + 1 : end;
+      }
+      return v;
+    }();
+    if (traceFrame != ~0ull && R.frame == traceFrame) {
+      static uint32_t n = 0;
+      LOG("[draw] %u prim %X count %u inst %u vs %016llx ps %016llx colorCtl %08X blend0 %08X depth %08X mask %08X cb0 %08X/%08X clip %08X vte %08X mode %08X",
+          n++, prim, count, instances, (unsigned long long)vs->pipelineId, (unsigned long long)ps->pipelineId,
+          r[REGADDR::CB_COLOR_CONTROL], r[REGADDR::CB_BLEND0_CONTROL], r[REGADDR::DB_DEPTH_CONTROL],
+          r[REGADDR::CB_TARGET_MASK], r[mmCB_COLOR0_BASE], r[mmCB_COLOR0_INFO], r[REGADDR::PA_CL_CLIP_CNTL],
+          r[REGADDR::PA_CL_VTE_CNTL], r[REGADDR::PA_SU_SC_MODE_CNTL]);
+      for (int t = 0; t < 4; t++) {  // the pixel shader's first textures: base, width x height, format, size word
+        const uint32_t* w = r + 0xE000 + t * 7;
+        if (w[2]) LOG("[draw]   tex%d %08X %ux%u fmt %02X word0 %08X word1 %08X word4 %08X sampler %08X %08X %08X", t, w[2] << 8,
+                      ((w[0] >> 19) & 0x1FFF) + 1, (w[1] & 0x1FFF) + 1, w[1] >> 26, w[0], w[1], w[4], r[0xF000 + t * 3],
+                      r[0xF001 + t * 3], r[0xF002 + t * 3]);
+      }
+      LOG("[draw]   cb0 size %08X view %08X", r[0xA018], r[0xA020]);
+    }
+    if (!skipPs.empty() && std::find(skipPs.begin(), skipPs.end(), ps->pipelineId) != skipPs.end()) return;
+  }
   // Both eyes use the same sun-cascade atlas, rendered from the light's view.
   // All camera-space passes, including the shadow mask, still draw twice.
   if(viewIndependent)

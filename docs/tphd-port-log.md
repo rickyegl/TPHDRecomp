@@ -202,3 +202,9 @@ Entries are only ever appended; earlier entries are never edited. Newest at the 
 - Verification after in-place CMake reconfigure (`-- TPHD renderers: VULKAN`) and Ninja rebuild (`tphd`, `tphd-extract`, and test targets):
   - CTest: 6/6 TPHD/host tests passed (`controller_setup`, `quit_prompt`, `runtime_error_log`, `crash_log_module`, `quit_menu_ui`, `controls_options_ui`); WW-only `build_coverage` remains failing due to Wind Waker HD address-map/hook-hash assertions (`EU`, lowercase title ID regex, WW `hooks_sha256`).
   - End-to-end runtime verification with `TPHD_*` switches (`TPHD_UNCAPPED=1`, `TPHD_TEST_OVERLAY=open:about@1900`, `TPHD_DUMP_PRESENT=1` -> `run/step5_about.png`; and `TPHD_PRESS=...` reloading Quest Log 1 into Ordon Village `F_SP103` -> `run/frame_4900.png` + `run/frame_4900_drc.png`), confirming `captures/tphd.log`, `[config] game languages (USA): Japanese, English, French, German, Italian, Spanish`, and zero runtime errors.
+
+
+## 2026-11-28 (11) Remove upstream Wind Waker HD decomp submodule
+
+- Deinitialized and removed the inherited `decomp` git submodule (`ZeldaWWHDDecomp/wwhd`) and `.gitmodules`, plus local `.git/modules/decomp` metadata; `TPHDRecomp` uses static recompilation (`TPHD_DECOMP=OFF`) and does not yet have a Twilight Princess HD C++ decompilation repo.
+- Kept the optional `TPHD_DECOMP` CMake/runtime scaffolding intact so a future TPHD decomp repository can be attached cleanly.

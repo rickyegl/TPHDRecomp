@@ -48,20 +48,10 @@ def runtime_refs():
 
 
 def runtime_ref_pairs():
-    """(address, is _orig) of every guest function the runtime names, as recomp.py write_runtime_ref_stubs finds
-    them: in its sources, and every address of the Wind Waker hook lists (names it builds with f_##addr##_orig)."""
-    refs = set()
-    pat = re.compile(r"\bf_([0-9A-F]{8})(_orig)?\b")
-    for ext in ("c", "cpp", "h", "mm"):
-        for p in glob.glob(os.path.join(glob.escape(root), "runtime", "src", "**", "*." + ext), recursive=True):
-            with open(p, errors="replace") as f:
-                refs.update((int(m[0], 16), bool(m[1])) for m in pat.findall(f.read()))
-    for p in glob.glob(os.path.join(glob.escape(here), "ww_reference", "*hooks*.txt")):
-        for line in open(p, encoding="utf-8"):
-            text = line.split("#")[0].strip().lstrip("@")
-            if re.fullmatch(r"[0-9A-Fa-f]{8}", text):
-                refs.update({(int(text, 16), True), (int(text, 16), False)})
-    return refs
+    """(address, is _orig) of every guest function the runtime names, as recomp.py finds them (runtime_refs.py)."""
+    sys.path.insert(0, here)
+    import runtime_refs
+    return runtime_refs.pairs()
 
 
 def decomp_list(path):

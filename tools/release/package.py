@@ -55,6 +55,7 @@ TOOL_FILES = [
     "tools/recomp/crlive.py",
     "tools/recomp/leaflocal.py",
     "tools/recomp/rawstore.py",
+    "tools/recomp/runtime_refs.py",  # (its list, tools/recomp/runtime_refs.txt, is written by main)
     "tools/guestmod/build_guest_mod.py",
     "tools/guestmod/guestmod.py",
     "tools/story_mods/npc_catalogue.py",  # the NPC catalogue from the player's game files (story_npc_catalogue.h)
@@ -695,6 +696,13 @@ def main():
         # without the host runtime list the runtime's hostrt hooks miss their originals f_X_orig at the link)
         if re.match(r"(decomp_only_|decomp_hostrt_)?hooks.*\.txt$", hp):
             copy(os.path.join(ROOT, "tools", "recomp", hp), os.path.join(pkg, "tools", "recomp", hp))
+    # the guest functions the runtime names, for setup's translation (tools/recomp/runtime_refs.py)
+    sys.path.insert(0, os.path.join(ROOT, "tools", "recomp"))
+    import runtime_refs
+    refs = runtime_refs.scan(ROOT)
+    if not refs:
+        sys.exit("no runtime references found in %s/runtime/src" % ROOT)
+    runtime_refs.write(os.path.join(pkg, "tools", "recomp", "runtime_refs.txt"), refs)
     # the address maps of the builds the port can be made from (tools/recomp/builds.py, docs/builds.md)
     builds_dir = os.path.join(ROOT, "tools", "recomp", "builds")
     if os.path.isdir(builds_dir):

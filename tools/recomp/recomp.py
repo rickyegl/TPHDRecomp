@@ -635,20 +635,10 @@ class Recompiler:
         never reached in Twilight Princess (their hooks are not installed, their addresses are invalid in this
         build: builds.py). Each gets a weak stub that stops with the address, so the runtime links; a strong
         definition of the game code with the same name (a coincidence of addresses) wins."""
-        root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-        pat = re.compile(r"\bf_([0-9A-F]{8})(_orig)?\b")
-        refs = set()
-        for ext in ("c", "cpp", "h", "mm"):
-            for path in glob.glob(os.path.join(glob.escape(root), "runtime", "src", "**", "*." + ext), recursive=True):
-                with open(path, encoding="utf-8", errors="replace") as src:
-                    refs.update((int(m[0], 16), bool(m[1])) for m in pat.findall(src.read()))
-        # names the runtime builds with macros (f_##addr##_orig): every address of the Wind Waker hook lists
-        for path in glob.glob(os.path.join(glob.escape(os.path.dirname(os.path.abspath(__file__))), "ww_reference", "*hooks*.txt")):
-            with open(path, encoding="utf-8") as src:
-                for line in src:
-                    text = line.split("#")[0].strip().lstrip("@")
-                    if re.fullmatch(r"[0-9A-Fa-f]{8}", text):
-                        refs.update({(int(text, 16), True), (int(text, 16), False)})
+        # (the runtime's sources in a source tree, tools/recomp/runtime_refs.txt in a release: runtime_refs.py)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import runtime_refs
+        refs = runtime_refs.pairs()
         defined = {(self.sym(e), False) for e in self.sorted_entries}
         defined |= {(self.sym(h), True) for h in self.hooks}
         missing = sorted(refs - defined)

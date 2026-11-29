@@ -12,3 +12,10 @@ std::string pack_for(const std::string&, const std::string&) { return ""; }
 namespace player_models {
 void note_open(const std::string&, const std::string&) {}
 }  // namespace player_models
+
+// fs.cpp's asynchronous completions (FSStateChangeAsync callbacks and messages): never made by these tests
+#include <cstdint>
+#include <initializer_list>
+struct Cpu;
+uint32_t guest_call(Cpu*, uint32_t, std::initializer_list<uint32_t>) { return 0; }
+extern "C" void imp_coreinit_OSSendMessage(Cpu*) {}

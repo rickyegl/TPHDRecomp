@@ -47,6 +47,23 @@ def runtime_refs():
     return funcs
 
 
+def runtime_ref_pairs():
+    """(address, is _orig) of every guest function the runtime names, as recomp.py write_runtime_ref_stubs finds
+    them: in its sources, and every address of the Wind Waker hook lists (names it builds with f_##addr##_orig)."""
+    refs = set()
+    pat = re.compile(r"f_([0-9A-F]{8})(_orig)?")
+    for ext in ("c", "cpp", "h", "mm"):
+        for p in glob.glob(os.path.join(glob.escape(root), "runtime", "src", "**", "*." + ext), recursive=True):
+            with open(p, errors="replace") as f:
+                refs.update((int(m[0], 16), bool(m[1])) for m in pat.findall(f.read()))
+    for p in glob.glob(os.path.join(glob.escape(here), "ww_reference", "*hooks*.txt")):
+        for line in open(p, encoding="utf-8"):
+            text = line.split("#")[0].strip().lstrip("@")
+            if re.fullmatch(r"[0-9A-Fa-f]{8}", text):
+                refs.update({(int(text, 16), True), (int(text, 16), False)})
+    return refs
+
+
 def decomp_list(path):
     out = set()
     for line in open(path):
@@ -83,6 +100,17 @@ def main(outdir, decomp_hooks=None):
         for e in sorted(sites):
             f.write("    site_%08X(c);\n" % e)
         f.write("}\n")
+    # the runtime's references this placeholder does not define (weak, as recomp.py's code_zzz_runtime_refs.c)
+    defined = {(e, False) for e in funcs} | {(e, True) for e in hooks}
+    with open(os.path.join(outdir, "code_zzz_runtime_refs.c"), "w") as f:
+        f.write('#include "funcs.h"
+
+/* placeholder: guest functions the runtime names (stubgen.py) */
+')
+        for a, orig in sorted(runtime_ref_pairs() - defined):
+            f.write("__attribute__((weak)) void f_%08X%s(Cpu* __restrict c) { ppc_unimplemented(c, 0x%08Xu, 0); }
+"
+                    % (a, "_orig" if orig else "", a))
     with open(os.path.join(outdir, "table.c"), "w") as f:
         f.write('#include "funcs.h"\n#include "recomp_table.h"\n\n')
         f.write("const RecompEntry g_recomp_funcs[] = {\n")

@@ -208,3 +208,27 @@ Entries are only ever appended; earlier entries are never edited. Newest at the 
 
 - Deinitialized and removed the inherited `decomp` git submodule (`ZeldaWWHDDecomp/wwhd`) and `.gitmodules`, plus local `.git/modules/decomp` metadata; `TPHDRecomp` uses static recompilation (`TPHD_DECOMP=OFF`) and does not yet have a Twilight Princess HD C++ decompilation repo.
 - Kept the optional `TPHD_DECOMP` CMake/runtime scaffolding intact so a future TPHD decomp repository can be attached cleanly.
+
+
+## 2026-11-28 (12) Windows release v0.1.0 (portable, setup builds the game from the player's dump)
+
+- Release build as CI does it: pinned llvm-mingw 20260922 (tools/installer/toolchains.json), Vulkan headers 1.4.363,
+  standalone CMake (MSYS2's CMake found MSYS2's own SDL3 headers), `-DTPHD_BUNDLED_DEPS=ON -DTPHD_SETUP_GUI=ON`,
+  against placeholder game code (stubgen.py). Built in a git worktree at a neutral path so no local folder names
+  end up in the objects; the packaged zip was scanned for user name, host name, local paths and e-mail: none.
+- setup.py / launcher ported: TPHD title IDs, code/Zelda.rpx version 81; sources: a merged game folder, Cemu's
+  game folder + update folder (combined into data/game), a .wua with game + update (extracted one over the
+  other); a disc image alone is refused (version 0, no update). Saves COMMON.dat / ZTP*.dat. TPHD_ variables
+  (the runtime reads only those since (10)). Code mods, shader preparation, model sweep, randomizer page and
+  GameCube save import are off (Wind Waker only).
+- Build fixes found on the way: WW EU/JP address-map tests gated on their map files; stubgen.py writes the weak
+  runtime-reference stubs recomp.py writes; fs tests stub guest_call/OSSendMessage; threads.cpp reaches the
+  hardware watch through a hook pointer (tests link threads.cpp alone).
+- First install from the zip failed at the link: recomp.py found the runtime's guest references by scanning
+  runtime/src, which a release does not ship. tools/recomp/runtime_refs.py now does that scan; package.py ships
+  its result as tools/recomp/runtime_refs.txt for setup's translation.
+- Verified from the unzipped release: tools/release/guard.py (609 files, no game code/files/keys); console setup
+  with the bundled Python against the game folder (translate 71 s, compile 111 files, link); the installed
+  data/bin/tphd.exe boots to the title demo (frames 900/1800: Hyrule Field, twilight wall); launcher --self-test
+  exit 0. tools/installer/test_setup.py still asserts Wind Waker names/fixtures (31 failures, 8 errors): to port.
+- Tag tphd-v0.1.0 (v0.1.0 is an inherited Wind Waker tag on the remote).

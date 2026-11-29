@@ -23,6 +23,7 @@
 #include "../runtime.h"
 
 namespace hw_watch {
+extern void (*g_arm_thread)(unsigned long tid);  // threads.cpp
 namespace {
 uintptr_t g_host = 0;
 uint32_t g_guest = 0, g_size = 1;
@@ -143,6 +144,7 @@ void start() {
     if (g_size != 1 && g_size != 2 && g_size != 4 && g_size != 8) g_size = 1;
     g_guest &= ~(g_size - 1);
     g_host = (uintptr_t)mem::ptr(g_guest);
+    g_arm_thread = arm_thread;
     AddVectoredExceptionHandler(1, on_exception);
     std::thread(watcher).detach();
     LOG("[hw watch] watching writes to guest %08X (%u bytes), now %02X", g_guest, g_size, *(const uint8_t*)g_host);

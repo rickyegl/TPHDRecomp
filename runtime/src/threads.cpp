@@ -795,7 +795,7 @@ static void* thread_main(void* p) {
 }
 
 #ifdef _WIN32
-namespace hw_watch { void arm_thread(unsigned long tid); }  // platform/hw_watch_win.cpp
+namespace hw_watch { void (*g_arm_thread)(unsigned long tid) = nullptr; }  // set by platform/hw_watch_win.cpp when watching
 static DWORD WINAPI windows_thread_main(void* p) { thread_main(p); return 0; }
 #endif
 static void start_host_thread(HostThread* ht) {
@@ -803,7 +803,7 @@ static void start_host_thread(HostThread* ht) {
     DWORD tid = 0;
     ht->pt=CreateThread(nullptr,64<<20,windows_thread_main,ht,STACK_SIZE_PARAM_IS_A_RESERVATION|CREATE_SUSPENDED,&tid);
     if(!ht->pt)fatal("cannot create guest thread (error=%lu)",GetLastError());
-    hw_watch::arm_thread(tid);  // debug: TPHD_HW_WATCH from the guest thread's first instruction
+    if (hw_watch::g_arm_thread) hw_watch::g_arm_thread(tid);  // debug: TPHD_HW_WATCH from the guest thread's first instruction
     ResumeThread(ht->pt);
 #else
     pthread_attr_t attr;

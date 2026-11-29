@@ -51,7 +51,7 @@ def runtime_ref_pairs():
     """(address, is _orig) of every guest function the runtime names, as recomp.py write_runtime_ref_stubs finds
     them: in its sources, and every address of the Wind Waker hook lists (names it builds with f_##addr##_orig)."""
     refs = set()
-    pat = re.compile(r"f_([0-9A-F]{8})(_orig)?")
+    pat = re.compile(r"\bf_([0-9A-F]{8})(_orig)?\b")
     for ext in ("c", "cpp", "h", "mm"):
         for p in glob.glob(os.path.join(glob.escape(root), "runtime", "src", "**", "*." + ext), recursive=True):
             with open(p, errors="replace") as f:
@@ -103,13 +103,9 @@ def main(outdir, decomp_hooks=None):
     # the runtime's references this placeholder does not define (weak, as recomp.py's code_zzz_runtime_refs.c)
     defined = {(e, False) for e in funcs} | {(e, True) for e in hooks}
     with open(os.path.join(outdir, "code_zzz_runtime_refs.c"), "w") as f:
-        f.write('#include "funcs.h"
-
-/* placeholder: guest functions the runtime names (stubgen.py) */
-')
+        f.write('#include "funcs.h"\n\n/* placeholder: guest functions the runtime names (stubgen.py) */\n')
         for a, orig in sorted(runtime_ref_pairs() - defined):
-            f.write("__attribute__((weak)) void f_%08X%s(Cpu* __restrict c) { ppc_unimplemented(c, 0x%08Xu, 0); }
-"
+            f.write("__attribute__((weak)) void f_%08X%s(Cpu* __restrict c) { ppc_unimplemented(c, 0x%08Xu, 0); }\n"
                     % (a, "_orig" if orig else "", a))
     with open(os.path.join(outdir, "table.c"), "w") as f:
         f.write('#include "funcs.h"\n#include "recomp_table.h"\n\n')

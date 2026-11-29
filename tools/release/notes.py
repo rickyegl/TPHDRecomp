@@ -3,7 +3,7 @@
 
 usage: notes.py CHANGELOG.md VERSION SHA256SUMS.txt [--devel COMMIT] > notes.md
 
---devel: notes for the rolling development pre-release; VERSION is then "Next update", the block
+--devel: notes for a rolling development pre-release; VERSION is then "Next update", the block
 of unreleased changes.
 
 CHANGELOG.md has one "## vX.Y.Z" section per release; the notes take the section for VERSION
@@ -24,39 +24,33 @@ def main():
     with open(changelog, encoding="utf-8") as f:
         text = f.read()
     new = section(text, version)
-    with open(sums) as f:
+    with open(sums, encoding="utf-8") as f:
         checksums = f.read().strip()
     if devel:
-        print("""**Development build of devel @ %s: not a release.** It has the changes below that are not
-released yet, and has had less testing than a release. Use it to try a fix, and include the commit
-(%s) when you report a problem. The latest release is on the Releases page.
-""" % (devel[:7], devel[:7]))
+        print("""**Development build of %s @ %s: not a release.** It has the changes below that are not
+released yet, and has had less testing than a release.
+""" % (version, devel[:7]))
         version = "development build"
-    print("""**The Wind Waker HD, native PC port, %s**
+    print("""**The Legend of Zelda: Twilight Princess HD, native PC port (Windows x86-64), %s**
 
-This release contains **no game files, no game code and no keys**. You need your own disc dump
-(.wux/.wud with its disc key, plus the Wii U common key from your console), a Cemu .wua archive
-(no keys needed), or an already extracted game folder. The installer builds the game from it on your machine.
+This release contains **no game files, no game code, and no keys**. You must supply your own
+legally dumped copy of *The Legend of Zelda: Twilight Princess HD* (**USA Rev 2 / title version 81**,
+title ID `000500001019E500`):
+- the game's folder with the v81 update merged in (`code/Zelda.rpx`, `content/`, `meta/`),
+- Cemu's game folder (`mlc01/usr/title/00050000/1019e500`) with the update installed beside it
+  (`mlc01/usr/title/0005000e/1019e500`; setup combines the two), or
+- a Cemu `.wua` archive that contains the game and its update (no keys needed).
 
-**Install:** download the zip for your system, unzip it anywhere and start **Wind Waker HD**. The
-first start prepares the game once from your dump (about two minutes); later starts launch it directly.
-Everything stays in that folder.
-- macOS (Apple Silicon, macOS 14+): `Wind Waker HD.app`. The release is not signed by Apple:
-  macOS 15+: System Settings > Privacy & Security > Open Anyway; macOS 14: right-click > Open.
-  Keep the app inside the unzipped folder (move the whole folder, not just the app)
-- Windows: `Wind Waker HD.exe` (SmartScreen: "More info" > "Run anyway"); `windows-x86_64` for x86-64,
-  `windows-arm64` for Windows on ARM (Snapdragon X)
-- Linux (glibc 2.35+, Vulkan): `wind-waker-hd`; `linux-x86_64` for x86-64, `linux-aarch64` for arm64
-  (Raspberry Pi 5, Asahi Linux, ARM laptops). Or one file: `chmod +x` the `.AppImage` and start it
-  from anywhere (Steam Deck included); its game, code, saves and settings go to `~/.local/share/wwhd`
-  and `~/.config/wwhd` instead of beside it (Ubuntu 24.04+: `libfuse2t64`, or
-  `--appimage-extract-and-run`)
-- Android (arm64, Android 13+, Vulkan 1.3): install the `android-arm64.apk` (`android-x86_64` is for
-  emulators and Chromebooks), choose your game in the app, and it builds the game on the phone (once,
-  a few minutes). Signing certificate SHA-256:
-  `7F:F6:D3:5E:4E:45:11:5E:E4:93:65:EF:5B:40:C0:EB:83:EA:F7:6C:C1:1C:E9:67:F2:64:5C:50:4F:58:B2:13`
+A disc image (`.wud`/`.wux`) alone is not enough: it holds the game without the update.
 
-See "Install (releases)" in the README for details.
+The installer translates and builds the executable locally on your machine from your dump.
+
+**Install (Windows x86-64 portable release):**
+1. Download `TwilightPrincessHD-%s-windows-x86_64.zip` and unzip it to a short path such as `C:\\Games\\TwilightPrincessHD` (avoid very deep paths so Windows `MAX_PATH` is not exceeded).
+2. Run **`Twilight Princess HD.exe`** (if SmartScreen prompts, choose *More info* -> *Run anyway*).
+3. Select your USA Rev 2 game dump; first-time setup compiles the local executable into the portable `data/` folder inside the unzipped directory (later starts launch the game directly; hold `Shift` while starting or pass `--setup` to re-run setup).
+
+See the README for controls, environment switches, and current port status.
 
 ## What's new
 
@@ -67,7 +61,7 @@ See "Install (releases)" in the README for details.
 ```
 %s
 ```
-""" % (version, new or "See CHANGELOG.md.", checksums))
+""" % (version, version, new or "See CHANGELOG.md.", checksums))
 
 
 if __name__ == "__main__":

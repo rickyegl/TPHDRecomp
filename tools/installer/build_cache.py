@@ -71,7 +71,7 @@ def translation_key(pkg, rpx, args, gen_dir, extra_files=(), env=None):
     for f in extra_files:
         norm = [a.replace(str(f), "<file:%s>" % _hash_file(f)) for a in norm]
     h.update(json.dumps(norm).encode() + b"\0")
-    h.update(json.dumps(sorted((k, v) for k, v in env.items() if k.startswith("WWHD_RECOMP_"))).encode())
+    h.update(json.dumps(sorted((k, v) for k, v in env.items() if k.startswith(("TPHD_RECOMP_", "WWHD_RECOMP_")))).encode())
     return h.hexdigest()
 
 

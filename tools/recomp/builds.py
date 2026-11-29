@@ -171,7 +171,7 @@ def all_builds():
 _CANONICAL = {
     "name": CANONICAL,
     # Twilight Princess HD, USA, title version 81 (the final update): code/Zelda.rpx
-    "title_id": "000500001019E500",
+    "title_id": "000500001019e500",
     "rpx_sha256": "28922198517578c9261ac0b0b04a586252033d3bbcf7980b79e37638775b12a9",
     # The runtime still carries code written for The Wind Waker HD, whose GC()/GD() addresses mean nothing in
     # Twilight Princess. These bounds contain no real address, so guest_code_valid()/guest_data_valid() refuse

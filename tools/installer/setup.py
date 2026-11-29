@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Wind Waker HD (native PC port): first-run setup, repair and update.
+"""Twilight Princess HD (native PC port): first-run setup, repair and update.
 
 The release contains no game files. This program builds the game on your machine from your own
 disc dump:
 
   1. asks for the disc image (.wux/.wud) and its keys, a Cemu Wii U archive (.wua; no keys), or an
      already extracted game folder;
-  2. extracts the game files (tools/bin/wwhd-extract);
+  2. extracts the game files (tools/bin/tphd-extract);
   3. translates the game's PowerPC code to C (tools/recomp/recomp.py);
   4. compiles that code with a C compiler (Apple's Command Line Tools on macOS, a pinned llvm-mingw
      on Windows, a pinned zig toolchain on Linux; downloaded and checked automatically);
@@ -93,7 +93,7 @@ EXE_SUFFIX = ".exe" if IS_WIN else ""
 
 LONGPATH_PREFIX = "\\\\?\\"
 WINDOWS_MAX_PATH = 259  # characters of a full path without the extended-length prefix (MAX_PATH - NUL)
-# The deepest path the game, wwhd-extract and the compiler create, read or start below the data folder.
+# The deepest path the game, tphd-extract and the compiler create, read or start below the data folder.
 # These programs use ordinary Windows paths (no \\?\; the game declares longPathAware, which only helps
 # where Windows has long paths enabled), so the data folder + this must stay within MAX_PATH. The deepest
 # ones are names nobody here chooses:
@@ -179,7 +179,7 @@ def plain_text(text):
 
 def path_length_problem(data_dir, package=None, windows=None, extra_path_chars=0):
     """None, or the message that stops setup before it downloads anything when the data folder is too
-    deep for Windows: the game, wwhd-extract and the compiler would fail on their deepest files
+    deep for Windows: the game, tphd-extract and the compiler would fail on their deepest files
     (DEEPEST_DATA_PATH). package: the release folder; when the data folder is inside it (a portable
     release), that is the folder the player moves."""
     if not (IS_WIN if windows is None else windows):
@@ -192,17 +192,17 @@ def path_length_problem(data_dir, package=None, windows=None, extra_path_chars=0
         package = windows_path(package)
         limit = data_limit - (len(data_dir) - len(package))
         return ("This folder's path is too long for Windows (%d characters, at most %d work). Move the Wind "
-                "Waker HD folder to a shorter place such as C:\\Games\\WindWakerHD and start it again."
+                "Waker HD folder to a shorter place such as C:\\Games\\TwilightPrincessHD and start it again."
                 % (len(package), limit))
     return ("The install folder's path is too long for Windows (%d characters, at most %d work). Choose a "
-            "shorter place such as C:\\Games\\WindWakerHD and start it again." % (len(data_dir), data_limit))
+            "shorter place such as C:\\Games\\TwilightPrincessHD and start it again." % (len(data_dir), data_limit))
 
 
-APP_NAME = "Wind Waker HD"
+APP_NAME = "Twilight Princess HD"
 TITLE_IDS = {
-    "0005000010143500": "USA",
-    "0005000010143600": "Europe",
-    "0005000010143400": "Japan",
+    "000500001019e500": "USA",
+    "000500001019e600": "Europe",
+    "000500001019c800": "Japan",
 }
 # The builds of the game the port can be made from (tools/recomp/builds.py): the USA build is the
 # canonical one, every other is translated through its own address map (tools/recomp/builds/*.json).
@@ -226,10 +226,11 @@ def is_randomized_folder(path):
 SUPPORTED_BUILDS = {b.title_id: b for b in game_builds.all_builds()}
 SUPPORTED_TITLE = game_builds.canonical_build().title_id
 # The translated code (tools/recomp, the hooks in tools/recomp/hooks*.txt, the runtime) is made for
-# the code of version 0 of the game: the disc and eShop release. An update (0005000E-...) brings
-# other code, and its data files go with that code.
-SUPPORTED_VERSION = 0
-# Every build is identified by the SHA-256 of its code/cking.rpx (builds.py). A checksum only: it
+# the code of version 81 of the game: the disc release with its final update (0005000E-1019E500,
+# version 81) installed. The update brings that code (code/Zelda.rpx) and the data files that go with it.
+SUPPORTED_VERSION = 81
+UPDATE_PREFIX = "0005000e"
+# Every build is identified by the SHA-256 of its code/Zelda.rpx (builds.py). A checksum only: it
 # identifies the file the port is built from and contains nothing of it (64 hex digits;
 # tools/release/guard.py flags only 32-digit, key-shaped strings). Every source is checked before
 # the code is translated (check_game_version).
@@ -444,7 +445,7 @@ def clean_path(s):
 
 
 def native_dialog(title, folder, filetypes):
-    if os.environ.get("WWHD_SETUP_NO_DIALOGS"):
+    if os.environ.get("TPHD_SETUP_NO_DIALOGS"):
         return None
     try:
         if IS_MAC:
@@ -594,7 +595,7 @@ def win_shortcut(link, target, arguments="", workdir="", icon=""):
 
 
 # ---------------------------------------------------------------------------------------------
-# keys (kept in memory only; handed to wwhd-extract over stdin)
+# keys (kept in memory only; handed to tphd-extract over stdin)
 
 
 def parse_key(data):
@@ -686,11 +687,11 @@ def default_data_dir():
 def legacy_data_dir():
     """Where releases before 0.2 installed (and where a non-portable setup still does)."""
     if IS_MAC:
-        return os.path.expanduser("~/Library/Application Support/wwhd")
+        return os.path.expanduser("~/Library/Application Support/tphd")
     if IS_WIN:
-        return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~\\AppData\\Local"), "WWHD")
+        return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~\\AppData\\Local"), "TPHD")
     base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return os.path.join(base, "wwhd")
+    return os.path.join(base, "tphd")
 
 
 def free_space(path):
@@ -744,7 +745,7 @@ def download_error(url, e):
         why = "%s." % text.rstrip(".")
     name = os.path.basename(url.split("?")[0])
     return DownloadFailed("download failed: %s\nRun setup again (it resumes where it stopped). If it keeps failing, "
-                      "download %s in your browser, put %s in the Wind Waker HD folder and run setup again."
+                      "download %s in your browser, put %s in the Twilight Princess HD folder and run setup again."
                       % (why, url, name))
 
 
@@ -796,7 +797,7 @@ def download(url, dst, sha256, size_hint, label, attempts=DOWNLOAD_ATTEMPTS, wai
     last = None
     for attempt in range(attempts):
         have = os.path.getsize(tmp) if os.path.isfile(tmp) else 0
-        headers = {"User-Agent": "wwhd-setup"}
+        headers = {"User-Agent": "tphd-setup"}
         if have:
             headers["Range"] = "bytes=%d-" % have
         req = urllib.request.Request(url, headers=headers)
@@ -1080,7 +1081,7 @@ def toolchain_unpack_error(e, stage, tc, data_dir, arc):
         "then run setup again.\n"
         "%s"
         "- The exact error is in the setup log (%s).\n"
-        "- Or %s (for example with 7-Zip or Windows Explorer), set the environment variable WWHD_TOOLCHAIN_DIR "
+        "- Or %s (for example with 7-Zip or Windows Explorer), set the environment variable TPHD_TOOLCHAIN_DIR "
         "to the unpacked %s folder and run setup again (tools/installer/README.md, \"Using a compiler you "
         "unpacked yourself\")."
         % (what, plain_text(e), cause, data_dir, "" if full else "- If the disk is full, free some space and run "
@@ -1101,11 +1102,11 @@ def get_toolchain(name, data_dir, ui):
     os.makedirs(root, exist_ok=True)
     tdir = os.path.join(root, tc["dir"])
     marker = os.path.join(tdir, ".wwhd-toolchain")
-    # WWHD_TOOLCHAIN_DIR: a copy of the same pinned compiler that is already unpacked (its llvm-mingw-... or
+    # TPHD_TOOLCHAIN_DIR: a copy of the same pinned compiler that is already unpacked (its llvm-mingw-... or
     # zig-... folder), used as it is. CI sets it; players use it when setup cannot unpack the archive itself
     # (an antivirus program locking files, issue #388; tools/installer/README.md).
-    if os.environ.get("WWHD_TOOLCHAIN_DIR"):
-        tdir = os.environ["WWHD_TOOLCHAIN_DIR"]
+    if os.environ.get("TPHD_TOOLCHAIN_DIR"):
+        tdir = os.environ["TPHD_TOOLCHAIN_DIR"]
     elif not (os.path.isfile(marker) and open(marker).read().strip() == tc["sha256"]):
         need = tc.get("size", 0) * 6
         if free_space(root) < need:
@@ -1157,9 +1158,9 @@ def get_toolchain(name, data_dir, ui):
 
 
 def extractor():
-    p = os.path.join(PKG, "tools", "bin", "wwhd-extract" + EXE_SUFFIX)
+    p = os.path.join(PKG, "tools", "bin", "tphd-extract" + EXE_SUFFIX)
     if not os.path.isfile(p):
-        raise SetupError("tools/bin/wwhd-extract%s is missing from this release folder (incomplete download?)" % EXE_SUFFIX)
+        raise SetupError("tools/bin/tphd-extract%s is missing from this release folder (incomplete download?)" % EXE_SUFFIX)
     return p
 
 
@@ -1167,7 +1168,7 @@ def disc_info(image, keys):
     p = subprocess.run([extractor(), "--keys-stdin", "info", image], input=keys.stdin_blob(), stdout=subprocess.PIPE,
                        stderr=subprocess.PIPE)
     err = p.stderr.decode("utf-8", "replace").strip()
-    LOG.write("wwhd-extract info: exit %d %s" % (p.returncode, err))
+    LOG.write("tphd-extract info: exit %d %s" % (p.returncode, err))
     if p.returncode != 0:
         return EXTRACT_ERRORS.get(p.returncode, "image_bad"), err, None
     info = {}
@@ -1183,18 +1184,18 @@ def check_title(title_id):
         return
     region = TITLE_IDS.get(title_id)
     if region:
-        raise SetupError("this is the %s version of The Wind Waker HD (title %s). The port can be built from %s."
+        raise SetupError("this is the %s version of Twilight Princess HD (title %s). The port can be built from %s."
                          % (region, title_id, supported_titles_text()))
-    raise SetupError("this disc is not The Wind Waker HD (title id %s)" % title_id)
+    raise SetupError("this disc is not Twilight Princess HD (title id %s)" % title_id)
 
 
 def title_desc(tid, version=None):
-    """'The Wind Waker HD (USA), version 0', 'the update for The Wind Waker HD (USA), version 16', ..."""
+    """'Twilight Princess HD (USA), version 0', 'the update for Twilight Princess HD (USA), version 16', ..."""
     tid = tid.lower()
     if tid == RANDOMIZER_TITLE:
-        return "The Wind Waker HD Randomizer" + ("" if version is None else ", version %d" % version)
+        return "Twilight Princess HD Randomizer" + ("" if version is None else ", version %d" % version)
     region = TITLE_IDS.get("00050000" + tid[8:])
-    name = "The Wind Waker HD (%s)" % region if region else "title %s-%s" % (tid[:8].upper(), tid[8:].upper())
+    name = "Twilight Princess HD (%s)" % region if region else "title %s-%s" % (tid[:8].upper(), tid[8:].upper())
     kind = tid[:8]
     v = "" if version is None else ", version %d" % version
     if kind == "0005000e":
@@ -1208,7 +1209,7 @@ _ANY_SUPPORTED = object()   # archive_info: "whichever supported build the archi
 
 
 def archive_info(path, title=_ANY_SUPPORTED):
-    """wwhd-extract info on a Cemu archive, asking for a title (by default: whichever supported build
+    """tphd-extract info on a Cemu archive, asking for a title (by default: whichever supported build
     the archive holds; None: just list them).
     Returns (problem, message, info);
     info: {"titles": [{id, version, folder, files, bytes}], "selected", "title_id", "version", "files", "bytes"}
@@ -1224,7 +1225,7 @@ def _archive_info_one(path, title):
     p = subprocess.run([extractor()] + (["--title", title] if title else []) + ["info", path], stdin=subprocess.DEVNULL,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     err = p.stderr.decode("utf-8", "replace").strip()
-    LOG.write("wwhd-extract info (archive): exit %d %s" % (p.returncode, err))
+    LOG.write("tphd-extract info (archive): exit %d %s" % (p.returncode, err))
     info = {"titles": []}
     for line in p.stdout.decode("utf-8", "replace").splitlines():
         k, _, v = line.partition(" ")
@@ -1257,35 +1258,35 @@ def archive_choice(info):
                     raise SetupError("this archive contains %s" % str(e)[len("this is "):])
         updates = ["0005000e" + t[8:] for t in SUPPORTED_BUILDS]
         if any(t["id"] in updates for t in titles):
-            raise SetupError("this archive contains only the update for The Wind Waker HD, not the game itself "
+            raise SetupError("this archive contains only the update for Twilight Princess HD, not the game itself "
                              "(%s). In Cemu, make the archive with the game included (it contains: %s)."
                              % (supported_titles_text(), found))
-        raise SetupError("this archive does not contain The Wind Waker HD, %s (it contains: %s)."
+        raise SetupError("this archive does not contain Twilight Princess HD, %s (it contains: %s)."
                          % (supported_titles_text(), found))
-    version = int(info.get("version", -1))
-    if version != SUPPORTED_VERSION:
-        raise SetupError("the game in this archive is version %d; the port is built for version %d of The Wind Waker "
-                         "HD, the disc and eShop release (folder %s)." % (version, SUPPORTED_VERSION, info["selected"]))
-    notes = []
+    update = next((t for t in titles if t["id"] == UPDATE_PREFIX + info["title_id"].lower()[8:]), None)
+    if not update:
+        raise SetupError("this archive contains the game (%s) without its update; the port is built for version %d, the "
+                         "game with its final update. In Cemu, make the archive with the game and its update included "
+                         "(it contains: %s)." % (info["selected"], SUPPORTED_VERSION, found))
+    if update["version"] != SUPPORTED_VERSION:
+        raise SetupError("the update in this archive is version %d; the port is built for version %d of Twilight "
+                         "Princess HD, the game with its final update (folder %s)." % (update["version"],
+                                                                                       SUPPORTED_VERSION, update["folder"]))
+    notes = ["Using the game (folder %s) with its update (folder %s)." % (info["selected"], update["folder"])]
     for t in titles:
-        if t["folder"] == info["selected"]:
+        if t["folder"] in (info["selected"], update["folder"]):
             continue
-        if t["id"] in ["0005000e" + x[8:] for x in SUPPORTED_BUILDS]:
-            notes.append("Not used: %s (%s). The port is built for the game's own code (version %d); the update "
-                         "replaces that code, and its data files belong to the updated code, so the game is set up "
-                         "from the base game alone." % (title_desc(t["id"], t["version"]), t["folder"], SUPPORTED_VERSION))
-        else:
-            notes.append("Not used: %s (%s), not needed for this game." % (title_desc(t["id"], t["version"]), t["folder"]))
-    return info["selected"], notes
+        notes.append("Not used: %s (%s), not needed for this game." % (title_desc(t["id"], t["version"]), t["folder"]))
+    return (info["selected"], update["id"]), notes
 
 
 def selected_game_folder(path):
-    """A complete extracted game selected by its root, code folder, or cking.rpx."""
+    """A complete extracted game selected by its root, code folder, or Zelda.rpx."""
     path = os.path.abspath(path)
     candidates = [path] if os.path.isdir(path) else []
     if os.path.isdir(path):
         candidates.append(os.path.dirname(path))
-    elif (os.path.isfile(path) and os.path.basename(path).lower() == "cking.rpx" and
+    elif (os.path.isfile(path) and os.path.basename(path).lower() == "zelda.rpx" and
           os.path.basename(os.path.dirname(path)).lower() == "code"):
         candidates.append(os.path.dirname(os.path.dirname(path)))
     return next((p for p in candidates if valid_game_folder(p)), None)
@@ -1329,18 +1330,17 @@ def file_sha256(path):
     return h.hexdigest()
 
 
-GAME_VERSION_FIX = ("Use the game's own files: a disc image (.wud/.wux), a Cemu archive (.wua; setup takes the game from it "
-                    "and leaves an update out), or the game's folder exactly as dumped (in Cemu: "
-                    "mlc01/usr/title/00050000/10143500 for the USA game, 10143600 for the European one, 10143400 for "
-                    "the Japanese one; not the "
-                    "update in 0005000e/...), without update files copied over it.")
+GAME_VERSION_FIX = ("Use the game with its final update (version 81): the game's folder with the update files merged in, "
+                    "Cemu's game folder (mlc01/usr/title/00050000/1019e500) with the update installed beside it "
+                    "(mlc01/usr/title/0005000e/1019e500; setup combines the two), or a Cemu archive (.wua) that "
+                    "contains the game and its update.")
 
 
 def check_game_version(path):
     """The build of the game in `path` (tools/recomp/builds.py), or SetupError if it is not one the
     port can be built from. The translated code and its hooks are made for exactly those files
     (version 0 of each region), so this runs before translating."""
-    rpx = os.path.join(path, "code", "cking.rpx")
+    rpx = os.path.join(path, "code", "Zelda.rpx")
     try:
         digest = file_sha256(rpx)
     except OSError as e:
@@ -1362,22 +1362,43 @@ def check_game_version(path):
         return build
     updates = ["0005000e" + t[8:] for t in SUPPORTED_BUILDS]
     if tid and tid not in SUPPORTED_BUILDS and tid not in updates:
-        found = "the game code (code/cking.rpx) is from %s (title %s-%s)" % (title_desc(tid, ver), tid[:8].upper(),
+        found = "the game code (code/Zelda.rpx) is from %s (title %s-%s)" % (title_desc(tid, ver), tid[:8].upper(),
                                                                             tid[8:].upper())
-    elif tid in updates or ver:
-        found = ("the game code (code/cking.rpx) is %s (per the folder's app.xml/meta.xml): this looks like the "
-                 "game with an update merged in" % ("version %d of the game" % ver if ver else "from the update"))
+    elif tid in updates or ver is not None:
+        found = ("the game code (code/Zelda.rpx) is %s (per the folder's app.xml/meta.xml), not the version 81 code "
+                 "the port is built from" % ("version %d of the game" % ver if ver is not None else "from the update"))
     else:
-        found = ("the game code (code/cking.rpx) is not a file the port knows (SHA-256 %s...): not version 0 of "
+        found = ("the game code (code/Zelda.rpx) is not a file the port knows (SHA-256 %s...): not version 81 of "
                  "the game, or a modified or damaged copy" % digest[:16])
-    LOG.write("cking.rpx SHA-256 %s, known: %s" % (
+    LOG.write("Zelda.rpx SHA-256 %s, known: %s" % (
         digest, ", ".join("%s %s" % (b.name, b.sha256[:16]) for b in SUPPORTED_BUILDS.values())))
-    raise SetupError("%s. The port needs The Wind Waker HD, %s, version 0 (the disc or eShop release, without the "
-                     "update). %s" % (found, supported_titles_text(), GAME_VERSION_FIX))
+    raise SetupError("%s. The port needs Twilight Princess HD, %s, version 81 (the game with its final update). %s"
+                     % (found, supported_titles_text(), GAME_VERSION_FIX))
+
+
+def update_pair(path):
+    """(base, update) for Cemu's folders: `path` is the game (.../title/00050000/1019e500) with its update installed
+    beside it (.../title/0005000e/1019e500), or that update folder with the game beside it. None otherwise, or when the
+    game folder's own code is already the code the port is built from (a dump with the update merged in)."""
+    path = os.path.abspath(path)
+    kind, title = os.path.basename(os.path.dirname(path)).lower(), os.path.basename(path)
+    if kind not in ("00050000", UPDATE_PREFIX):
+        return None
+    titles = os.path.dirname(os.path.dirname(path))
+    base = os.path.join(titles, "00050000", title)
+    update = os.path.join(titles, UPDATE_PREFIX, title)
+    if not (os.path.isdir(os.path.join(base, "content")) and os.path.isfile(os.path.join(update, "code", "Zelda.rpx"))):
+        return None
+    try:
+        if game_builds.by_sha256(file_sha256(os.path.join(base, "code", "Zelda.rpx"))):
+            return None
+    except OSError:
+        pass
+    return base, update
 
 
 def valid_game_folder(path):
-    return (os.path.isfile(os.path.join(path, "code", "cking.rpx")) and os.path.isdir(os.path.join(path, "content"))
+    return (os.path.isfile(os.path.join(path, "code", "Zelda.rpx")) and os.path.isdir(os.path.join(path, "content"))
             and os.path.isfile(os.path.join(path, "meta", "meta.xml")))
 
 
@@ -1425,16 +1446,32 @@ def game_staging_dir(data_dir):
 
 
 def extract_game(image, keys, info, data_dir, title=None):
-    """Extracts a disc image (keys) or one title folder of a Cemu archive (title, no keys) into data_dir/game."""
+    """Extracts a disc image (keys) or the game of a Cemu archive (title: (game folder, update title id), no keys) into
+    data_dir/game: the game first, then its update over it."""
     dst = os.path.join(data_dir, "game")
     tmp = game_staging_dir(data_dir)
     total = int(info.get("bytes", 0))
     need = total + (1 << 30)
     if free_space(data_dir) < need:
         raise SetupError("not enough free disk space in %s: %s needed" % (data_dir, human(need)))
-    run_extract(image, keys, tmp, title)
+    if isinstance(title, tuple):
+        title, update = title
+        run_extract(image, keys, tmp, title)
+        utmp = tmp + "u"
+        shutil.rmtree(longpath(utmp), ignore_errors=True)
+        try:
+            run_extract(image, keys, utmp, update)
+            for dp, dns, fns in os.walk(longpath(utmp)):
+                rel = os.path.relpath(dp, longpath(utmp))
+                os.makedirs(os.path.join(longpath(tmp), rel), exist_ok=True)
+                for fn in fns:
+                    os.replace(os.path.join(dp, fn), os.path.join(longpath(tmp), rel, fn))
+        finally:
+            shutil.rmtree(longpath(utmp), ignore_errors=True)
+    else:
+        run_extract(image, keys, tmp, title)
     if not valid_game_folder(tmp):
-        raise SetupError("the extracted files are incomplete (no code/cking.rpx)")
+        raise SetupError("the extracted files are incomplete (no code/Zelda.rpx)")
     try:
         check_game_version(tmp)
     except SetupError:
@@ -1444,8 +1481,8 @@ def extract_game(image, keys, info, data_dir, title=None):
 
 
 def run_extract(image, keys, out, title=None, only=None):
-    """wwhd-extract into out: a disc image (keys) or one title of a Cemu archive (title, no keys);
-    only: path patterns (wwhd-extract --only) to take just those files. Removes out on failure."""
+    """tphd-extract into out: a disc image (keys) or one title of a Cemu archive (title, no keys);
+    only: path patterns (tphd-extract --only) to take just those files. Removes out on failure."""
     pr = Progress("extracting")
     opts = []
     for pattern in only or []:
@@ -1483,25 +1520,28 @@ def run_extract(image, keys, out, title=None, only=None):
     pr.done()
 
 
-def copy_game_folder(src, data_dir):
+def copy_game_folder(src, data_dir, overlay=None):
+    """Copies the game folder src into data_dir/game; overlay (the update's folder): its files are copied over it."""
     dst = os.path.join(data_dir, "game")
-    if os.path.realpath(src) == os.path.realpath(dst):
+    if os.path.realpath(src) == os.path.realpath(dst) and not overlay:
         return
-    total = folder_size(src)
+    total = folder_size(src) + (folder_size(overlay) if overlay else 0)
     if free_space(data_dir) < total + (1 << 30):
         raise SetupError("not enough free disk space in %s: %s needed" % (data_dir, human(total + (1 << 30))))
     tmp = game_staging_dir(data_dir)
     pr = Progress("copying")
     done = 0
-    long_src, long_tmp = longpath(src), longpath(tmp)
-    for dp, dns, fns in os.walk(long_src):
-        rel = os.path.relpath(dp, long_src)
-        os.makedirs(os.path.join(long_tmp, rel), exist_ok=True)
-        for fn in fns:
-            s = os.path.join(dp, fn)
-            shutil.copyfile(s, os.path.join(long_tmp, rel, fn))
-            done += os.path.getsize(s)
-            pr.update(done, total or 1, "%s of %s" % (human(done), human(total)))
+    long_tmp = longpath(tmp)
+    for part in [src] + ([overlay] if overlay else []):
+        long_src = longpath(part)
+        for dp, dns, fns in os.walk(long_src):
+            rel = os.path.relpath(dp, long_src)
+            os.makedirs(os.path.join(long_tmp, rel), exist_ok=True)
+            for fn in fns:
+                s = os.path.join(dp, fn)
+                shutil.copyfile(s, os.path.join(long_tmp, rel, fn))
+                done += os.path.getsize(s)
+                pr.update(done, total or 1, "%s of %s" % (human(done), human(total)))
     pr.done()
     replace_dir(tmp, dst)
 
@@ -1527,7 +1567,7 @@ def replace_dir(new, dst):
 
 LANGUAGE_SOURCE_TITLES = {"0005000010143600": "EU", "0005000010143400": "JP"}
 LANGUAGE_SOURCE_FILES = ["content/Common/Pack/permanent_2d_*.pack", "meta/meta.xml"]
-# the packs the game knows per region (cking.rpx, 0x1048DD4C) and their languages
+# the packs the game knows per region (Zelda.rpx, 0x1048DD4C) and their languages
 LANGUAGE_PACKS = {
     "EU": {"permanent_2d_euenglish.pack": "English", "permanent_2d_eufrench.pack": "French",
            "permanent_2d_eugerman.pack": "German", "permanent_2d_euitalian.pack": "Italian",
@@ -1553,7 +1593,7 @@ def language_source_region(title_id):
     if tid[:8] in ("0005000e", "0005000c") and ("00050000" + tid[8:]) in TITLE_IDS:
         raise SetupError("this is %s, not the game itself: a language source is the European or Japanese game "
                          "(title 00050000-10143600 or 00050000-10143400)" % title_desc(tid))
-    raise SetupError("this is not the European or Japanese version of The Wind Waker HD (title %s); a language source "
+    raise SetupError("this is not the European or Japanese version of Twilight Princess HD (title %s); a language source "
                      "is title 00050000-10143600 (Europe) or 00050000-10143400 (Japan)" % (tid or "unknown"))
 
 
@@ -1646,7 +1686,7 @@ def remove_language_source(data_dir, region):
 def installed_build(game_dir):
     """The build the installed game files are, or None when nothing is installed yet."""
     try:
-        return game_builds.by_sha256(file_sha256(os.path.join(game_dir, "code", "cking.rpx")))
+        return game_builds.by_sha256(file_sha256(os.path.join(game_dir, "code", "Zelda.rpx")))
     except OSError:
         return None
 
@@ -1673,7 +1713,7 @@ def language_staging_dir(root, region):
 
 def add_language_source(source, data_dir, keys=None, info=None, game_dir=None):
     """Takes the language packs of a European or Japanese game: source ("image", path) with keys and
-    disc info (wwhd-extract info), ("archive", path) or ("folder", path). Returns [manifest] (an archive
+    disc info (tphd-extract info), ("archive", path) or ("folder", path). Returns [manifest] (an archive
     can hold both)."""
     kind, path = source
     check_language_source_allowed(game_dir or os.path.join(data_dir, "game"))
@@ -1696,7 +1736,7 @@ def add_language_source(source, data_dir, keys=None, info=None, game_dir=None):
             found = ", ".join("%s (%s)" % (title_desc(t["id"], t["version"]), t["folder"]) for t in ainfo.get("titles", []))
             for t in ainfo.get("titles", []):
                 language_source_region(t["id"])  # raises with the reason (the USA game, an update...)
-            raise SetupError("this archive contains no European or Japanese Wind Waker HD (it contains: %s)"
+            raise SetupError("this archive contains no European or Japanese Twilight Princess HD (it contains: %s)"
                              % (found or "no Wii U titles"))
         out = []
         for t in titles:
@@ -1755,7 +1795,7 @@ def recompile(game_dir, gen_dir, hooks=False, cache_root=None):
     """Translates the game code into gen_dir; returns the number of code_*.c files. cache_root (the install
     folder): a translation of the same inputs kept there (build_cache.py) is reused instead, and a new one is kept."""
     shutil.rmtree(longpath(gen_dir), ignore_errors=True)
-    rpx = os.path.join(game_dir, "code", "cking.rpx")
+    rpx = os.path.join(game_dir, "code", "Zelda.rpx")
     randomized = game_folder_title(game_dir) == RANDOMIZER_TITLE or code_title_version(game_dir)[0] == RANDOMIZER_TITLE
     build = check_game_version(game_dir) if randomized else None
     decomp = None if randomized else decomp_hooks_file()
@@ -1768,7 +1808,7 @@ def recompile(game_dir, gen_dir, hooks=False, cache_root=None):
         (["--randomizer", "--expected-rpx-sha256", build.sha256] if randomized else [])
     return translate_cached([sys.executable, os.path.join(PKG, "tools", "recomp", "recomp.py"), rpx, gen_dir] + extra,
                             rpx, gen_dir, extra, [decomp] if decomp else [], cache_root,
-                            env=dict(os.environ, WWHD_RECOMP_MOD_HOOKS="0"), what="translating the game code")
+                            env=dict(os.environ, TPHD_RECOMP_MOD_HOOKS="0"), what="translating the game code")
 
 
 TRANSLATION_STATS = {}  # the last translate_cached: {"reused": bool, "seconds": float} (setup's log and tests)
@@ -1868,12 +1908,12 @@ def fwd(p):
 # Debug information in the game code. Player installs compile it without (-g0): zig cc, the Linux toolchain,
 # writes DWARF unless told otherwise, which made the Linux game about 500 MB, and nobody debugs the generated
 # code on a player's computer. Function names stay (the symbol table), so crash reports still name functions.
-# Developers get it back with WWHD_SETUP_DEBUG_INFO=1 or setup's --debug-info.
+# Developers get it back with TPHD_SETUP_DEBUG_INFO=1 or setup's --debug-info.
 DEBUG_INFO_FLAG = re.compile(r"-g(|[0-3]|gdb[0-3]?|line-tables-only|line-directives-only|dwarf(-[0-9]+)?|codeview|full)$")
 
 
 def debug_info_wanted():
-    return os.environ.get("WWHD_SETUP_DEBUG_INFO", "") not in ("", "0")
+    return os.environ.get("TPHD_SETUP_DEBUG_INFO", "") not in ("", "0")
 
 
 def debug_info_flags(flags, debug=None):
@@ -2144,7 +2184,7 @@ def build_identity(exe, manifest):
         return {}
     try:
         p = subprocess.run([exe, "--build-identity"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120,
-                           cwd=os.path.dirname(exe), env=dict(os.environ, WWHD_HIDDEN_WINDOWS="1", WWHD_NO_AUDIO="1"))
+                           cwd=os.path.dirname(exe), env=dict(os.environ, TPHD_HIDDEN_WINDOWS="1", TPHD_NO_AUDIO="1"))
     except (OSError, subprocess.TimeoutExpired) as e:
         raise SetupError("the new game build does not start (%s); the game before it is kept" % e)
     out = p.stdout.decode("utf-8", "replace")
@@ -2294,18 +2334,18 @@ def mac_icns(png):
 
 
 def mac_app(app_path, exe_src, data_dir, version, runtime_files=()):
-    """~/Applications/Wind Waker HD.app: the game binary plus a launcher that points it at the data folder.
+    """~/Applications/Twilight Princess HD.app: the game binary plus a launcher that points it at the data folder.
     runtime_files (next to exe_src) go next to the binary as well: its rpath is @executable_path."""
     tmp = app_path + ".tmp"
     shutil.rmtree(longpath(tmp), ignore_errors=True)
     macos = os.path.join(tmp, "Contents", "MacOS")
     os.makedirs(macos)
-    shutil.copy2(exe_src, os.path.join(macos, "wwhd"))
+    shutil.copy2(exe_src, os.path.join(macos, "tphd"))
     for rf in runtime_files:
         shutil.copy2(os.path.join(os.path.dirname(exe_src), rf), os.path.join(macos, rf))
     launcher = os.path.join(macos, "launch")
     with open(launcher, "w") as f:
-        f.write('#!/bin/sh\n# written by the Wind Waker HD setup\ncd "%s" || exit 1\nexec "$(dirname "$0")/wwhd" '
+        f.write('#!/bin/sh\n# written by the Twilight Princess HD setup\ncd "%s" || exit 1\nexec "$(dirname "$0")/tphd" '
                 '--game game --save save "$@"\n' % data_dir.replace('"', '\\"'))
     os.chmod(launcher, 0o755)
     plist = """<?xml version="1.0" encoding="UTF-8"?>
@@ -2313,7 +2353,7 @@ def mac_app(app_path, exe_src, data_dir, version, runtime_files=()):
 <plist version="1.0"><dict>
   <key>CFBundleName</key><string>%s</string>
   <key>CFBundleDisplayName</key><string>%s</string>
-  <key>CFBundleIdentifier</key><string>io.github.zeldawwhdrecomp.wwhd</string>
+  <key>CFBundleIdentifier</key><string>io.github.tphdrecomp.tphd</string>
   <key>CFBundleExecutable</key><string>launch</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>%s</string>
@@ -2436,11 +2476,11 @@ def game_icon_png(data_dir):
 
 
 def write_game_icon(data_dir, ico):
-    """wwhd.ico (a PNG-compressed icon) or wwhd.png in the data folder, from the game's own icon."""
+    """tphd.ico (a PNG-compressed icon) or tphd.png in the data folder, from the game's own icon."""
     png = game_icon_png(data_dir)
     if not png:
         return None
-    path = os.path.join(data_dir, "wwhd.ico" if ico else "wwhd.png")
+    path = os.path.join(data_dir, "tphd.ico" if ico else "tphd.png")
     with open(path, "wb") as f:
         if ico:
             w, h = struct.unpack(">II", png[16:24])
@@ -2466,13 +2506,13 @@ def desktop_string(value):
 def linux_launchers(data_dir, exe):
     play = os.path.join(data_dir, "play.sh")
     with open(play, "w") as f:
-        f.write('#!/bin/sh\n# written by the Wind Waker HD setup\ncd %s || exit 1\nexec %s --game game --save save "$@"\n'
+        f.write('#!/bin/sh\n# written by the Twilight Princess HD setup\ncd %s || exit 1\nexec %s --game game --save save "$@"\n'
                 % (shlex.quote(data_dir), shlex.quote(exe)))
     os.chmod(play, 0o755)
     apps = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "applications")
     os.makedirs(apps, exist_ok=True)
-    with open(os.path.join(apps, "wwhd.desktop"), "w") as f:
-        f.write("[Desktop Entry]\nType=Application\nName=%s\nComment=The Wind Waker HD, native PC port\n"
+    with open(os.path.join(apps, "tphd.desktop"), "w") as f:
+        f.write("[Desktop Entry]\nType=Application\nName=%s\nComment=Twilight Princess HD, native PC port\n"
                 "Exec=%s\nPath=%s\nTerminal=false\nCategories=Game;\n"
                 % (APP_NAME, desktop_exec(play), desktop_string(data_dir)))
         icon = write_game_icon(data_dir, ico=False)
@@ -2492,7 +2532,7 @@ def windows_shortcuts(data_dir, exe):
             LOG.write("shortcut not created (folder 0x%x): %s" % (csidl, e))
 
 
-# Game options (issue #266): the launcher (Wind Waker HD.exe, Wind Waker HD.app, wind-waker-hd) and setup pass
+# Game options (issue #266): the launcher (Twilight Princess HD.exe, Twilight Princess HD.app, twilight-princess-hd) and setup pass
 # them on to the game; setup's own argparse never sees them. The same rule is in tools/installer/gui/game_args.h.
 GAME_FLAGS = ("--editor", "--trace", "--warm-shaders")
 GAME_VALUE_OPTIONS = ("--renderer",)  # --renderer NAME or --renderer=NAME
@@ -2575,7 +2615,7 @@ def launch(state, data_dir, decomp=None, game_args=None):
 # portable release: the launcher, an optional shortcut, the compiler download
 
 
-LAUNCHER = {"darwin": "Wind Waker HD.app", "win32": "Wind Waker HD.exe"}.get(sys.platform, "wind-waker-hd")
+LAUNCHER = {"darwin": "Twilight Princess HD.app", "win32": "Twilight Princess HD.exe"}.get(sys.platform, "twilight-princess-hd")
 
 
 def create_shortcut():
@@ -2593,7 +2633,7 @@ def create_shortcut():
     elif IS_LINUX:
         apps = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "applications")
         os.makedirs(apps, exist_ok=True)
-        link = os.path.join(apps, "wwhd.desktop")
+        link = os.path.join(apps, "tphd.desktop")
         with open(link, "w") as f:
             f.write("[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nPath=%s\nTerminal=false\nCategories=Game;\n"
                     "Actions=setup;\n\n[Desktop Action setup]\nName=Setup (repair, update, change game)\n"
@@ -2636,14 +2676,20 @@ def save_user_dir(data_dir):
     return os.path.join(root, "user")
 
 
+SAVE_FILE = "COMMON.dat"  # the game's save folder (save/user): COMMON.dat and the quest logs ZTP00.dat ...
+
+
+def is_save_file(name):
+    return name == SAVE_FILE or bool(re.fullmatch(r"ZTP\d+\.dat", name))
+
+
 def have_save(data_dir):
     user = save_user_dir(data_dir)
-    return os.path.isfile(os.path.join(user, "cking.sav"))
+    return os.path.isfile(os.path.join(user, SAVE_FILE))
 
 
 def import_save(kind, path, data_dir, replace=False):
-    """Copies an HD save (a folder with cking.sav, or cking.sav itself) or converts a GameCube save
-    (.gci, tools/savegame/gc2hd.py) into save/user/. An existing save is only replaced when asked,
+    """Copies an HD save (a folder with COMMON.dat and ZTP00.dat ..., or one of those files) into save/user/. An existing save is only replaced when asked,
     and then first moved to save/user.backup-<time>. Returns a message."""
     user = save_user_dir(data_dir)
     if have_save(data_dir) and not replace:
@@ -2653,17 +2699,16 @@ def import_save(kind, path, data_dir, replace=False):
     os.makedirs(tmp)
     try:
         if kind == "gc":
-            if not os.path.isfile(path) or not path.lower().endswith(".gci"):
-                raise SetupError("choose a GameCube save file (.gci)")
+            raise SetupError("GameCube saves cannot be converted for Twilight Princess HD")
             out = run_logged([sys.executable, os.path.join(PKG, "tools", "savegame", "gc2hd.py"), path, "-o", tmp],
                              what="converting the GameCube save")
             if not os.path.isfile(os.path.join(tmp, "cking.sav")):
                 raise SetupError("the GameCube save could not be converted:\n" + out.strip()[-500:])
         else:
             src = os.path.dirname(path) if os.path.isfile(path) else path
-            savs = [f for f in os.listdir(src) if f.endswith(".sav")] if os.path.isdir(src) else []
-            if "cking.sav" not in savs:
-                raise SetupError("no cking.sav in %s" % src)
+            savs = [f for f in os.listdir(src) if is_save_file(f)] if os.path.isdir(src) else []
+            if SAVE_FILE not in savs:
+                raise SetupError("no %s in %s" % (SAVE_FILE, src))
             for f in savs:
                 shutil.copy2(os.path.join(src, f), os.path.join(tmp, f))
         backup = None
@@ -2674,10 +2719,10 @@ def import_save(kind, path, data_dir, replace=False):
         os.replace(longpath(tmp), longpath(user))
     finally:
         shutil.rmtree(longpath(tmp), ignore_errors=True)
-    n = len([f for f in os.listdir(user) if f.endswith(".sav")])
+    n = len([f for f in os.listdir(user) if is_save_file(f)])
     msg = "Copied %d save file%s to %s" % (n, "" if n == 1 else "s", user)
     if kind == "gc":
-        msg = "Converted the GameCube save to %s" % os.path.join(user, "cking.sav")
+        msg = "Converted the GameCube save to %s" % user
     if backup:
         msg += " (the previous save is in %s)" % backup
     say("  " + msg)
@@ -2699,11 +2744,10 @@ def legacy_appimage_data_notice(image=None):
 def legacy_config_dirs():
     """Settings folders the game used before portable releases (and still uses in source builds)."""
     if IS_MAC:
-        return [os.path.expanduser("~/Library/Application Support/WWHD"),
-                os.path.expanduser("~/Library/Application Support/wwhd")]
+        return [os.path.expanduser("~/Library/Application Support/tphd")]
     if IS_WIN:
-        return [os.path.join(os.environ.get("APPDATA", ""), "WWHD")]
-    return [os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "wwhd")]
+        return [os.path.join(os.environ.get("APPDATA", ""), "TPHD")]
+    return [os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "tphd")]
 
 
 SETTINGS_ITEMS = ["controls.json", "settings.ini", "display.plist", "states", "shadercache"]
@@ -2727,9 +2771,9 @@ def import_sources(path=None):
             if name not in seen and os.path.exists(src):
                 seen.add(name)
                 items.append((src, name))
-    if not path and IS_MAC and "shaders.bin" not in seen and os.path.isfile(os.path.expanduser("~/Library/Caches/wwhd/shaders.bin")):
-        items.append((os.path.expanduser("~/Library/Caches/wwhd/shaders.bin"), "shaders.bin"))
-    has_save = os.path.isfile(os.path.join(save, "cking.sav"))
+    if not path and IS_MAC and "shaders.bin" not in seen and os.path.isfile(os.path.expanduser("~/Library/Caches/tphd/shaders.bin")):
+        items.append((os.path.expanduser("~/Library/Caches/tphd/shaders.bin"), "shaders.bin"))
+    has_save = os.path.isfile(os.path.join(save, SAVE_FILE))
     return (save if has_save else None), items
 
 
@@ -2770,9 +2814,8 @@ def maybe_import_save(ui, data_dir):
         say("  Your existing save in %s is kept." % user)
         return
     options = ["no, start with a new save",
-               "a Wind Waker HD save (a folder with cking.sav, e.g. from Cemu or a Wii U)",
-               "a GameCube Wind Waker save (.gci, converted to HD)",
-               "copy saves and settings from another Wind Waker HD folder"]
+               "a Twilight Princess HD save (a folder with COMMON.dat and ZTP00.dat, e.g. from Cemu or a Wii U)",
+               "copy saves and settings from another Twilight Princess HD folder"]
     legacy = PORTABLE and any(import_sources())
     if legacy:
         options.append("copy saves and settings from my earlier installation (copied, not moved)")
@@ -2780,15 +2823,12 @@ def maybe_import_save(ui, data_dir):
     if i == 0:
         return
     try:
-        if i == 3:
-            import_existing(data_dir, ui.pick_path("Choose the other Wind Waker HD folder", folder=True))
-        elif i == 4:
+        if i == 2:
+            import_existing(data_dir, ui.pick_path("Choose the other Twilight Princess HD folder", folder=True))
+        elif i == 3:
             import_existing(data_dir)
-        elif i == 1:
-            import_save("hd", ui.pick_path("Choose the folder that contains cking.sav", folder=True), data_dir)
         else:
-            import_save("gc", ui.pick_path("Choose the GameCube save (.gci)",
-                                           filetypes=[("GameCube save (*.gci)", "*.gci")]), data_dir)
+            import_save("hd", ui.pick_path("Choose the folder that contains COMMON.dat", folder=True), data_dir)
     except SetupError as e:
         say("  Save not imported: %s (you can copy it to %s later)" % (e, user))
 
@@ -2935,7 +2975,7 @@ def plan_steps(kind, decomp=False, normal=True):
             "gen": ["compiler", "compile", "app"]}[kind]
     if decomp and not normal and kind != "gen":
         return [s for s in result if s not in ("translate", "compile", "app")] + ["decomp", "app", "shaders"]
-    return result + ([] if kind == "gen" else ["shaders"]) + (["decomp"] if decomp else [])
+    return result + ([] if kind == "gen" or not SHADER_PREP_OFFERED else ["shaders"]) + (["decomp"] if decomp else [])
 
 
 def decomp_offered(manifest):
@@ -2943,7 +2983,7 @@ def decomp_offered(manifest):
 
 
 # Which version of the game an install builds and starts (install.json "game_version"; setup's one choice, 2026-11-17):
-#   "recomp"  the recompiled version (the default): the game code translated from the player's cking.rpx
+#   "recomp"  the recompiled version (the default): the game code translated from the player's Zelda.rpx
 #   "decomp"  the decomp version (decomp_setup.py) only: install.json "exe" and "decomp_exe" are both that game
 #   "both"    an install an earlier setup built both versions for ("Also build the decomp version", up to 2026-11-17;
 #             no "game_version" in its install.json): kept as it is, starting what it started before
@@ -3018,10 +3058,12 @@ MODEL_SWEEP_TEXT = (
 
 
 def model_sweep_wanted(ctx, ui=None):
-    """Setup's optional, experimental step "Preparing shaders: models (experimental)" (model_sweep.py), off by
-    default everywhere: WWHD_SETUP_MODEL_SWEEP=1/0 overrides; else --model-sweep / --no-model-sweep (or the setup
+    """(Not offered for Twilight Princess HD yet: SHADER_PREP_OFFERED.) Setup's optional, experimental step "Preparing shaders: models (experimental)" (model_sweep.py), off by
+    default everywhere: TPHD_SETUP_MODEL_SWEEP=1/0 overrides; else --model-sweep / --no-model-sweep (or the setup
     window's choice); else the question (interactive), defaulting to what the last setup did."""
-    env = os.environ.get("WWHD_SETUP_MODEL_SWEEP")
+    if not SHADER_PREP_OFFERED:
+        return False
+    env = os.environ.get("TPHD_SETUP_MODEL_SWEEP")
     if env in ("0", "1"):
         return env == "1"
     choice = getattr(ctx.args, "model_sweep", None)
@@ -3033,6 +3075,11 @@ def model_sweep_wanted(ctx, ui=None):
         return ui.yesno("Also prepare model shaders (experimental)?", default)
     return default
 
+
+# Wind Waker HD's code mods, shader preparation (a template made from that game) and model sweep: not for
+# Twilight Princess HD yet. The game compiles its shaders while it plays.
+CODE_MODS_OFFERED = False
+SHADER_PREP_OFFERED = False
 
 CODE_MODS_TEXT = (
     "For mods in the catalogue or Mods tab marked as code mods. Built-in mods, graphics packs and "
@@ -3051,8 +3098,10 @@ def install_defaults(ctx):
 
 
 def setup_code_mods(ctx, ui=None):
+    if not CODE_MODS_OFFERED:
+        return False  # (no code mods for Twilight Princess HD yet: the game code is built without mod hooks)
     explicit = getattr(ctx.args, "code_mods", None)
-    if explicit is not None or "WWHD_CODE_MODS" in os.environ:
+    if explicit is not None or "TPHD_CODE_MODS" in os.environ:
         return code_mods.hooks_option(explicit)
     try:
         active = json.loads(Path(install_defaults(ctx)[0], "code-mods-active.json").read_text(encoding="utf-8"))
@@ -3072,14 +3121,14 @@ def write_code_mods_setting(data_dir, hooks):
     portable = Path(data_dir, "user")
     if IS_MAC:
         default = portable / "display.plist" if PORTABLE else Path(os.path.expanduser(
-            "~/Library/Application Support/wwhd/display.plist"))
-        path = Path(os.environ.get("WWHD_DISPLAY_SETTINGS", str(default)))
+            "~/Library/Application Support/tphd/display.plist"))
+        path = Path(os.environ.get("TPHD_DISPLAY_SETTINGS", str(default)))
         values = plistlib.loads(path.read_bytes()) if path.exists() else {}
         values["code-mods"] = "1" if hooks else "0"
         payload = plistlib.dumps(values)
     else:
         default = (portable if PORTABLE else Path(legacy_config_dirs()[0])) / "settings.ini"
-        path = Path(os.environ.get("WWHD_SETTINGS", str(default)))
+        path = Path(os.environ.get("TPHD_SETTINGS", str(default)))
         lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
         lines = [line for line in lines if not line.startswith("code-mods=")]
         payload = ("\n".join(lines + ["code-mods=" + ("1" if hooks else "0")]) + "\n").encode()
@@ -3161,6 +3210,7 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
         step(next(counter), total, STEP_TITLES[sid], sid)
 
     archive_title = None
+    folder_pair = None
 
     if kind == "image":
         begin("keys")
@@ -3171,6 +3221,9 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
         if info.get("title_id", "") == RANDOMIZER_TITLE:
             raise SetupError(RANDOMIZED_SOURCE_TERMINAL)
         check_title(info.get("title_id", ""))
+        # a disc holds version 0 of the game; the port is built for its final update (version 81)
+        raise SetupError("a disc image holds the game without its update, and the port is built for version %d, the "
+                         "game with its final update. %s" % (SUPPORTED_VERSION, GAME_VERSION_FIX))
         say("  OK: %s, %s files, %s" % (title_desc(info.get("title_id", "")), info.get("files"),
                                         human(int(info.get("bytes", 0)))))
     elif kind == "archive":
@@ -3184,21 +3237,27 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
             raise SetupError(RANDOMIZED_SOURCE_TERMINAL)
         archive_title, notes = archive_choice(info)
         say("  Using %s from the archive (folder %s): %s files, %s. A Cemu archive needs no keys." %
-            (title_desc(info["title_id"], int(info["version"])), archive_title, info.get("files"),
+            (title_desc(info["title_id"], int(info["version"])), archive_title[0], info.get("files"),
              human(int(info.get("bytes", 0)))))
         for n in notes:
             say("  " + n)
     elif kind == "folder":
         begin("folder")
         if not valid_game_folder(source[1]):
-            raise SetupError("%s is not an extracted game folder (needs code/cking.rpx, content/, meta/meta.xml)" % source[1])
+            raise SetupError("%s is not an extracted game folder (needs code/Zelda.rpx, content/, meta/meta.xml)" % source[1])
         if is_randomized_folder(source[1]):
             raise SetupError(RANDOMIZED_SOURCE_TERMINAL)
-        tid = game_folder_title(source[1])
-        if tid:
-            check_title(tid)
-        build = check_game_version(source[1])
-        say("  OK: %s (%s, version 0)" % (source[1], build.name))
+        folder_pair = update_pair(source[1])
+        if folder_pair:
+            build = check_game_version(folder_pair[1])
+            say("  OK: %s with its update %s (%s, version %d)" % (folder_pair[0], folder_pair[1], build.name,
+                                                                 SUPPORTED_VERSION))
+        else:
+            tid = game_folder_title(source[1])
+            if tid:
+                check_title(tid)
+            build = check_game_version(source[1])
+            say("  OK: %s (%s, version %d)" % (source[1], build.name, SUPPORTED_VERSION))
     elif kind == "installed":
         if update_from:
             ctx.game_dir = update_from["game_dir"]  # built from the earlier release's game files, where they are
@@ -3223,6 +3282,15 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
         begin("extract")
         t0 = time.time()
         extract_game(source[1], keys, info, data_dir, archive_title if kind == "archive" else None)
+        game_dir = os.path.join(data_dir, "game")
+        say("  Game files are in %s (%d s)" % (game_dir, time.time() - t0))
+    elif kind == "folder" and folder_pair:
+        # Cemu's game folder and its update: combined into data/game (the game, the update's files over it)
+        if "copy" in steps:
+            begin("copy")
+        t0 = time.time()
+        say("  Combining the game and its update into %s" % os.path.join(data_dir, "game"))
+        copy_game_folder(folder_pair[0], data_dir, overlay=folder_pair[1])
         game_dir = os.path.join(data_dir, "game")
         say("  Game files are in %s (%d s)" % (game_dir, time.time() - t0))
     elif kind == "folder":
@@ -3328,7 +3396,7 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
             if not os.listdir(exe_dir):
                 os.rmdir(exe_dir)
             state["app"] = app
-            state["exe"] = os.path.join(app, "Contents", "MacOS", "wwhd")
+            state["exe"] = os.path.join(app, "Contents", "MacOS", "tphd")
             say("  App: %s" % app)
         elif IS_LINUX:
             state["launcher"] = linux_launchers(data_dir, exe)
@@ -3357,10 +3425,13 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
             code_mods.atomic_json(os.path.join(data_dir, "code-mods-active.json"),
                                   {"state": "ready", "hooks": bool(state["code_mods"]), "game_version": "decomp"})
         write_code_mods_setting(data_dir, state["code_mods"])
-    if kind != "gen":
+    if kind != "gen" and not SHADER_PREP_OFFERED:
+        state["shader_prebuild"] = {"status": "skipped", "message": "shaders are compiled while the game plays"}
+        state["model_sweep"] = False
+    if kind != "gen" and SHADER_PREP_OFFERED:
         begin("shaders")
         import shader_prebuild
-        shader_template = Path(getattr(args, "shader_template", None) or os.environ.get("WWHD_SHADER_TEMPLATE") or Path(PKG) / "tools/shadercache/template.bin").expanduser().resolve()
+        shader_template = Path(getattr(args, "shader_template", None) or os.environ.get("TPHD_SHADER_TEMPLATE") or Path(PKG) / "tools/shadercache/template.bin").expanduser().resolve()
         shader_root = shader_prebuild.default_cache_root(data_dir, PORTABLE)
         try:
             shader_root.mkdir(parents=True, exist_ok=True)
@@ -3507,7 +3578,7 @@ def place_decomp_game(ctx, state, exe):
             os.remove(os.path.join(folder, rf))
     if os.path.isdir(folder) and not os.listdir(folder):
         os.rmdir(folder)
-    return os.path.join(app, "Contents", "MacOS", "wwhd")
+    return os.path.join(app, "Contents", "MacOS", "tphd")
 
 
 def remove_recomp_game(ctx, state):
@@ -3568,18 +3639,18 @@ def run_language_source(args, ui, data_dir, path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Wind Waker HD setup", formatter_class=argparse.RawDescriptionHelpFormatter,
+    ap = argparse.ArgumentParser(description="Twilight Princess HD setup", formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=__doc__)
     ap.add_argument("--image", help="disc image (.wux or .wud; a .wua is taken as --archive)")
     ap.add_argument("--archive", help="Cemu Wii U archive (.wua): no keys needed")
     ap.add_argument("--disc-key", help="disc key file or Cemu keys.txt (default: IMAGE.key)")
     ap.add_argument("--common-key", help="Wii U common key file or Cemu keys.txt (or WIIU_COMMON_KEY)")
-    ap.add_argument("--game-dir", help="an extracted game folder (or its code/cking.rpx) of the game as it is; a randomized "
+    ap.add_argument("--game-dir", help="an extracted game folder (or its code/Zelda.rpx) of the game as it is; a randomized "
                     "folder is refused: add a seed from the official randomizer with --import-seed PATH")
     ap.add_argument("--gen-dir", help="use this generated code instead of recompiling (build checks)")
     ap.add_argument("--data-dir", help="where the game is installed (default: %s)" % default_data_dir())
     ap.add_argument("--app-dir", help="macOS: where the app goes (default: ~/Applications)")
-    ap.add_argument("--code-mods", choices=("0", "1"), help="build PowerPC mod support (new installs default off; skips the question; overrides WWHD_CODE_MODS)")
+    ap.add_argument("--code-mods", choices=("0", "1"), help="build PowerPC mod support (new installs default off; skips the question; overrides TPHD_CODE_MODS)")
     ap.add_argument("--rebuild-code-mods", action="store_true", help="stage a cached game-code variant for the next restart")
     ap.add_argument("--code-mods-status", help="atomic rebuild progress/result JSON (also of --randomize, --import-seed "
                     "and --play-seed: the game's Settings > Randomizer follows it)")
@@ -3608,17 +3679,17 @@ def main():
     ap.add_argument("--rando-new-seed", action="store_true", help="--randomize: a new random seed name")
     ap.add_argument("--rando-no-build", action="store_true", help="--randomize, --import-seed: the seed's files only (no build, no switch)")
     ap.add_argument("--import-seed", metavar="PATH", help="add a seed made with the official TWWHD Randomizer 1.2.0 (its "
-                    "output folder or code/cking.rpx) beside the installed USA game and build it; the game plays it "
+                    "output folder or code/Zelda.rpx) beside the installed USA game and build it; the game plays it "
                     "from its next start")
     ap.add_argument("--list-seeds", action="store_true", help="the randomized games made and imported (JSON)")
     ap.add_argument("--play-seed", metavar="ID|vanilla", help="the game the next start plays: a randomized game (its id or "
                     "number) or the game as it is; builds its game code if needed")
     ap.add_argument("--delete-seed", metavar="ID", help="remove a randomized game's files (its saves stay); needs --yes")
-    ap.add_argument("--shader-template", help="local shader template (or WWHD_SHADER_TEMPLATE); optional")
+    ap.add_argument("--shader-template", help="local shader template (or TPHD_SHADER_TEMPLATE); optional")
     ap.add_argument("--skip-shader-prebuild", action="store_true", help="skip optional shader preparation; compile during play")
     ap.add_argument("--model-sweep", dest="model_sweep", action="store_const", const=True, default=None,
                     help="experimental: also prepare the shaders of every model (Preparing shaders: models; about "
-                         "20 minutes on a Mac); remembered for repairs (WWHD_SETUP_MODEL_SWEEP=1/0 overrides)")
+                         "20 minutes on a Mac); remembered for repairs (TPHD_SETUP_MODEL_SWEEP=1/0 overrides)")
     ap.add_argument("--no-model-sweep", dest="model_sweep", action="store_const", const=False,
                     help="do not prepare model shaders (the default)")
     ap.add_argument("--shader-prebuild-cancel", help="skip shader preparation when this file exists")
@@ -3628,14 +3699,14 @@ def main():
     ap.add_argument("--allow-move", action="store_true", help="--update-from where cloning is unavailable: move the "
                     "earlier release's data here (that release does not start the game afterwards)")
     ap.add_argument("--jobs", type=int, help="parallel compiler processes")
-    ap.add_argument("--yes", action="store_true", help="non-interactive (also WWHD_SETUP_NONINTERACTIVE=1)")
+    ap.add_argument("--yes", action="store_true", help="non-interactive (also TPHD_SETUP_NONINTERACTIVE=1)")
     ap.add_argument("--no-launch", action="store_true", help="do not start the game at the end")
     ap.add_argument("--no-shortcuts", action="store_true", help="no app bundle / menu entries")
     ap.add_argument("--shortcuts", action="store_true",
                     help="portable release: also add a shortcut (Applications / Start menu / applications menu)")
     ap.add_argument("--keep-work", action="store_true", help="keep the generated code and objects")
     ap.add_argument("--debug-info", action="store_true",
-                    help="developers: compile the game code with debug information (also WWHD_SETUP_DEBUG_INFO=1)")
+                    help="developers: compile the game code with debug information (also TPHD_SETUP_DEBUG_INFO=1)")
     ap.add_argument("--language-source", metavar="PATH",
                     help="experimental: take the language files (text, fonts, 2D layouts) of your European or "
                          "Japanese game (.wux/.wud, .wua or extracted folder) into the installation; the game is "
@@ -3656,10 +3727,10 @@ def main():
     except AttributeError:
         pass
     if args.debug_info:
-        os.environ["WWHD_SETUP_DEBUG_INFO"] = "1"
+        os.environ["TPHD_SETUP_DEBUG_INFO"] = "1"
     if args.gui_protocol:
         return gui_main(args)
-    interactive = not (args.yes or os.environ.get("WWHD_SETUP_NONINTERACTIVE")) and sys.stdin.isatty()
+    interactive = not (args.yes or os.environ.get("TPHD_SETUP_NONINTERACTIVE")) and sys.stdin.isatty()
     ui = UI(interactive)
     try:
         rc = run(args, ui)
@@ -3722,7 +3793,7 @@ def randomizer_steps(args, ctx, progress, check_cancel, status_file, cancel_file
     hooks = (code_mods.hooks_option(args.code_mods) if args.code_mods is not None
              else bool(ctx.state().get("code_mods")))
     if args.delete_seed:
-        if not (args.yes or os.environ.get("WWHD_SETUP_NONINTERACTIVE") == "1"):
+        if not (args.yes or os.environ.get("TPHD_SETUP_NONINTERACTIVE") == "1"):
             raise SetupError("--delete-seed removes that randomized game's files: add --yes to confirm (its saves stay)")
         s = randomizer_seeds.delete(sys.modules[__name__], ctx, args.delete_seed)
         say("Removed randomized game %s (%s). Its saves stay in the save-randomizer-%s folders." % (
@@ -3783,7 +3854,7 @@ def run(args, ui):
             or getattr(args, "delete_seed", None) or getattr(args, "import_seed", None)):
         return run_randomizer(args, ctx)
     version, data_dir, game_dir = ctx.version, ctx.data_dir, ctx.game_dir
-    say("The Legend of Zelda: The Wind Waker HD - native PC port, setup %s" % version)
+    say("The Legend of Zelda: Twilight Princess HD - native PC port, setup %s" % version)
     hint = "" if GUI else legacy_appimage_data_notice()  # the setup window shows it itself
     if hint:
         say("")
@@ -3872,7 +3943,7 @@ def run(args, ui):
             if i == 4:
                 return 0
             if i == 3:
-                p = ui.pick_path("Choose your European or Japanese Wind Waker HD (.wux/.wud disc image, .wua Cemu "
+                p = ui.pick_path("Choose your European or Japanese Twilight Princess HD (.wux/.wud disc image, .wua Cemu "
                                  "archive or extracted folder)")
                 run_language_source(args, ui, data_dir, p)
                 return 0
@@ -3894,8 +3965,8 @@ def run(args, ui):
                                                  "a Cemu Wii U archive (.wua; no keys needed)",
                                                  "an already extracted game folder (with code, content and meta folders)"])
             if i in (0, 1):
-                p = ui.pick_path("Choose your Wind Waker HD disc image (.wux or .wud)" if i == 0 else
-                                 "Choose your Wind Waker HD Cemu archive (.wua)",
+                p = ui.pick_path("Choose your Twilight Princess HD disc image (.wux or .wud)" if i == 0 else
+                                 "Choose your Twilight Princess HD Cemu archive (.wua)",
                                  filetypes=[("Wii U disc image (*.wux;*.wud)", "*.wux;*.wud")] if i == 0 else
                                  [("Cemu Wii U archive (*.wua)", "*.wua")])
                 # the file decides: a .wua chosen as a disc image is still an archive
@@ -3910,7 +3981,7 @@ def run(args, ui):
                         continue
                     if valid_game_folder(p):
                         break
-                    say("  That folder does not contain code/cking.rpx, content and meta/meta.xml.")
+                    say("  That folder does not contain code/Zelda.rpx, content and meta/meta.xml.")
                 source = ("folder", p)
 
     state = install(ctx, source, ui=ui, check_keys=lambda image: get_disc_keys(image, ui, args), update_from=update_from)
@@ -4218,7 +4289,7 @@ def gui_main(args):
 
     def probe(req):
         p = req.get("path") or ""
-        if os.path.isdir(p) or os.path.basename(p).lower() == "cking.rpx":
+        if os.path.isdir(p) or os.path.basename(p).lower() == "zelda.rpx":
             folder = selected_game_folder(p)
             if not folder:
                 return fail(req, "invalid", "This folder does not contain an extracted game (code, content and meta).")
@@ -4230,11 +4301,15 @@ def gui_main(args):
                     return fail(req, "wrong_title", str(e))
             if tid == RANDOMIZER_TITLE or code_title_version(folder)[0] == RANDOMIZER_TITLE:
                 return fail(req, "randomized", RANDOMIZED_SOURCE)  # (the Randomizer page imports it: rando_import)
+            pair = update_pair(folder)
             try:
-                check_game_version(folder)
+                check_game_version(pair[1] if pair else folder)
             except SetupError as e:
                 return fail(req, "wrong_version", str(e)[0].upper() + str(e)[1:])
-            return reply(req, kind="folder", path=folder, title=title_desc(tid) if tid else "The Wind Waker HD",
+            if pair:  # Cemu's game folder and its update: combined into this folder's data/game
+                return reply(req, kind="folder", path=folder, title="Twilight Princess HD with its update (%s)" % pair[1],
+                             in_place=False, bytes=folder_size(pair[0]) + folder_size(pair[1]))
+            return reply(req, kind="folder", path=folder, title=title_desc(tid) if tid else "Twilight Princess HD",
                          in_place=PORTABLE, bytes=folder_size(folder))
         if not os.path.isfile(p):
             return fail(req, "invalid", "File not found.")
@@ -4248,11 +4323,11 @@ def gui_main(args):
                 return fail(req, "wrong_title", str(e)[0].upper() + str(e)[1:])
             if info["title_id"] == RANDOMIZER_TITLE:
                 return fail(req, "randomized", RANDOMIZED_SOURCE)
-            msg = ("Cemu Wii U archive: %s (folder %s), no keys needed. The game files are extracted from it into "
-                   "this folder (about %s)." % (title_desc(info["title_id"], int(info["version"])), folder,
-                                                human(int(info.get("bytes", 0)))))
+            msg = ("Cemu Wii U archive: %s (folder %s) with its update, no keys needed. The game files are extracted "
+                   "from it into this folder (about %s)." % (title_desc(info["title_id"], int(info["version"])),
+                                                             folder[0], human(int(info.get("bytes", 0)))))
             return reply(req, kind="archive", path=p, title=title_desc(info["title_id"], int(info["version"])),
-                         folder=folder, bytes=int(info.get("bytes", 0)), message=" ".join([msg] + notes))
+                         folder=folder[0], bytes=int(info.get("bytes", 0)), message=" ".join([msg] + notes[1:]))
         if not p.lower().endswith((".wux", ".wud")):
             return fail(req, "invalid", "Choose a .wux or .wud disc image, a .wua Cemu archive, or an extracted game "
                         "folder.")
@@ -4485,7 +4560,7 @@ def gui_main(args):
         rando_reply(req, made=entry["id"])
 
     def do_rando_import(req):
-        """{path}: a seed made with the official TWWHD Randomizer (its output folder or code/cking.rpx), added beside the
+        """{path}: a seed made with the official TWWHD Randomizer (its output folder or code/Zelda.rpx), added beside the
         installed game, built and chosen for the next start"""
         import randomizer_seeds
         if rando_guard(req):

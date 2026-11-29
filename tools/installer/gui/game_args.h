@@ -1,4 +1,4 @@
-// Game options (issue #266): the arguments of Wind Waker HD.exe / Wind Waker HD.app / wind-waker-hd that are
+// Game options (issue #266): the arguments of Twilight Princess HD.exe / Twilight Princess HD.app / twilight-princess-hd that are
 // meant for the game, not for setup. The launcher appends them to the game's command line when it starts the
 // game. The same rule as split_game_args in tools/installer/setup.py (test_setup.py compares the lists):
 // the flags in kGameFlags, the options in kGameValueOptions with their value (--renderer NAME or

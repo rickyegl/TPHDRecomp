@@ -53,7 +53,7 @@ def release_info(folder, platform):
     exe = exe if os.path.isabs(exe) else str(data / exe)
     game = state.get("game_dir") or "game"
     game = game if os.path.isabs(game) else str(data / game)
-    if not os.path.isfile(os.path.join(game, "code", "cking.rpx")):
+    if not os.path.isfile(os.path.join(game, "code", "Zelda.rpx")):
         return None
     return {"root": str(root), "data": str(data), "version": state.get("version", "?"),
             "installed": state.get("installed", ""), "state": state, "exe": exe, "game_dir": game,
@@ -82,9 +82,9 @@ def earlier_releases(pkg, platform):
 
 
 def transfer_mode(old_data, new_data):
-    """clone where the file system can, else move. Test aid: WWHD_UPDATE_TRANSFER=move takes the move path on a
+    """clone where the file system can, else move. Test aid: TPHD_UPDATE_TRANSFER=move takes the move path on a
     file system that could clone (never the other way round)."""
-    if os.environ.get("WWHD_UPDATE_TRANSFER") == "move":
+    if (os.environ.get("TPHD_UPDATE_TRANSFER") or os.environ.get("WWHD_UPDATE_TRANSFER")) == "move":
         return "move"
     return "clone" if build_cache.can_clone(old_data, new_data) else "move"
 
@@ -165,7 +165,7 @@ def transfer(journal, new_data, log=lambda text: None, after_entry=None):
         if not os.path.exists(note):
             try:
                 with open(note, "w", encoding="utf-8") as f:
-                    f.write("The game files, saves and settings of this Wind Waker HD release were moved to the newer "
+                    f.write("The game files, saves and settings of this Twilight Princess HD release were moved to the newer "
                             "release in\n%s\nwhen it was updated (%s). This folder does not start the game any more; "
                             "you can delete it.\n" % (os.path.dirname(new_data), time.strftime("%Y-%m-%d")))
             except OSError:

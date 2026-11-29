@@ -15,6 +15,12 @@ Currently verified end-to-end on Windows (`tphd.exe` built with MSYS2 CLANG64):
 - **Rendering & UI**: Vulkan renderer (`1x`–`3x` internal resolution, dynamic resolution, scRGB HDR, anisotropic filtering, FXAA, smooth/sharp/integer scaling, GamePad separate window / PiP / Off-TV toggle), SDL3 keyboard + gamepad input with rebinding, `F10` screenshots, and the Settings overlay (`Esc` / `F1` / `Home` / hold `Select`).
 - **Not yet ported**: Save states, `60`/`120`/`240` fps frame interpolation (runs at native 30 fps unless `TPHD_UNCAPPED=1` is used for debug), and Wind Waker HD mods, world editor, and randomizer tabs (hidden automatically at runtime).
 
+## Install (Windows x86-64 release)
+
+1. Download `TwilightPrincessHD-<version>-windows-x86_64.zip` from Releases and unzip it to a short folder such as `C:\Games\TwilightPrincessHD`.
+2. Start **`Twilight Princess HD.exe`** and select your dumped **USA Rev 2** (title version `81`) copy of *Twilight Princess HD* with its final update: the game's folder with the update merged in (`code/Zelda.rpx`, `content/`, `meta/`), Cemu's game folder (`mlc01/usr/title/00050000/1019e500`) with the update installed, or a Cemu `.wua` archive with the game and its update. A disc image alone holds the game without the update and is not enough.
+3. First-run setup translates and builds `tphd.exe` locally inside the folder's `data/` directory (everything stays portable in that folder; hold `Shift` on launch or run with `--setup` to repair or change the game later).
+
 ## Requirements & building from source (Windows / MSYS2 CLANG64)
 
 1. Extract your dumped USA Rev 2 copy of *Twilight Princess HD* into `game/` at the repository root so it contains:

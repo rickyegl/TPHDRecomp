@@ -1,4 +1,4 @@
-// Wind Waker HD: the program a release starts (SDL3 + Dear ImGui).
+// Twilight Princess HD: the program a release starts (SDL3 + Dear ImGui).
 //
 // The release contains no game code, so the first start prepares the game once (choose the dump,
 // keys for a disc image, then extract/translate/compile); later starts launch the built game directly, without a
@@ -7,7 +7,7 @@
 //
 // Only a front end. Everything the installation does (keys, extraction, recompiling, compiling,
 // the app, save import) is tools/installer/setup.py, which this program runs as a child process
-// through the release's own launcher ("Install Wind Waker HD.command" or install.sh; they also fetch Python
+// through the release's own launcher ("Install Twilight Princess HD.command" or install.sh; they also fetch Python
 // where needed) or, on Windows, directly with the embeddable Python the release ships in tools\python
 // (console_setup_win.cpp), with --gui-protocol: JSON lines on the child's stdout (events) and stdin (requests).
 // See tools/installer/README.md.
@@ -356,7 +356,7 @@ static std::string g_exe_normal_path;                // the normal game (g_exe m
 static std::string g_exe_normal() { return g_exe_normal_path; }
 static std::vector<std::string> g_game_args;         // game options from this program's command line (game_args.h)
 
-// Replaces this process with the game (macOS, Linux; the Dock keeps showing "Wind Waker HD") or starts
+// Replaces this process with the game (macOS, Linux; the Dock keeps showing "Twilight Princess HD") or starts
 // it and returns (Windows). The game runs in the data folder (its crash logs go to data/captures).
 static bool launch_game() {
     std::string save = g_data_dir + "/save";
@@ -555,7 +555,7 @@ static int request(const std::string& cmd, const std::string& fields) {
     if (!A.child.send(json))
         fail("The setup process is not running any more (request \"" + cmd + "\" could not be sent" +
                  (A.child.exited ? ", it ended with exit code " + std::to_string(A.child.exit_code) : std::string()) + ").",
-             "Open Wind Waker HD again; finished steps are kept. If it happens again, click \"Copy log\" and attach the "
+             "Open Twilight Princess HD again; finished steps are kept. If it happens again, click \"Copy log\" and attach the "
              "log to a bug report.");
     return id;
 }
@@ -908,7 +908,7 @@ static void handle_reply(const J& ev) {
         if (A.source_kind == "archive")  // setup.py says which title is used and why
             A.probe_msg = ev.str("message");
         else if (A.source_kind == "folder")
-            A.probe_msg = "Extracted game folder: " + ev.str("title", "The Wind Waker HD") +
+            A.probe_msg = "Extracted game folder: " + ev.str("title", "Twilight Princess HD") +
                           (ev.boolean("in_place") ? ". It is used where it is; nothing is copied." : "");
         else
             A.probe_msg = "Wii U disc image. The game files are extracted from it into this folder (about 1.7 GB).";
@@ -1035,8 +1035,8 @@ static void handle_event(const J& ev) {
     } else if (e == "reply") {
         handle_reply(ev);
     } else if (e == "fatal") {
-        fail(ev.str("message"), A.log_path.empty() ? "Fix what the message says and open Wind Waker HD again."
-                                                   : "Fix what the message says and open Wind Waker HD again. The setup log is " +
+        fail(ev.str("message"), A.log_path.empty() ? "Fix what the message says and open Twilight Princess HD again."
+                                                   : "Fix what the message says and open Twilight Princess HD again. The setup log is " +
                                                          A.log_path + ".");
     }
 }
@@ -1080,7 +1080,7 @@ static void pump_child() {
         std::string code = "exit code " + std::to_string(A.child.exit_code);
         if (A.hello)
             fail("The setup process (tools/installer/setup.py) ended unexpectedly (" + code + ").",
-                 "Open Wind Waker HD again; finished steps are kept. The last lines it wrote are below" +
+                 "Open Twilight Princess HD again; finished steps are kept. The last lines it wrote are below" +
                      (A.log_path.empty() ? std::string(".") : ", its full log is " + A.log_path + ".") +
                      " If it happens again, click \"Copy log\" and attach the log to a bug report.");
         else
@@ -1121,7 +1121,7 @@ static void log_pane(float height) {
 }
 
 static void screen_starting() {
-    page_header("Wind Waker HD");
+    page_header("Twilight Princess HD");
     ImGui::Spacing();
     mark(1);
     ImGui::TextUnformatted("Preparing the installer...");
@@ -1242,7 +1242,7 @@ static bool update_choice() {
 }
 
 static void screen_welcome() {
-    page_header("Welcome", "The Legend of Zelda: The Wind Waker HD, native PC port " + A.version);
+    page_header("Welcome", "The Legend of Zelda: Twilight Princess HD, native PC port " + A.version);
     if (update_choice()) {
         // (the earlier release's choices — code mods, shader preparation — are kept: setup.py takes them from it)
         int b = footer({"Quit", "Set up from scratch instead"});
@@ -1253,7 +1253,7 @@ static void screen_welcome() {
     if (A.portable) {
         ImGui::TextWrapped("The first start prepares the game once: it reads your own dump of the game and builds it for "
                            "this computer (about two minutes). Releases never contain game code, so this happens here, "
-                           "once. After that, starting Wind Waker HD starts the game directly.");
+                           "once. After that, starting Twilight Princess HD starts the game directly.");
     } else {
         ImGui::TextWrapped("This installer builds the game on your computer from your own dump of the game. The "
                            "download contains no game files, no game code and no keys.");
@@ -1261,18 +1261,18 @@ static void screen_welcome() {
     ImGui::Spacing();
     ImGui::TextUnformatted("You need:");
     ImGui::Bullet();
-    ImGui::TextWrapped("your Wind Waker HD (USA): a disc image (.wud/.wux), a Cemu archive (.wua), or an extracted "
-                       "folder (code, content, meta);");
+    ImGui::TextWrapped("your Twilight Princess HD (USA) with its final update (version 81): the game's folder with "
+                       "the update merged in, Cemu's game folder (mlc01/usr/title/00050000/1019e500) with the update "
+                       "installed, or a Cemu archive (.wua) with the game and its update;");
     ImGui::Bullet();
-    ImGui::TextWrapped("for a disc image, its disc key and the Wii U common key (from your console). A Cemu archive "
-                       "or an extracted folder needs no keys.");
+    ImGui::TextWrapped("a disc image alone is not enough: it holds the game without the update. No keys are needed.");
     ImGui::Spacing();
     if (A.portable) {
         ImGui::TextUnformatted("Space, all of it in this folder:");
         ImGui::Bullet();
         ImGui::TextWrapped("an extracted game folder is used where it is: nothing is copied;");
         ImGui::Bullet();
-        ImGui::TextWrapped("a disc image or Cemu archive is extracted into the folder: about 1.7 GB;");
+        ImGui::TextWrapped("a Cemu archive, or Cemu's game folder with its update, is put into the folder: about 4.5 GB;");
         ImGui::Bullet();
         ImGui::TextWrapped("while preparing, about 1 GB more (removed afterwards)%s.",
 #if defined(_WIN32) || (!defined(__APPLE__))
@@ -1335,7 +1335,7 @@ static void start_choice() {
         g_exe = v ? A.decomp_exe : g_exe_normal();
     }
     muted("The decomp version runs the decompiled game functions as compiled source (experimental). Starting "
-          "Wind Waker HD with --decomp starts it once.");
+          "Twilight Princess HD with --decomp starts it once.");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1624,7 +1624,7 @@ static void screen_randomizer() {
 
 static void screen_menu() {
     bool update = A.installed_version != A.version;
-    page_header(A.portable ? "Wind Waker HD" : "Wind Waker HD is installed",
+    page_header(A.portable ? "Twilight Princess HD" : "Twilight Princess HD is installed",
                 update ? "Prepared with " + A.installed_version + ". This release: " + A.version + "."
                        : "Version " + A.version + ", in " + home_folder());
     code_mods_choice();
@@ -1639,14 +1639,13 @@ static void screen_menu() {
     muted("Rebuilds the game code from the installed game files.");
     if (button("Change the game (disc image, Cemu archive or game folder)", ImVec2(w, 0))) go(Screen::Source);
     if (button("Import saves or settings...", ImVec2(w, 0))) go(Screen::Save);
-    if (button("Randomized games (TWWHD Randomizer)...", ImVec2(w, 0), false, !update)) R.loaded = false, go(Screen::Randomizer);
     if (button("Open the folder", ImVec2(w, 0))) open_folder(home_folder());
     if (footer({"Quit"}) == 0) A.exit_code = 0;
 }
 
 static void screen_source() {
     page_header("Choose your game",
-                "A Wii U disc image, a Cemu archive or an extracted game folder. Randomized games go on the Randomizer page.");
+                "The game with its final update: a game folder or a Cemu archive (.wua).");
     static const SDL_DialogFileFilter filters[] = {{"Wii U game (.wux, .wud, .wua)", "wux;wud;wua"},
                                                    {"Wii U disc image (.wux, .wud)", "wux;wud"},
                                                    {"Cemu Wii U archive (.wua)", "wua"},
@@ -1856,33 +1855,24 @@ static void send_import(bool replace) {
 
 static void screen_save() {
     page_header("Your save (optional)", "Use a save you already have, or start a new game.");
-    static const SDL_DialogFileFilter gci[] = {{"GameCube save (.gci)", "gci"}, {"All files", "*"}};
     if (A.save_exists) colored(MUTED, "A save is already installed. Importing replaces it; the current save is backed up first.");
     int kind = A.save_kind;
     radio("Start with a new save", &kind, 0);
-    radio("Wind Waker HD save (a folder with cking.sav, from Cemu or a Wii U)", &kind, 1);
+    radio("Twilight Princess HD save (a folder with COMMON.dat and ZTP00.dat, from Cemu or a Wii U)", &kind, 1);
     if (A.save_kind == 1) {
         ImGui::Indent();
         if (button("Choose folder...##hd")) choose_folder("save");
         if (!A.save_path.empty()) ImGui::SameLine(), ImGui::TextUnformatted(base_name(A.save_path).c_str());
         ImGui::Unindent();
     }
-    radio("GameCube Wind Waker save (.gci), converted to HD", &kind, 2);
     if (A.legacy) radio("Copy saves and settings from my earlier installation (copied, not moved)", &kind, 3);
-    radio("Copy saves and settings from another Wind Waker HD folder", &kind, 4);
+    radio("Copy saves and settings from another Twilight Princess HD folder", &kind, 4);
     set_save_kind(kind);
-    if (A.save_kind == 2) {
-        ImGui::Indent();
-        if (button("Choose .gci file...##gc")) choose_file("save", gci, 2);
-        if (!A.save_path.empty()) ImGui::SameLine(), ImGui::TextUnformatted(base_name(A.save_path).c_str());
-        muted("Items, progress, songs and charts are carried over (tools/savegame/gc2hd.py).");
-        ImGui::Unindent();
-    }
     if (A.save_kind == 4) {
         ImGui::Indent();
         if (button("Choose folder...##other")) choose_folder("save");
         if (!A.save_path.empty()) ImGui::SameLine(), ImGui::TextUnformatted(base_name(A.save_path).c_str());
-        muted("The folder of an earlier Wind Waker HD release (it has a data folder).");
+        muted("The folder of an earlier Twilight Princess HD release (it has a data folder).");
         ImGui::Unindent();
     }
     if (!A.save_msg.empty()) colored(BAD, A.save_msg);
@@ -1912,11 +1902,11 @@ static void screen_save() {
 static void screen_done() {
     page_header("Ready to play");
     mark(2);
-    ImGui::TextWrapped(A.portable ? "The game is prepared." : "The Wind Waker HD is installed.");
+    ImGui::TextWrapped(A.portable ? "The game is prepared." : "Twilight Princess HD is installed.");
     ImGui::Spacing();
     if (A.portable) {
         muted("Everything is in " + home_folder() + ".");
-        muted("To play, start Wind Waker HD again: it starts the game directly. To repair, update or change the "
+        muted("To play, start Twilight Princess HD again: it starts the game directly. To repair, update or change the "
 #ifdef __linux__
               "game, start it with --setup (or use the shortcut's Setup action)."
 #else
@@ -1927,7 +1917,7 @@ static void screen_done() {
 #ifdef __APPLE__
         if (!A.result_app.empty()) muted("The game: " + A.result_app + " (also in Launchpad and Spotlight).");
 #elif defined(_WIN32)
-        muted("The game: Start menu and desktop shortcut \"Wind Waker HD\".");
+        muted("The game: Start menu and desktop shortcut \"Twilight Princess HD\".");
 #else
         muted("The game: your applications menu, or " + A.data_dir + "/play.sh.");
 #endif
@@ -1951,11 +1941,11 @@ static void screen_done() {
         }
         checkbox(
 #if defined(__APPLE__)
-            "Add Wind Waker HD to my Applications folder (a link)",
+            "Add Twilight Princess HD to my Applications folder (a link)",
 #elif defined(_WIN32)
-            "Add Wind Waker HD to the Start menu",
+            "Add Twilight Princess HD to the Start menu",
 #else
-            "Add Wind Waker HD to my applications menu",
+            "Add Twilight Princess HD to my applications menu",
 #endif
             &A.opt_shortcut);
         muted("Off by default: then nothing is written outside this folder.");
@@ -2013,7 +2003,7 @@ struct PackageSearch {
 
 #ifdef __APPLE__
 // A downloaded (quarantined) app opened from Finder runs from a random read-only copy ("App Translocation",
-// /private/var/folders/.../AppTranslocation/<id>/d/Wind Waker HD.app) that contains only the app, not
+// /private/var/folders/.../AppTranslocation/<id>/d/Twilight Princess HD.app) that contains only the app, not
 // the release folder around it. Security.framework says where the original is.
 //
 // Ask about the bundle itself: SecTranslocateCreateOriginalPathForURL fails for paths that do not exist,
@@ -2062,7 +2052,7 @@ static bool untranslocate_bundle(const std::string& bundle, std::string& origina
 
 static PackageSearch find_package() {
     PackageSearch r;
-    if (const char* e = SDL_getenv("WWHD_SETUP_PKG")) return r.pkg = e, r;
+    if (const char* e = SDL_getenv("TPHD_SETUP_PKG")) return r.pkg = e, r;
     std::string base = SDL_GetBasePath() ? SDL_GetBasePath() : "./";
     r.start = base;
 #ifdef __APPLE__
@@ -2105,32 +2095,32 @@ static void fail_no_package(const PackageSearch& r) {
     if (folder.size() > 1 && (folder.back() == '/' || folder.back() == '\\')) folder.pop_back();
 #ifdef __APPLE__
     if (r.translocated && !r.original_known) {
-        fail("macOS started Wind Waker HD from a temporary read-only copy (App Translocation, because the downloaded "
+        fail("macOS started Twilight Princess HD from a temporary read-only copy (App Translocation, because the downloaded "
              "folder is still marked as quarantined), and did not say where the original is, so the release folder "
              "around the app cannot be found.",
-             "In Finder, drag \"Wind Waker HD.app\" out of the unzipped folder (for example onto the Desktop) and back "
+             "In Finder, drag \"Twilight Princess HD.app\" out of the unzipped folder (for example onto the Desktop) and back "
              "into the same folder, then open it again: an app moved with Finder is started where it is. Or, in "
              "Terminal: xattr -dr com.apple.quarantine followed by the path of the unzipped folder. Keep the app in "
              "that folder: it needs tools/ and sdk/ next to it.");
         return;
     }
     if (r.err == EPERM || r.err == EACCES) {
-        fail("macOS did not let Wind Waker HD read its release folder " + folder + " (checking " + r.checked + ": " +
+        fail("macOS did not let Twilight Princess HD read its release folder " + folder + " (checking " + r.checked + ": " +
                  r.error + ").",
              "If you answered \"Don't Allow\" when macOS asked about access to a folder (Downloads, Desktop, "
-             "Documents, an external drive), allow Wind Waker HD in System Settings > Privacy & Security > Files and "
+             "Documents, an external drive), allow Twilight Princess HD in System Settings > Privacy & Security > Files and "
              "Folders, or move the whole unzipped folder to another place (for example your home folder or a Games "
              "folder) and open the app from there.",
              folder);
         return;
     }
-    fail("Wind Waker HD could not find its release files: " + r.checked + " is missing (" + r.error + ").",
-         "Keep \"Wind Waker HD.app\" inside the unzipped release folder, next to tools/ and sdk/. If you "
+    fail("Twilight Princess HD could not find its release files: " + r.checked + " is missing (" + r.error + ").",
+         "Keep \"Twilight Princess HD.app\" inside the unzipped release folder, next to tools/ and sdk/. If you "
          "moved only the app (for example into Applications), move it back; to keep the game somewhere else, move "
          "the whole folder.",
          folder);
 #else
-    fail("Wind Waker HD could not find its release files: " + r.checked + " is missing or unreadable (" + r.error + ").",
+    fail("Twilight Princess HD could not find its release files: " + r.checked + " is missing or unreadable (" + r.error + ").",
          "Keep this program inside the unzipped release folder, next to tools/ and sdk/. To keep the "
          "game somewhere else, move the whole folder; if files are missing, unzip the release again.",
          folder);
@@ -2159,18 +2149,18 @@ static std::string data_dir_of(const std::string& pkg, const std::vector<std::st
     if (pkg_is_portable(pkg)) return pkg + "data";
 #if defined(__APPLE__)
     const char* home = SDL_getenv("HOME");
-    return std::string(home ? home : ".") + "/Library/Application Support/wwhd";
+    return std::string(home ? home : ".") + "/Library/Application Support/tphd";
 #elif defined(_WIN32)
-    // setup.py: os.environ.get("LOCALAPPDATA") or expanduser("~\\AppData\\Local"), then "WWHD"
+    // setup.py: os.environ.get("LOCALAPPDATA") or expanduser("~\\AppData\\Local"), then "TPHD"
     const char* root = SDL_getenv("LOCALAPPDATA");
-    if (root && *root) return std::string(root) + "\\WWHD";
+    if (root && *root) return std::string(root) + "\\TPHD";
     const char* profile = SDL_getenv("USERPROFILE");  // what expanduser("~") reads here
-    return std::string(profile ? profile : ".") + "\\AppData\\Local\\WWHD";
+    return std::string(profile ? profile : ".") + "\\AppData\\Local\\TPHD";
 #else
     const char* xdg = SDL_getenv("XDG_DATA_HOME");
-    if (xdg && *xdg) return std::string(xdg) + "/wwhd";
+    if (xdg && *xdg) return std::string(xdg) + "/tphd";
     const char* home = SDL_getenv("HOME");
-    return std::string(home ? home : ".") + "/.local/share/wwhd";
+    return std::string(home ? home : ".") + "/.local/share/tphd";
 #endif
 }
 
@@ -2193,10 +2183,10 @@ static bool check_writable(const std::string& data) {
     const bool portable = pkg_is_portable(A.pkg);
     fail("The folder for the game, saves and settings cannot be written to: " + what + " failed (" + err + ").",
          portable ? "Copy the whole unzipped folder to a place you can write to (for example your home folder or a "
-                   "Games folder; not a disk image, a read-only drive or another user's folder) and open Wind Waker HD "
+                   "Games folder; not a disk image, a read-only drive or another user's folder) and open Twilight Princess HD "
                    "from there."
                   : "Setup keeps the game, saves and settings in " + data + ". Check that you can write there, or "
-                   "choose another place (start with --data-dir FOLDER), then open Wind Waker HD again.",
+                   "choose another place (start with --data-dir FOLDER), then open Twilight Princess HD again.",
          portable ? A.pkg : data);
     return false;
 }
@@ -2215,10 +2205,10 @@ static std::string fatal_log_file() {
     const char* home = SDL_getenv("HOME");
     std::string dir = std::string(home ? home : "/tmp") + "/Library/Logs";
     if (!home || !SDL_CreateDirectory(dir.c_str())) dir = "/tmp";
-    return dir + "/Wind Waker HD setup.log";
+    return dir + "/Twilight Princess HD setup.log";
 #elif defined(_WIN32)
     const char* t = SDL_getenv("TEMP");
-    return std::string(t ? t : ".") + "\\Wind Waker HD setup.log";
+    return std::string(t ? t : ".") + "\\Twilight Princess HD setup.log";
 #else
     const char* t = SDL_getenv("TMPDIR");
     return std::string(t && *t ? t : "/tmp") + "/wind-waker-hd-setup.log";
@@ -2240,7 +2230,7 @@ static void fail(const std::string& what, const std::string& todo, const std::st
         if (SDL_GetCurrentTime(&t) && SDL_TimeToDateTime(t, &dt, true))
             snprintf(when, sizeof when, "%04d-%02d-%02d %02d:%02d:%02d", dt.year, dt.month, dt.day, dt.hour, dt.minute,
                      dt.second);
-        std::string text = std::string("==== ") + when + " Wind Waker HD" + (A.version.empty() ? "" : " " + A.version) +
+        std::string text = std::string("==== ") + when + " Twilight Princess HD" + (A.version.empty() ? "" : " " + A.version) +
                            ": setup could not continue\n" +
                            what + "\nWhat to do: " + todo + "\n";
         const char* bp = SDL_GetBasePath();
@@ -2270,7 +2260,7 @@ static void start_child() {
     // the official embeddable Python shipped in the release (tools\python; no download, no script host)
     if (!have_bundled_python(A.pkg)) {
         fail("Setup could not start: " + bundled_python(A.pkg) + " is missing.",
-             "The release is incomplete: unzip it again (the whole zip, keeping its folders) and start Wind Waker "
+             "The release is incomplete: unzip it again (the whole zip, keeping its folders) and start Twilight Princess "
              "HD.exe from the unzipped folder.",
              A.pkg);
         return;
@@ -2392,7 +2382,7 @@ static bool game_ready(const std::string& pkg, const std::vector<std::string>& p
     if ((want_decomp || st.boolean("start_decomp")) && !dexe.empty() && SDL_GetPathInfo(dexe.c_str(), &info)) exe = dexe;
     else if (want_decomp) SDL_Log("--decomp: the decomp version is not built (setup option, development builds)");
     if (exe.empty() || game.empty() || !SDL_GetPathInfo(exe.c_str(), &info) ||
-        !SDL_GetPathInfo((game + "/code/cking.rpx").c_str(), &info))
+        !SDL_GetPathInfo((game + "/code/Zelda.rpx").c_str(), &info))
         return false;
     g_exe = exe, g_game_dir = game, g_data_dir = data;
     return true;
@@ -2453,7 +2443,7 @@ int main(int argc, char** argv) {
         if (!pkg.empty() && game_ready(pkg, A.passthru, want_decomp) && launch_game()) return 0;
     }
 
-    SDL_SetHint(SDL_HINT_APP_NAME, "Wind Waker HD");
+    SDL_SetHint(SDL_HINT_APP_NAME, "Twilight Princess HD");
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_Log("SDL_Init: %s", SDL_GetError());
         return 1;
@@ -2464,7 +2454,7 @@ int main(int argc, char** argv) {
     if (scale <= 0) scale = 1.0f;
     {
         SDL_PropertiesID wp = SDL_CreateProperties();
-        SDL_SetStringProperty(wp, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "Wind Waker HD");
+        SDL_SetStringProperty(wp, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "Twilight Princess HD");
         SDL_SetNumberProperty(wp, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, (int)(960 * scale));
         SDL_SetNumberProperty(wp, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, (int)(640 * scale));
         SDL_SetNumberProperty(wp, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER,
@@ -2502,7 +2492,7 @@ int main(int argc, char** argv) {
     A.pkg = found.pkg;
     if (!A.pkg.empty()) {
         A.version = package_version();
-        if (!A.version.empty()) SDL_SetWindowTitle(g_window, ("Wind Waker HD " + A.version).c_str());
+        if (!A.version.empty()) SDL_SetWindowTitle(g_window, ("Twilight Princess HD " + A.version).c_str());
         if (found.translocated)
             addlog("macOS started a temporary copy of the app (App Translocation); the release folder is " + A.pkg);
     }
@@ -2646,7 +2636,7 @@ int main(int argc, char** argv) {
     SDL_DestroyWindow(g_window);
     SDL_Quit();
     if (A.exec_game && !launch_game()) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Wind Waker HD", ("Could not start " + g_exe).c_str(), nullptr);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Twilight Princess HD", ("Could not start " + g_exe).c_str(), nullptr);
         return 1;
     }
     return A.exit_code;

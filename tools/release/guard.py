@@ -42,6 +42,7 @@ BAD_NAME = [
     (re.compile(r"\.key$", re.I), "key file"),
     (re.compile(r"(^|/)title\.(tik|tmd|cert)$", re.I), "disc ticket/metadata"),
     (re.compile(r"\.sav$", re.I), "save file"),
+    (re.compile(r"(^|/)ZTP\d+\.dat$", re.I), "save file"),
     (re.compile(r"(^|/)(shaders|headstart|template|shaderprep_template|spirv|vkpipelines|testcache|mycache)\.bin$", re.I), "shader cache"),
     (re.compile(r"\.(metallib|spv)$", re.I), "compiled shader cache"),
     (re.compile(r"(^|/)(shadercache|vulkan-shaders)/", re.I), "local shader cache tree"),
@@ -326,7 +327,7 @@ def open_sealed_template(data, key):
 
 def check_entry(name, data, problems):
     n = name.replace("\\", "/")
-    if n.rsplit("/", 1)[-1].lower() in ("wwhd.exe", "wind waker hd.exe"):
+    if n.rsplit("/", 1)[-1].lower() in ("tphd.exe", "twilight princess hd.exe", "wwhd.exe", "wind waker hd.exe"):
         check_windows_manifest(name, data, problems)
     safe_template = False
     if data.startswith(SEALED_TEMPLATE_MAGIC):

@@ -1548,6 +1548,10 @@ target_compile_options(thread_chain_test PRIVATE -UNDEBUG)
 add_test(NAME thread_chain COMMAND thread_chain_test)
 # Verify the shipped EUR address tables without game code, plus the weak USA fallback.
 find_package(Python3 COMPONENTS Interpreter QUIET)
+set(TPHD_WW_MAP_FIXTURES OFF)
+if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/tools/recomp/builds/eu.json" AND EXISTS "${CMAKE_SOURCE_DIR}/tools/recomp/builds/jp.json")
+  set(TPHD_WW_MAP_FIXTURES ON)
+endif()
 if(Python3_Interpreter_FOUND AND NOT ANDROID)
   add_test(NAME shader_json_interop COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_SOURCE_DIR}/tools/installer/test_shader_json_interop.py $<TARGET_FILE:shader_prebuild_test>)
@@ -1555,6 +1559,8 @@ endif()
 if(Python3_Interpreter_FOUND)
   add_test(NAME build_coverage COMMAND "${Python3_EXECUTABLE}" -m unittest discover
     -s "${CMAKE_SOURCE_DIR}/tools/recomp" -p "test*.py")
+  # (the address maps of other builds: Wind Waker HD only; none for Twilight Princess HD yet)
+  if(TPHD_WW_MAP_FIXTURES)
   add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/guest_map_fixture.c"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/recomp/write_map_fixture.py"
       "${CMAKE_BINARY_DIR}/guest_map_fixture.c"
@@ -1591,6 +1597,7 @@ if(Python3_Interpreter_FOUND)
   target_compile_definitions(camera_directed_items_eu_test PRIVATE TPHD_PORT_POINT_TESTS=1)  # (runtime/src/port_points.h)
   add_test(NAME camera_directed_items_eu COMMAND camera_directed_items_eu_test)
   set_tests_properties(camera_directed_items_eu PROPERTIES ENVIRONMENT "TPHD_MOD_CAMERA_DIRECTED_ITEMS=0")
+  endif()
   add_executable(guest_addr_identity_test runtime/tools/guest_addr_test.cpp runtime/src/guest_addr_identity.c)
   target_include_directories(guest_addr_identity_test PRIVATE runtime/include)
   target_compile_definitions(guest_addr_identity_test PRIVATE TEST_IDENTITY)
@@ -1849,7 +1856,7 @@ target_include_directories(lock_on_runtime_test PRIVATE runtime/src runtime/incl
 target_compile_options(lock_on_runtime_test PRIVATE -UNDEBUG)
 target_compile_definitions(lock_on_runtime_test PRIVATE TPHD_PORT_POINT_TESTS=1)  # (runtime/src/port_points.h)
 add_test(NAME lock_on_runtime COMMAND lock_on_runtime_test)
-if(Python3_Interpreter_FOUND)
+if(TPHD_WW_MAP_FIXTURES)
   add_executable(lock_on_runtime_eu_test runtime/tools/lock_on_runtime_test.cpp runtime/src/mods/lock_on.cpp runtime/src/mods/lock_on_points.cpp "${CMAKE_BINARY_DIR}/guest_map_fixture.c")
   target_include_directories(lock_on_runtime_eu_test PRIVATE runtime/src runtime/include)
   target_compile_options(lock_on_runtime_eu_test PRIVATE -UNDEBUG)
